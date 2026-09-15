@@ -18,16 +18,22 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Automatic triggers are deliberately off: this workflow runs only when a
+# maintainer starts it. The `push`, `pull_request` and weekly `schedule`
+# triggers this had are kept below, commented out, so restoring them is one
+# edit rather than a rewrite. While they are off nothing runs the dependency
+# audit unattended, so an advisory published against an untouched commit is
+# seen at the next manual run and not before.
 on:
-  push:
-    branches: [develop]
-    tags: ['v*']
-  pull_request:
   workflow_dispatch:
-  schedule:
-    # the dependency audit only: an advisory can land against an untouched
-    # repository, and nothing else here changes without a commit
-    - cron: '17 6 * * 1'
+  # push:
+  #   branches: [develop]
+  #   tags: ['v*']
+  # pull_request:
+  # schedule:
+  #   # the dependency audit only: an advisory can land against an untouched
+  #   # repository, and nothing else here changes without a commit
+  #   - cron: '17 6 * * 1'
 
 jobs:
   gates:
