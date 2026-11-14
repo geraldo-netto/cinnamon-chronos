@@ -207,6 +207,7 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
             return;
         }
 
+        const generation = this._startRequest();
         const location = WeatherFormat.normalizeWeatherLocation(settings.location);
         this._setLocationKey(location ? WeatherFormat.locationCacheKey(location) : "");
         // the reading on the panel belongs to the place it was fetched for; if
@@ -221,9 +222,9 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
             callback(null, "", "", true);
         }
 
-        // Retire the previous answer now, even if the scheduler delays or fails
-        // to start its first refresh. That refresh owns a new generation itself.
-        this._startRequest();
+        // Pending notification can close, stop or supersede this request.
+        // Only its exact owner may admit the periodic refresh afterward.
+        if (!this._isCurrent(generation)) return;
         this._scheduler.schedule(settings, () => this.refresh(settings, callback));
     }
 

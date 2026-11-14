@@ -663,3 +663,48 @@ test("T1226: public weather timestamp preserves fetch time and closes with owner
     }
     assert.equal(provider.readingTimeFor("Genoa", reading), null);
 });
+
+
+test("T1232: closure from pending notification cannot rearm weather timers", () => {
+    const Weather = loadWeather();
+    let schedules = 0;
+    const provider = new Weather.WeatherProvider({
+        readingRepository: {},
+        scheduler: { stop() {}, schedule() { schedules++; } }
+    });
+    provider.schedule({ showWeather: true, location: "Genoa" }, () => provider.destroy());
+    assert.equal(schedules, 0);
+});
+
+
+test("T1232: stopping from pending notification cannot rearm weather timers", () => {
+    const Weather = loadWeather();
+    let schedules = 0;
+    const provider = new Weather.WeatherProvider({
+        readingRepository: {},
+        scheduler: { stop() {}, schedule() { schedules++; } }
+    });
+    try {
+        provider.schedule({ showWeather: true, location: "Genoa" }, () => provider.stop());
+        assert.equal(schedules, 0);
+    } finally {
+        provider.destroy();
+    }
+});
+
+test("T1232: a superseding location keeps sole scheduling ownership", () => {
+    const Weather = loadWeather();
+    const schedules = [];
+    const provider = new Weather.WeatherProvider({
+        readingRepository: {},
+        scheduler: { stop() {}, schedule(settings) { schedules.push(settings.location); } }
+    });
+    try {
+        provider.schedule({ showWeather: true, location: "Genoa" }, () => {
+            provider.schedule({ showWeather: true, location: "Lisbon" }, () => {});
+        });
+        assert.deepEqual(schedules, ["Lisbon"]);
+    } finally {
+        provider.destroy();
+    }
+});
