@@ -174,12 +174,14 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
             onPanelHover: (hovered) => {
                 this._guarded("panel-hover", () => {
                     this._panel_hovered = hovered;
+                    this._syncVisibleRefresh();
                     if (hovered) {
                         this._updateClockAndDate();
                     }
                 });
             },
             onEventsManagerReady: () => this._events_manager_ready(),
+            onVisibleRefresh: () => this._clockNotify(),
             onHasCalendarsChanged: () => this._has_calendars_changed(),
             onHolidayDataChanged: () => this._guarded("holiday-place", () => {
                 if (this._calendar) {
@@ -396,7 +398,14 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
 
     // the hottest path in the applet: WallClock's notify::clock
     _clockNotify() {
+        if (this._destroyed) return;
         this._guarded("clock", () => this._updateClockAndDate());
+    }
+
+    _syncVisibleRefresh() {
+        if (this._destroyed || !this._providerLifecycle) return;
+        this._providerLifecycle.setVisibleRefresh(
+            Boolean(this._panel_hovered || this.menu?.isOpen));
     }
 
     // A suspend does not advance CLOCK_MONOTONIC, which is what GLib's timers
@@ -671,6 +680,8 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
             // (destroy() drops one idle), so it is unaffected by going second.
             () => finalizeIfPresent(this.settings),
             () => destroyIfPresent(this._settingsBinder),
+            // Retire visible refresh before any actor it can update is removed.
+            () => this._providerLifecycle && this._providerLifecycle.stopVisibleRefresh(),
             // The menu builder connects five signals on the events manager and
             // the event list, and it constructed the calendar and the event
             // list — so it detaches every consumer before its producer and
@@ -774,6 +785,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
 
         // Whenever the menu is opened, select today
         this.menu.connect('open-state-changed', (menu, isOpen) => {
+            this._guarded("visible-refresh", () => this._syncVisibleRefresh());
             if (!isOpen) {
                 this._calendar?.cancelPendingFocus();
                 return;

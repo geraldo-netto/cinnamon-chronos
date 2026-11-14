@@ -113,6 +113,7 @@ test("on_applet_removed_from_panel tears everything down", () => {
         _constructed: true,
         instance_id: 7,
         _providerLifecycle: {
+            stopVisibleRefresh() { torn.push(["visible-refresh"]); },
             destroy() {
                 torn.push(["lifecycle"]);
                 assert.equal(eventConsumers, 0,
@@ -139,7 +140,7 @@ test("on_applet_removed_from_panel tears everything down", () => {
     // T971: the settings are finalized first, so no `changed::` can reach a
     // handler whose collaborators are being destroyed below it
     assert.deepEqual(torn, [
-        ["settings"], ["builder"], ["calendar"], ["list"], ["unmanage"],
+        ["settings"], ["visible-refresh"], ["builder"], ["calendar"], ["list"], ["unmanage"],
         ["menu"], ["lifecycle"]
     ]);
 });
@@ -479,7 +480,7 @@ test("a half-built applet still tears down what it managed to build", () => {
         instance_id: 9,
         // the constructor threw after the providers were built but before the
         // UI existed: the providers must still be released
-        _providerLifecycle: { destroy: () => torn.push(["lifecycle"]) },
+        _providerLifecycle: { stopVisibleRefresh() {}, destroy: () => torn.push(["lifecycle"]) },
         settings: {
             finalize: () => {
                 torn.push(["settings"]);

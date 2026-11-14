@@ -26,6 +26,7 @@ const HolidayConstants = require("./holidayConstants");
 const AppletTeardown = require("./appletTeardown");
 const IoUtils = require("./ioUtils");
 const LocaleQuery = require("./localeQuery");
+const { VisibleRefresh } = require("./visibleRefresh");
 
 const runTeardownSteps = AppletTeardown.runTeardownSteps;
 const NO_HOLIDAYS = SettingsFacade.NO_HOLIDAYS;
@@ -232,6 +233,9 @@ class AppletSettingsBinder {
 // cares about; the rest is the shipped wiring.
 const DEFAULT_FACTORIES = {
     clock: () => new CinnamonDesktop.WallClock(),
+    visibleRefresh: callback => new VisibleRefresh({
+        schedule: Mainloop.timeout_add, cancel: Mainloop.source_remove, callback
+    }),
     networkState: () => new IoUtils.NetworkState(),
     weatherRepository: () => new Weather.WeatherReadingRepository({
         cacheSeconds: WeatherFormat.REFRESH_SECONDS,
@@ -267,6 +271,7 @@ class AppletProviderLifecycle {
         this.holidayRegions = {};
         this._clock_notify_id = 0;
         this._dayRollover = new LocalDayRollover();
+        this._visibleRefresh = this.factories.visibleRefresh(context.onVisibleRefresh);
         this._actor_signal_ids = [];
         this._desktop_settings_signal_ids = [];
         this._events_manager_signal_ids = [];
@@ -436,6 +441,14 @@ class AppletProviderLifecycle {
             return;
         }
         this._dayRollover.start(this.context.onDayChanged);
+    }
+
+    setVisibleRefresh(visible) {
+        this._visibleRefresh.setVisible(visible);
+    }
+
+    stopVisibleRefresh() {
+        this._visibleRefresh.destroy();
     }
 
     // A refresh that failed for lack of a network should recover the moment
@@ -631,6 +644,7 @@ class AppletProviderLifecycle {
         this._destroyed = true;
 
         const steps = [
+            () => this.stopVisibleRefresh(),
             () => this._releaseClockNotify(),
             () => this._dayRollover.destroy(),
             () => this._releaseActorSignals(),

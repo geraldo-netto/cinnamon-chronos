@@ -153,8 +153,11 @@ def check_focus(evaluate, cinnamon):
     layout_script = PROJECT_ROOT / "test" / "helpers" / "cinnamonLayout.js"
     evaluate(layout_script.read_text(encoding="utf-8"))
     layout = wait_for(evaluate, "global.chronosLayoutRegression", cinnamon)
-    return {"checks": focus["checks"] + layout["checks"],
-            "failures": focus["failures"] + layout["failures"],
+    visible_script = PROJECT_ROOT / "test" / "helpers" / "cinnamonVisibleRefresh.js"
+    evaluate(visible_script.read_text(encoding="utf-8"))
+    visible = wait_for(evaluate, "global.chronosVisibleRefreshRegression", cinnamon)
+    return {"checks": focus["checks"] + layout["checks"] + visible["checks"],
+            "failures": focus["failures"] + layout["failures"] + visible["failures"],
             "allocations": layout["allocations"]}
 
 

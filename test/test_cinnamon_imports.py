@@ -129,21 +129,23 @@ class NativeImportHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "stop_process"), redirect_stdout(io.StringIO()):
             self.assertEqual(CHECK.run_isolated(self.directory), 0)
 
-    def test_native_focus_and_layout_reports_preserve_every_failure(self):
+    def test_native_focus_layout_and_refresh_reports_preserve_every_failure(self):
         focus = {"checks": ["focus"], "failures": ["focus failure"]}
         layout = {"checks": ["layout"], "failures": ["layout failure"],
                   "allocations": [{"workAreaWidth": 700}]}
         evaluate = mock.Mock()
         process = mock.Mock()
-        with mock.patch.object(CHECK, "wait_for", side_effect=[focus, layout]) as wait:
+        visible = {"checks": ["visible refresh"], "failures": ["refresh failure"]}
+        with mock.patch.object(CHECK, "wait_for", side_effect=[focus, layout, visible]) as wait:
             result = CHECK.check_focus(evaluate, process)
-        self.assertEqual(result, {"checks": ["focus", "layout"],
-                                 "failures": ["focus failure", "layout failure"],
+        self.assertEqual(result, {"checks": ["focus", "layout", "visible refresh"],
+                                 "failures": ["focus failure", "layout failure", "refresh failure"],
                                  "allocations": layout["allocations"]})
         self.assertEqual(wait.call_args_list, [
             mock.call(evaluate, "global.chronosFocusRegression", process),
-            mock.call(evaluate, "global.chronosLayoutRegression", process)])
-        self.assertEqual(evaluate.call_count, 2)
+            mock.call(evaluate, "global.chronosLayoutRegression", process),
+            mock.call(evaluate, "global.chronosVisibleRefreshRegression", process)])
+        self.assertEqual(evaluate.call_count, 3)
 
     def test_T1161_T1162_native_popup_preserves_focus_on_arrival_and_hiding(self):
         result = subprocess.run(["/usr/bin/python3", str(SCRIPT)],
@@ -161,7 +163,11 @@ class NativeImportHarnessTests(unittest.TestCase):
             "T1229 native weather timezone validation",
             "T1173 native responsive columns",
             "T1224 paired astronomy at two font sizes",
-            "T1173 compact natural width", "T1174 shared time and day columns"])
+            "T1173 compact natural width", "T1174 shared time and day columns",
+            "T1234 seconds tooltip with minute panel",
+            "T1234 seconds tooltip with literal panel",
+            "T1234 literal-panel weather age and event refresh",
+            "T1234 native visibility and teardown cutoff"])
 
     def test_timeout_terminates_the_whole_private_session_group(self):
         process = mock.Mock(pid=987654)

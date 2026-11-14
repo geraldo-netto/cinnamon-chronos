@@ -146,26 +146,41 @@
     }
 
     async function run() {
-        await arrival("T1161 event arrival", () => agenda(1), () => list.rows[0].actor);
-        await arrival("T1161 chunked arrival", () => agenda(65), () => list.rows[0].actor);
-        await arrival("T1161 holiday arrival", () =>
-            selectedDayAgenda.composeSelectedDayAgenda(null,
-                { name: "Native holiday", flags: ["public_holiday"] }),
-        () => list.selected_date_label);
-        await prepare();
-        applet._calendar.focusSelectedDay();
-        const external = global.stage.get_key_focus();
-        list.set_events(agenda(1), false);
-        await nextTurn();
-        assert(applet.menu.isOpen && global.stage.get_key_focus() === external,
-            "T1161: incoming events preserve calendar focus");
-        checks.push("T1161 external focus");
-        await checkHiding();
-        await checkHeader();
-        await checkToday(imports.gi.Clutter.KEY_Return, "T1172 Today Enter");
-        await checkToday(imports.gi.Clutter.KEY_space, "T1172 Today Space");
-        await checkChronosSettings();
-        return checks;
+        // These checks own deliberate static snapshots. Dynamic refresh is
+        // exercised separately with the real lifecycle in cinnamonVisibleRefresh.
+        // WallClock notifications must not overwrite synthetic work-area widths.
+        const lifecycle = applet._providerLifecycle;
+        const refresh = lifecycle.setVisibleRefresh;
+        const clockNotify = applet._clockNotify;
+        refresh.call(lifecycle, false);
+        lifecycle.setVisibleRefresh = () => {};
+        applet._clockNotify = () => {};
+        try {
+            await arrival("T1161 event arrival", () => agenda(1), () => list.rows[0].actor);
+            await arrival("T1161 chunked arrival", () => agenda(65), () => list.rows[0].actor);
+            await arrival("T1161 holiday arrival", () =>
+                selectedDayAgenda.composeSelectedDayAgenda(null,
+                    { name: "Native holiday", flags: ["public_holiday"] }),
+            () => list.selected_date_label);
+            await prepare();
+            applet._calendar.focusSelectedDay();
+            const external = global.stage.get_key_focus();
+            list.set_events(agenda(1), false);
+            await nextTurn();
+            assert(applet.menu.isOpen && global.stage.get_key_focus() === external,
+                "T1161: incoming events preserve calendar focus");
+            checks.push("T1161 external focus");
+            await checkHiding();
+            await checkHeader();
+            await checkToday(imports.gi.Clutter.KEY_Return, "T1172 Today Enter");
+            await checkToday(imports.gi.Clutter.KEY_space, "T1172 Today Space");
+            await checkChronosSettings();
+            return checks;
+        } finally {
+            applet._clockNotify = clockNotify;
+            lifecycle.setVisibleRefresh = refresh;
+            applet._syncVisibleRefresh();
+        }
     }
 
     global.chronosFocusRegression = null;

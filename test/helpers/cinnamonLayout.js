@@ -99,6 +99,9 @@
         const modes = new Set();
         for (const width of [1600, 1200, 1000, 900, 800, 700, 500, 320]) {
             const mode = layout.reflow({ workAreaWidth: width, workAreaHeight: 720 });
+            applet.clock.notify("clock");
+            assert(layout.layout === mode,
+                "T1234: native clock notification cannot replace a static layout profile");
             await settle();
             modes.add(mode);
             assert(global.stage.get_key_focus() === focus, "T1173: reflow preserves focused day");
@@ -199,16 +202,31 @@
     }
 
     async function run() {
-        await prepare();
-        checkWeatherCard();
-        await checkWeatherCardBounds();
-        checkWeatherTimezone();
-        await checkWidths();
-        await checkAstronomyPairs();
-        await checkNaturalWidth();
-        await checkClockAlignment();
-        applet.menu.close(false);
-        return { checks, allocations, failures: [] };
+        // These checks own deliberate static snapshots. Dynamic refresh is
+        // exercised separately with the real lifecycle in cinnamonVisibleRefresh.
+        // WallClock notifications must not overwrite synthetic work-area widths.
+        const lifecycle = applet._providerLifecycle;
+        const refresh = lifecycle.setVisibleRefresh;
+        const clockNotify = applet._clockNotify;
+        refresh.call(lifecycle, false);
+        lifecycle.setVisibleRefresh = () => {};
+        applet._clockNotify = () => {};
+        try {
+            await prepare();
+            checkWeatherCard();
+            await checkWeatherCardBounds();
+            checkWeatherTimezone();
+            await checkWidths();
+            await checkAstronomyPairs();
+            await checkNaturalWidth();
+            await checkClockAlignment();
+            applet.menu.close(false);
+            return { checks, allocations, failures: [] };
+        } finally {
+            applet._clockNotify = clockNotify;
+            lifecycle.setVisibleRefresh = refresh;
+            applet._syncVisibleRefresh();
+        }
     }
 
     global.chronosLayoutRegression = null;

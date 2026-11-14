@@ -722,8 +722,8 @@ class AppletPanelStatusPresenter {
         this._setHomeEnabled(!port.todaySelected());
 
         // St.Label compares by pointer, so writing a byte-identical string still
-        // queues a relayout; these change once a day, and the tick is a minute —
-        // or a second, if clock-show-seconds is on
+        // queues a relayout. Headers change once a day while visible current
+        // information refreshes every second, independently of the panel format.
         this._writeIfChanged("headerDate", `${formattedToday.day}, ${formattedToday.short}`,
             (text) => port.headerDate().set_text(text));
         this._setTooltipModel(clockModel);
