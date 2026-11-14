@@ -92,6 +92,10 @@ class WeatherDisplayState {
             return;
         }
 
+        this.clear();
+    }
+
+    clear() {
         this._store.clear();
         this._last_good_key = "";
     }
@@ -149,7 +153,17 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
         this._display_state = params.displayState || new WeatherDisplayState(params);
     }
 
+    _releaseHeldState() {
+        this._display_state.clear();
+        this._resolved_location_key = "";
+        this._resolved_place_key = "";
+        this._resolved_place = null;
+    }
+
     placeFor(location) {
+        if (this._destroyed) {
+            return null;
+        }
         const normalized = WeatherFormat.normalizeWeatherLocation(location);
         if (!normalized) {
             return null;

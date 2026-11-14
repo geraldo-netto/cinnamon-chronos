@@ -604,3 +604,30 @@ test("NetworkState reports only real availability flips", () => {
     assert.deepEqual(monitor.disconnected, [42]);
     assert.doesNotThrow(() => state.destroy(), "a second teardown is not an error");
 });
+
+
+test("T1227: destroying panel weather releases retained reading and place", () => {
+    const Weather = loadWeather();
+    const place = { name: "Genoa", latitude: 44.4, longitude: 8.9, timezone: "Europe/Rome" };
+    const repository = {
+        refresh(_location, current, report) {
+            assert.equal(current(), true);
+            report({ temperatureC: 16, condition: "⛅" }, "", "Open-Meteo", place, 1000);
+        },
+        placeFor() { throw new Error("closed provider borrowed repository"); },
+        destroy() { throw new Error("borrowed repository destroyed"); }
+    };
+    const provider = new Weather.WeatherProvider({
+        readingRepository: repository, scheduler: { stop() {}, succeeded() {} },
+        isOnline: () => true, freshnessNow: () => 1000
+    });
+    provider.refresh({ showWeather: true, location: "Genoa" }, () => {});
+    assert.equal(provider.placeFor("Genoa"), place);
+    assert.equal(provider._display_state.hasReading(), true);
+    provider.destroy();
+    assert.equal(provider._display_state.hasReading(), false);
+    assert.equal(provider._resolved_place, null);
+    assert.equal(provider.placeFor("Genoa"), null);
+    assert.equal(provider.placeFor("Lisbon"), null);
+    assert.doesNotThrow(() => provider.destroy());
+});
