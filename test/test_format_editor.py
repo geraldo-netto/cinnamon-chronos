@@ -52,6 +52,7 @@ class FormatEditorTests(unittest.TestCase):
         self.addCleanup(self.patch.stop)
         self.editor = self.module.FormatEditor({}, "formats", self.backend)
         self.editor.get_mapped = mock.Mock(return_value=True)
+        self.editor.get_toplevel = mock.Mock(return_value=None)
         self.addCleanup(self.editor.destroy)
 
     def listen(self, key, callback):
@@ -179,3 +180,99 @@ class FormatEditorTests(unittest.TestCase):
     def close_then_fail(self, *_args):
         self.editor.destroy()
         raise OSError("closed during save")
+
+    def open_help(self, token, field="panel", selection=(), position=0):
+        entry = self.editor.entries[field]
+        entry.get_selection_bounds.return_value = selection
+        cursor = [position]
+        entry.get_position.side_effect = lambda: cursor[0]
+        entry.set_position.side_effect = lambda value: cursor.__setitem__(0, value)
+        self.editor._focus_field(entry, None, field)
+        help_dialog = mock.Mock()
+        help_dialog.run.return_value = token
+        with mock.patch.object(self.module, "FormatHelp", return_value=help_dialog):
+            self.editor._open_help(None)
+        return entry, help_dialog
+
+    def test_t1181_help_replaces_tooltip_selection_without_saving(self):
+        self.edit("tooltip", "old %A")
+        entry, help_dialog = self.open_help("%Y", "tooltip", (0, 3), 3)
+        self.assertEqual(entry.get_text(), "%Y %A")
+        entry.set_position.assert_any_call(2)
+        self.assertEqual(entry.get_position(), 2)
+        entry.grab_focus_without_selecting.assert_called_once()
+        help_dialog.close.assert_called_once()
+        self.store.save.assert_not_called()
+
+    def test_t1181_cancel_restores_original_selection_and_text(self):
+        entry, _help_dialog = self.open_help(None, selection=(0, 2), position=2)
+        self.assertEqual(entry.get_text(), "%H:%M")
+        entry.select_region.assert_called_once_with(0, 2)
+        self.assertEqual(self.editor._focused_field_title(), "Panel and world clocks")
+
+    def test_t1181_overflow_is_visible_and_does_not_truncate(self):
+        self.edit("panel", "x" * 256)
+        entry, _dialog = self.open_help("%d", position=256)
+        self.assertEqual(entry.get_text(), "x" * 256)
+        self.assertIn("exceed 256", self.editor.status.get_text())
+
+    def test_t1181_external_change_during_help_preserves_new_text(self):
+        entry = self.editor.entries["panel"]
+        target = (entry, "old", (0, 3))
+        with self.assertRaisesRegex(ValueError, "changed while help"):
+            self.editor._insert_help_token(target, "%Y")
+        self.assertEqual(entry.get_text(), "%H:%M")
+
+    def test_t1181_destroy_during_help_closes_dialog_and_never_restores_focus(self):
+        entry = self.editor.entries["panel"]
+        entry.get_selection_bounds.return_value = ()
+        entry.get_position.return_value = 0
+        help_dialog = mock.Mock()
+        help_dialog.run.side_effect = self.close_during_save
+        with mock.patch.object(self.module, "FormatHelp", return_value=help_dialog):
+            self.editor._open_help(None)
+        help_dialog.close.assert_called_once()
+        entry.grab_focus_without_selecting.assert_not_called()
+        self.editor._focus_field(entry, None, "tooltip")
+        self.assertEqual(self.editor._focused_field, "panel")
+        self.editor._open_help(None)
+
+    def test_t1181_help_construction_failure_preserves_draft_and_focus(self):
+        entry = self.editor.entries["panel"]
+        entry.get_selection_bounds.return_value = (0, 2)
+        entry.get_position.return_value = 2
+        with mock.patch.object(self.module, "FormatHelp", side_effect=RuntimeError("native failed")):
+            self.editor._open_help(None)
+        self.assertIn("native failed", self.editor.status.get_text())
+        entry.grab_focus_without_selecting.assert_called_once()
+
+    def test_t1198_insertion_change_callback_destroy_prevents_caret_access(self):
+        entry = self.editor.entries["panel"]
+        target = (entry, entry.get_text(), (0, 2))
+        entry.set_text.side_effect = self.close_during_save
+        self.editor._insert_help_token(target, "%Y")
+        entry.set_position.assert_not_called()
+
+    def test_t1198_focus_callback_destroy_prevents_selection_access(self):
+        entry = self.editor.entries["panel"]
+        target = (entry, entry.get_text(), (0, 2))
+        entry.get_position.return_value = 2
+        entry.grab_focus_without_selecting.side_effect = self.close_during_save
+        self.editor._restore_help_focus(target)
+        entry.select_region.assert_not_called()
+        entry.set_position.assert_not_called()
+
+    def test_t1198_closing_during_help_construction_prevents_modal_run(self):
+        entry = self.editor.entries["panel"]
+        entry.get_selection_bounds.return_value = ()
+        entry.get_position.return_value = 0
+        help_dialog = mock.Mock()
+
+        def construct(*_args):
+            self.editor.destroy()
+            return help_dialog
+
+        with mock.patch.object(self.module, "FormatHelp", side_effect=construct):
+            self.editor._open_help(None)
+        help_dialog.run.assert_not_called()
+        help_dialog.close.assert_called_once()

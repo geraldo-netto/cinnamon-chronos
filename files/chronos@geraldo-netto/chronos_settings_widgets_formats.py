@@ -15,6 +15,8 @@ from xapp.SettingsWidgets import SettingsWidget
 
 from chronos_format_draft import FIELDS, FormatDraft
 from chronos_format_native import FormatSettingsStore, NativeFormatRenderer, NativeSettingsFile
+from chronos_format_reference import insert_token
+from chronos_settings_format_help import FormatHelp
 from chronos_settings_i18n import _
 from chronos_settings_widgets_common import describe_widget, set_invalid
 
@@ -32,6 +34,8 @@ class FormatEditor(SettingsWidget):
         self.key, self.settings = key, settings
         self._closed, self._saving, self._loading = False, False, False
         self._tick_id = 0
+        self._help = None
+        self._focused_field = "panel"
         self._listener = self._external
         self.renderer = None
         self.connect("destroy", self._close)
@@ -55,6 +59,9 @@ class FormatEditor(SettingsWidget):
         help_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, hexpand=True)
         help_box.pack_start(wrapped_label(_("Format help")), False, False, 0)
         help_box.pack_start(wrapped_label(_("%a  Short weekday\n%A  Full weekday\n%d  Day\n%b  Short month\n%B  Full month\n%Y  Year\n%H:%M  24-hour time\n%I:%M %p  12-hour time\n%%  Percent sign")), False, False, 0)
+        help_button = Gtk.Button(label=_("All formats"))
+        help_button.connect("clicked", self._open_help)
+        help_box.pack_start(help_button, False, False, 0)
         grid.attach(help_box, 2, 0, 1, 2)
         content.pack_start(grid, False, False, 0)
         self._add_actions(content)
@@ -79,6 +86,64 @@ class FormatEditor(SettingsWidget):
         grid.attach(preview_box, 1, row, 1, 1)
         self.entries[field], self.errors[field], self.previews[field] = entry, error, preview
         entry.connect("changed", self._edited, field)
+        entry.connect("focus-in-event", self._focus_field, field)
+
+    def _focus_field(self, _entry, _event, field):
+        if not self._closed:
+            self._focused_field = field
+        return False
+
+    def _help_target(self):
+        entry = self.entries[self._focused_field]
+        selected = entry.get_selection_bounds()
+        if not selected:
+            selected = (entry.get_position(), entry.get_position())
+        return entry, entry.get_text(), selected
+
+    def _open_help(self, _button):
+        if self._closed or self._help is not None:
+            return
+        target = self._help_target()
+        try:
+            title = _("Format reference: %s") % self._focused_field_title()
+            self._help = FormatHelp(self.get_toplevel(), title, self.renderer.render)
+            if not self._closed:
+                token = self._help.run()
+                self._insert_help_token(target, token)
+        except Exception as error:
+            self._set_status(_("Could not insert a format token: %s") % str(error))
+        finally:
+            if self._help is not None:
+                self._help.close()
+                self._help = None
+            self._restore_help_focus(target)
+
+    def _focused_field_title(self):
+        return _("Panel and world clocks") if self._focused_field == "panel" else _("Tooltip")
+
+    def _insert_help_token(self, target, token):
+        if self._closed or token is None:
+            return
+        entry, original, selected = target
+        if entry.get_text() != original:
+            raise ValueError(_("The format changed while help was open. Open help again."))
+        result = insert_token(original, *selected, token)
+        entry.set_text(result.text)
+        if not self._closed:
+            entry.set_position(result.position)
+
+    def _restore_help_focus(self, target):
+        if self._closed:
+            return
+        entry, original, selected = target
+        position = entry.get_position()
+        entry.grab_focus_without_selecting()
+        if self._closed:
+            return
+        if entry.get_text() == original:
+            entry.select_region(*selected)
+        else:
+            entry.set_position(position)
 
     def _add_actions(self, content):
         actions = Gtk.Box(spacing=8)
@@ -180,6 +245,9 @@ class FormatEditor(SettingsWidget):
         if self._closed:
             return
         self._closed = True
+        if self._help is not None:
+            self._help.close()
+            self._help = None
         if self._tick_id:
             GLib.source_remove(self._tick_id)
             self._tick_id = 0

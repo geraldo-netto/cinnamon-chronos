@@ -3,6 +3,9 @@
 from copy import deepcopy
 from pathlib import Path
 from unittest import mock
+import string
+
+from gi.repository import GLib, Gtk
 
 
 def find_editor(root):
@@ -68,15 +71,94 @@ def check_native_formats(editor):
     editor._reload(None)
 
 
+def check_reference_inventory(editor):
+    from chronos_format_reference import reference_rows
+    available = set()
+    for letter in string.ascii_letters + "%":
+        try:
+            editor.renderer.render("panel", "x %" + letter)
+        except ValueError:
+            continue
+        available.add("%" + letter)
+    reference = {row.token for row in reference_rows(editor.renderer.render)
+                 if len(row.token) == 2 and row.available}
+    assert reference == available, (reference, available)
+
+
+def select_year(editor):
+    help_view = editor._help
+    help_view.search.set_text("%Y")
+    help_view._filter()
+    assert len(help_view.model) == 1
+    help_view.tree.get_selection().select_path(Gtk.TreePath.new_from_indices([0]))
+    assert help_view.dialog.get_widget_for_response(Gtk.ResponseType.OK).get_sensitive()
+    help_view.dialog.response(Gtk.ResponseType.OK)
+
+
+def cancel_unavailable(editor):
+    help_view = editor._help
+    help_view.search.set_text("%n")
+    help_view._filter()
+    help_view.tree.get_selection().select_path(Gtk.TreePath.new_from_indices([0]))
+    assert not help_view.dialog.get_widget_for_response(Gtk.ResponseType.OK).get_sensitive()
+    help_view.dialog.response(Gtk.ResponseType.CANCEL)
+
+
+def run_help_action(editor, action):
+    failures = []
+    pending = [True]
+
+    def interact():
+        pending[0] = False
+        try:
+            action(editor)
+        except Exception as error:
+            failures.append(str(error))
+            editor._help.dialog.response(Gtk.ResponseType.CANCEL)
+        return False
+
+    source = GLib.idle_add(interact)
+    try:
+        editor._open_help(None)
+    finally:
+        if pending[0]:
+            GLib.source_remove(source)
+    assert not failures, failures
+    assert not pending[0], editor.status.get_text()
+
+
+def check_help(editor):
+    check_reference_inventory(editor)
+    entry = editor.entries["tooltip"]
+    entry.set_text("%A 🌙 %H:%M")
+    entry.grab_focus_without_selecting()
+    entry.select_region(0, 2)
+    editor._focus_field(entry, None, "tooltip")
+    before = Path(editor.settings.filepath).read_bytes()
+    run_help_action(editor, select_year)
+    assert entry.get_text() == "%Y 🌙 %H:%M"
+    assert entry.get_position() == 2
+    assert editor.get_toplevel().get_focus() is entry
+    assert editor.draft.fields["tooltip"] == entry.get_text()
+    assert Path(editor.settings.filepath).read_bytes() == before
+    entry.select_region(0, 2)
+    run_help_action(editor, cancel_unavailable)
+    assert entry.get_selection_bounds() == (0, 2)
+    assert editor._help is None
+
+
 def inspect_editor(stack):
+    stack.set_visible_child_name("appearance")
     editor = find_editor(stack)
     check_invalid(editor)
     check_retry(editor)
     check_external(editor)
     check_native_formats(editor)
+    check_help(editor)
     assert editor._tick_id > 0
     editor.destroy()
     assert editor._closed and editor._tick_id == 0
     assert editor.renderer.clock is None
     assert editor._listener not in editor.settings.listeners[editor.key]
-    return ["independent-preview", "invalid-save", "write-retry", "external-conflict", "native-formats", "teardown"]
+    return ["independent-preview", "invalid-save", "write-retry", "external-conflict", "native-formats",
+            "format-reference", "help-insertion-focus", "teardown"]

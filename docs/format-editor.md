@@ -55,5 +55,39 @@ Permanent tests cover independent previews, malformed/boundary inputs, a bounded
 unrelated-setting publication, notification failure, synchronous edits and
 destruction during save. The isolated native GTK test constructs the actual
 Cinnamon settings pages and exercises real formatters and a private settings
-file. Full cross-surface accessibility and theme acceptance remains in T1180;
-the complete searchable format reference remains in T1181.
+file. Full cross-surface accessibility and theme acceptance remains in T1180.
+
+## Searchable reference
+
+**All formats** opens one transient dialog for the last focused field, or the
+panel field initially. `chronos_format_reference.py:OPTIONS` is the authoritative
+inventory of base directives, aliases and meaningful modifier examples. Meanings
+follow the [GLib format reference](https://docs.gtk.org/glib/method.DateTime.format.html);
+examples and availability are checked with both installed native engines when
+opening help. The dialog displays its GLib version and Cinnamon Desktop API.
+
+The inventory includes padding, alternative digits/month forms, case, alternate
+era and timezone-offset modifiers. Numeric widths and unknown conversions are
+rejected by native formatting. Newline and tab remain visible but cannot be
+inserted because Chronos requires one line. Empty language-specific outputs are
+shown explicitly and remain insertable into a nonempty combined format.
+`%r` is unavailable in the tested Italian locale; `%p` may contribute no text.
+The reference does not assume English AM/PM output in other languages.
+
+The installed GLib 2.80.0 and CinnamonDesktop 6.6.2 formatters were checked in
+`C`, `en_US.utf8` and `it_IT.utf8`. Permanent native tests compare the reference
+against every ASCII letter conversion and check locale-dependent availability.
+Case and alternate-era modifiers require GLib 2.80; their acceptance is checked
+at runtime. Alternative-digit and era output in other locales has not been
+validated by these tests. Examples are snapshots of local time, while the
+editor's two previews continue refreshing independently.
+
+Search input is bounded to 256 characters. The fixed catalog owns the bounded
+row set. Insertion snapshots the invoking field's text and Unicode selection,
+replaces only that selection and rejects overflow before GTK can truncate it.
+A changed field is not overwritten. Cancel preserves text and selection; success
+restores focus with the caret after the inserted token. Insertion never saves.
+The editor owns at most one help dialog, destroys it before releasing the shared
+formatter, and refuses control access after editor destruction. The dialog owns
+its GTK model, search callback and modal loop; it owns no additional clock or
+refresh timer.

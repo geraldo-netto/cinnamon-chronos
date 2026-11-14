@@ -2159,3 +2159,311 @@ msgstr ""
 #: chronos_settings_widgets_formats.py
 msgid "Could not reload formats: %s"
 msgstr ""
+
+#: chronos_format_reference.py
+msgid "Short weekday"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Full weekday"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Short month"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Full month"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Date and time in your language"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Century"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Day with leading zero"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Day with leading figure space"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "ISO date: year-month-day"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Microseconds; preview refreshes once a second"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Two-digit ISO week-year"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Full ISO week-year"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Short month; same as %b"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "24-hour hour"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "12-hour hour"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Day of year"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "24-hour hour with leading figure space"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "12-hour hour with leading figure space"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Month number"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Minute"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "AM/PM in your language"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Lowercase AM/PM"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "12-hour time in your language; may be unavailable"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "24-hour time: hour:minute"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Seconds since the Unix epoch"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Second"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "24-hour time with seconds"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Weekday number: Monday is 1"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "ISO week number; pair with %G"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Weekday number: Sunday is 0"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Date in your language"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Time in your language"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Two-digit year"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Full year"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "UTC offset"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Timezone name or abbreviation"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Literal percent sign"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "_ modifier: pad with ordinary spaces"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "- modifier: remove padding"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "0 modifier: pad with zeros"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "O modifier: alternative digits when available"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Alternative full month form"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Alternative short month form"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Alternative short month; same as %Ob"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "^ modifier: uppercase; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "# modifier: opposite case; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Era date and time; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Era name; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Era date; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Era time; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Year within the era; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Full era year; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "UTC offset with hours and minutes"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "UTC offset with hours, minutes and seconds"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "UTC offset with only necessary precision"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Newline"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Tab"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Not allowed: keep formats on one line"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "No text in this language"
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "The format exceeds the 256-character limit."
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "The selected text changed. Open format help again."
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Choose an available format token."
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "The inserted token would exceed 256 characters."
+msgstr ""
+
+#: chronos_format_reference.py
+msgid "Unavailable in this language or formatter version"
+msgstr ""
+
+#: chronos_settings_format_help.py
+msgid "Examples use local time and your language. Each world clock uses its own timezone. Modifiers precede the final letter, for example %-d. Padding, case, alternative digits and era forms apply where supported. Numeric widths such as %2d are unavailable."
+msgstr ""
+
+#: chronos_settings_format_help.py
+msgid "Search tokens or meanings"
+msgstr ""
+
+#: chronos_settings_format_help.py
+msgid "Search formats"
+msgstr ""
+
+#: chronos_settings_format_help.py
+msgid "Format tokens and current examples"
+msgstr ""
+
+#: chronos_settings_format_help.py
+msgid "Close"
+msgstr ""
+
+#: chronos_settings_format_help.py
+msgid "Insert"
+msgstr ""
+
+#: chronos_settings_format_help.py
+msgid "Token"
+msgstr ""
+
+#: chronos_settings_format_help.py
+msgid "Meaning"
+msgstr ""
+
+#: chronos_settings_format_help.py
+msgid "Example or availability"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "All formats"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Format reference: %s"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "The format changed while help was open. Open help again."
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Could not insert a format token: %s"
+msgstr ""

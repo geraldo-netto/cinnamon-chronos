@@ -24,4 +24,22 @@ class NativeSettingsPagesTests(unittest.TestCase):
         self.assertEqual(report["titles"], ["Appearance", "Calendar", "World clocks",
                                             "Weather", "Calendars & holidays"])
         self.assertEqual(report["formats"], ["independent-preview", "invalid-save", "write-retry",
-                                            "external-conflict", "native-formats", "teardown"])
+                                            "external-conflict", "native-formats", "format-reference",
+                                            "help-insertion-focus", "teardown"])
+
+    def test_t1181_reference_availability_in_three_native_locales(self):
+        script = Path(__file__).resolve().parent / "helpers/format_reference_native.py"
+        for language in ("C", "en_US.utf8", "it_IT.utf8"):
+            with self.subTest(language=language):
+                environment = os.environ.copy()
+                environment.update(LC_ALL=language, GSETTINGS_BACKEND="memory", NO_AT_BRIDGE="1")
+                result = subprocess.run(["/usr/bin/python3", str(script)], env=environment,
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                report = json.loads(result.stdout)
+                self.assertEqual(report["%r"]["available"], language != "it_IT.utf8")
+                self.assertTrue(report["%p"]["available"])
+                self.assertFalse(report["%n"]["available"])
+                self.assertFalse(report["%t"]["available"])
+                self.assertTrue(report["%EC"]["available"])
+                self.assertTrue(report["%^B"]["available"])
