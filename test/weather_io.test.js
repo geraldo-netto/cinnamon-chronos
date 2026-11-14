@@ -708,3 +708,106 @@ test("T1232: a superseding location keeps sole scheduling ownership", () => {
         provider.destroy();
     }
 });
+
+test("T1233: failed timer admission settles pending weather before rethrow", () => {
+    const Weather = loadWeather();
+    const reports = [];
+    let stopped = 0;
+    const failure = new Error("timer admission failed");
+    const provider = new Weather.WeatherProvider({
+        readingRepository: {}, scheduler: {
+            stop() { stopped++; }, schedule() { throw failure; }
+        }
+    });
+    try {
+        assert.throws(() => provider.schedule({ showWeather: true, location: "Genoa" },
+            (...args) => reports.push(args)), error => error === failure);
+        assert.deepEqual(reports, [[null, "", "", true],
+            [null, Weather.WEATHER_ERRORS.SERVICE_UNAVAILABLE, ""]]);
+        assert.equal(stopped, 1);
+    } finally {
+        provider.destroy();
+    }
+});
+
+test("T1233: scheduler exception after delivery does not invent another failure", () => {
+    const Weather = loadWeather();
+    const reports = [];
+    const reading = { temperatureC: 16, condition: "⛅" };
+    const provider = new Weather.WeatherProvider({
+        readingRepository: { refresh(_place, _current, callback) {
+            callback(reading, "", "Open-Meteo", null, 1000);
+        } },
+        scheduler: { stop() {}, succeeded() {}, schedule(_settings, refresh) {
+            refresh();
+            throw new Error("after delivery");
+        } }
+    });
+    try {
+        assert.throws(() => provider.schedule({ showWeather: true, location: "Genoa" },
+            (...args) => reports.push(args)), /after delivery/);
+        assert.deepEqual(reports, [[null, "", "", true], [reading, "", "Open-Meteo"]]);
+    } finally {
+        provider.destroy();
+    }
+});
+
+test("T1233: failed admission retains only an unexpired reading and its fetch time", () => {
+    const Weather = loadWeather();
+    const reading = { temperatureC: 16, condition: "⛅" };
+    for (const [now, expected] of [[2000, reading], [4_000_000, null]]) {
+        const reports = [];
+        const provider = new Weather.WeatherProvider({
+            freshnessNow: () => now, readingRepository: {},
+            scheduler: { stop() {}, schedule() { throw new Error("timer failure"); } }
+        });
+        provider._display_state.reporter("genoa", () => {})(reading, "", "Open-Meteo", 1000);
+        try {
+            assert.throws(() => provider.schedule({ showWeather: true, location: "Genoa" },
+                (...args) => reports.push(args)), /timer failure/);
+            assert.equal(reports.length, 1);
+            assert.equal(reports[0][0], expected);
+            assert.equal(reports[0][1], Weather.WEATHER_ERRORS.SERVICE_UNAVAILABLE);
+            assert.equal(provider.readingTimeFor("Genoa", reading), 1000);
+        } finally {
+            provider.destroy();
+        }
+    }
+});
+
+test("T1233: owner loss during scheduler cleanup fences the failure notification", () => {
+    const Weather = loadWeather();
+    const reports = [];
+    let closeOnStop = true;
+    const provider = new Weather.WeatherProvider({
+        readingRepository: {}, scheduler: {
+            stop() {
+                if (closeOnStop) {
+                    closeOnStop = false;
+                    provider.destroy();
+                }
+            },
+            schedule() { throw new Error("timer failure"); }
+        }
+    });
+    assert.throws(() => provider.schedule({ showWeather: true, location: "Genoa" },
+        (...args) => reports.push(args)), /timer failure/);
+    assert.deepEqual(reports, [[null, "", "", true]]);
+    assert.equal(provider._destroyed, true);
+});
+
+test("T1233: failure-notification exceptions retain consumer ownership", () => {
+    const Weather = loadWeather();
+    const failure = new Error("consumer failed");
+    const provider = new Weather.WeatherProvider({
+        readingRepository: {}, scheduler: { stop() {}, schedule() { throw new Error("timer failure"); } }
+    });
+    try {
+        assert.throws(() => provider.schedule({ showWeather: true, location: "Genoa" },
+            (_reading, _error, _source, pending) => {
+                if (!pending) throw failure;
+            }), error => error === failure);
+    } finally {
+        provider.destroy();
+    }
+});

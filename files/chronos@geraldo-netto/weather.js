@@ -225,7 +225,27 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
         // Pending notification can close, stop or supersede this request.
         // Only its exact owner may admit the periodic refresh afterward.
         if (!this._isCurrent(generation)) return;
-        this._scheduler.schedule(settings, () => this.refresh(settings, callback));
+        this._admitSchedule(settings, callback, generation);
+    }
+
+    _admitSchedule(settings, callback, generation) {
+        let delivered = false;
+        const report = (...args) => {
+            delivered = true;
+            callback(...args);
+        };
+        try {
+            this._scheduler.schedule(settings, () => this.refresh(settings, report));
+        } catch (error) {
+            if (!delivered && this._isCurrent(generation)) {
+                this._scheduler.stop();
+                if (this._isCurrent(generation)) {
+                    this._display_state.reporter(this._staleKey(settings), callback)(
+                        null, WeatherFormat.WEATHER_ERRORS.SERVICE_UNAVAILABLE, "");
+                }
+            }
+            throw error;
+        }
     }
 
     // The user edited the location: re-resolve it rather than answering from a hit
