@@ -219,7 +219,9 @@ test("fuzz: classify invariants over randomized event windows", () => {
         });
         const state = EventFormat.classifyEventDisplayState(event, NOW, TODAY);
 
-        if (event.end.difference(NOW) < 0) {
+        const endOffset = startOffset + duration;
+        const expired = allDay ? endOffset < 0 : endOffset <= 0;
+        if (expired) {
             assert.equal(state.phase, EventFormat.EVENT_PHASE_PAST);
             assert.equal(state.show_countdown, false);
             assert.equal(state.is_current_or_next, false);
@@ -581,3 +583,21 @@ test("suffix flips from weekday to %x exactly at the 4-day window", () => {
 });
 
 module.exports = { FakeDateTime, dateOnly, makeEvent, DAY_US, HOUR_US, NOW, TODAY, OPTS };
+
+for (const remaining of [-1, 0, 1]) {
+    test(`T1247: timed exclusive end with ${remaining} microseconds remaining`, () => {
+        const event = makeEvent({ startUs: NOW.usec - HOUR_US, endUs: NOW.usec + remaining });
+        const state = classify(event);
+        assert.equal(state.phase, remaining > 0 ? "current" : "past");
+        assert.equal(state.is_current_or_next, remaining > 0);
+        assert.equal(state.show_countdown, false);
+    });
+}
+
+for (const allDay of [false, true]) {
+    test(`T1247: point and inclusive all-day endpoints retain their instant, allDay=${allDay}`, () => {
+        const event = makeEvent({ startUs: allDay ? NOW.usec - HOUR_US : NOW.usec,
+            endUs: NOW.usec, allDay });
+        assert.equal(classify(event).phase, "current");
+    });
+}

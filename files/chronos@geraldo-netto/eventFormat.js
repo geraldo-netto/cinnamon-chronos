@@ -45,7 +45,10 @@ function classifyEventDisplayState(event, now, today) {
 
     const starts_today = dtEquals(today, event.start_date);
 
-    if (time_until_finish < 0) {
+    // Timed intervals exclude their endpoint; all-day ends are stored as
+    // inclusive seconds, and zero-duration points retain their instant.
+    if (time_until_finish < 0 || (time_until_finish === 0 &&
+            !event.all_day && time_until_start < 0)) {
         return {
             phase: EVENT_PHASE_PAST,
             show_countdown: false,
