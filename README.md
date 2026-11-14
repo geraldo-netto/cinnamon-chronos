@@ -341,7 +341,7 @@ country settings. **Additional Calendars** contains personal calendar plugins.
 |---|---|---|
 | Country / Region | country from the operating-system timezone, or None | Marks that country's nationwide public holidays in the grid (see below). Type into the field to filter the country list instead of scrolling it; any country you select overrides the inferred default. |
 | Additional country calendars | empty | Enables more countries and regions simultaneously, with separate caches. |
-| Installed calendars | empty | Imports and selects personal JSON calendar plugins. Calendars outside their valid coverage are hidden. |
+| Installed calendars | empty | Imports and selects personal JSON calendar plugins. Each row shows whether it is enabled, its category, source and coverage. An import says whether the calendar is enabled, available or outside this year's coverage, and offers Enable calendar when it is available; calendars outside their coverage are listed under Unavailable calendars. |
 
 For a new settings profile, the holiday country is filled from the operating-system timezone:
 `Europe/Rome` becomes **Italy**. This uses the local timezone database, not IP
@@ -532,9 +532,9 @@ annually, with Oxalá on 25 December credited to TUCTVC. It includes regional
 and alternative dates, without marking them as non-working public holidays. Other religious
 calendars use bounded published dates: **2025–2027** for the current Islamic,
 Hindu, Buddhist, Sikh, Jain, and Taoist selections, and **1844–2064** for the
-implemented Baha'i observances. A calendar without complete coverage is hidden
-from settings for the current year and contributes no entries outside its
-range, while the main calendar and other sources keep working. Such dates can differ by
+implemented Baha'i observances. A calendar without complete coverage is listed
+in settings as unavailable this year, with its coverage and any kept selection,
+and contributes no entries outside its range, while the main calendar and other sources keep working. Such dates can differ by
 community, location, and moon sighting. Sunset-starting and multi-day
 observances are represented by their first listed civil day. Treat the display
 as a calendar aid, not an authority for leave, worship, or travel planning.

@@ -333,10 +333,33 @@ class AdditionalCountryList(JSONSettingsList):
             dialog.destroy()
 
 
+def coverage_text(coverage):
+    return f'Coverage: {coverage["from"]}–{coverage["through"]}' if coverage else "Coverage unknown"
+
+
 def AvailableReligionSwitch(info, key, settings):
     if not plugin_data.builtin_available(key.removeprefix("religion-")):
-        return None
+        return UnavailableCalendarNotice(info, key, settings)
     return JsonSettingsWidgets.JSONSettingsSwitch(key, settings, info)
+
+
+class UnavailableCalendarNotice(SettingsWidget):
+    """A built-in calendar with no dates for this year, said rather than hidden.
+
+    Its saved choice is left exactly as it is: the runtime already ignores a
+    calendar outside its coverage, and the same choice applies again in a year
+    the calendar covers.
+    """
+
+    def __init__(self, info, key, settings):
+        SettingsWidget.__init__(self)
+        coverage = plugin_data.builtin_coverage(key.removeprefix("religion-"))
+        state = "Enabled, but unavailable this year" if settings.get_value(key) is True else "Unavailable this year"
+        self.label = Gtk.Label(label=f'{info.get("description", key)} · {state} · {coverage_text(coverage)}',
+                               xalign=0)
+        self.label.set_line_wrap(True)
+        self.label.set_max_width_chars(60)
+        self.pack_start(self.label, False, False, 0)
 
 
 def selected_ids(raw):
@@ -345,6 +368,11 @@ def selected_ids(raw):
     valid = (value for value in raw if isinstance(value, str) and len(value) <= 96
              and plugin_data.CALENDAR_ID.fullmatch(value))
     return list(dict.fromkeys(valid))[:plugin_data.MAX_PLUGINS]
+
+
+def calendar_summary(manifest, enabled):
+    state = "Enabled" if enabled else "Available, not enabled"
+    return f'{state} · {manifest["category"]} · {manifest["source"]["name"]} · {coverage_text(manifest["coverage"])}'
 
 
 class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
@@ -387,6 +415,7 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         self.status.set_line_wrap(True)
         self.status.set_max_width_chars(60)
         self.status.set_ellipsize(Pango.EllipsizeMode.END)
+        self._build_enable_action()
 
     def _build_actions(self):
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -406,6 +435,37 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
 
     def connect_widget_handlers(self, *args):
         pass
+
+    def _build_enable_action(self):
+        self.enable_button = Gtk.Button(label="Enable calendar")
+        self.pack_start(self.enable_button, False, False, 0)
+        self.enable_button.set_no_show_all(True)
+        self.enable_button.set_visible(False)
+        self.enable_button.connect("clicked", self._on_enable_imported)
+        self._enable_target = None
+
+    def _offer_enable(self, manifest):
+        if self._destroyed:
+            return
+        self._enable_target = manifest["id"] if manifest is not None else None
+        self.enable_button.set_visible(manifest is not None)
+
+    def _on_enable_imported(self, *_args):
+        identifier, self._enable_target = self._enable_target, None
+        if self._destroyed or identifier is None:
+            return
+        self.enable_button.set_visible(False)
+        chosen = selected_ids(self.get_value())
+        if identifier in chosen:
+            return
+        if len(chosen) >= plugin_data.MAX_PLUGINS:
+            self.status.set_text("At most 32 calendars can be selected. Disable a calendar or clear a selection under Unavailable calendars.")
+            return
+        saved = self._save(lambda: self.set_value(chosen + [identifier]))
+        self.on_setting_changed()
+        if saved and not self._destroyed:
+            self.status.set_text("The imported calendar is enabled.")
+        self._report_unsaved(saved)
 
     def _build_unavailable(self):
         expander = Gtk.Expander(label="Unavailable calendars")
@@ -435,6 +495,7 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
             actions.pack_start(row.remove_button, False, False, 0)
             row.remove_button.connect("clicked", self._on_unavailable_remove, row)
         if identifier in chosen:
+            label.set_text(f"{name} · {detail} · Enabled, but not loaded")
             row.clear_button = Gtk.Button(label="Clear selection")
             actions.pack_start(row.clear_button, False, False, 0)
             row.clear_button.connect("clicked", self._on_clear_selection, identifier)
@@ -529,18 +590,28 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         elif not checkbox.get_active() and identifier in chosen:
             chosen.remove(identifier)
         self._report_unsaved(self._save(lambda: self.set_value(chosen)))
+        if not self._destroyed:
+            row.summary.set_text(calendar_summary(row.manifest, identifier in selected_ids(self.get_value())))
 
     def _add_choice(self, manifest, chosen):
         row = Gtk.ListBoxRow()
-        row.calendar_id, row.calendar_name = manifest["id"], manifest["name"]
+        row.calendar_id, row.calendar_name, row.manifest = manifest["id"], manifest["name"], manifest
         self.listbox.add(row)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        row.add(box)
         checkbox = Gtk.CheckButton(label=manifest["name"])
-        row.add(checkbox)
+        row.checkbox = checkbox
+        box.pack_start(checkbox, False, False, 0)
         label = checkbox.get_child()
         label.set_max_width_chars(40)
         label.set_ellipsize(Pango.EllipsizeMode.END)
         checkbox.set_active(manifest["id"] in chosen)
         checkbox.set_tooltip_text(f'{manifest["name"]}\n{manifest["category"]} · {manifest["source"]["name"]}')
+        # the source and coverage, visible: a tooltip is a mouse-only answer
+        row.summary = Gtk.Label(label=calendar_summary(manifest, manifest["id"] in chosen), xalign=0)
+        row.summary.set_line_wrap(True)
+        row.summary.set_max_width_chars(60)
+        box.pack_start(row.summary, False, False, 0)
         checkbox.connect("toggled", self._on_toggled, row)
 
     def _load_choices(self):
@@ -559,10 +630,14 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
             row.destroy()
         self.remove_button.set_sensitive(False)
         chosen = selected_ids(self.get_value())
+        if self._enable_target in chosen:
+            self._offer_enable(None)
         found, errors = self._load_choices()
         current = date.today().year
         available = [entry["manifest"] for entry in found
                      if entry["manifest"] is not None and plugin_data.available(entry["manifest"], current)]
+        if self._enable_target not in {manifest["id"] for manifest in available}:
+            self._offer_enable(None)
         for manifest in available:
             self._add_choice(manifest, chosen)
         self._show_unavailable(found, available, chosen)
@@ -648,7 +723,21 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         if not self._on_refresh():
             self._report_unsaved(False, f"{imported} {SETTINGS_NOT_SAVED}")
         elif not self._destroyed:
-            self.status.set_text(f"{imported} Calendars without coverage for this year stay hidden.")
+            self._report_import(manifest, imported)
+
+    # What the import changed, said plainly: importing never enables a calendar
+    # by itself, so an available one is offered an explicit Enable calendar.
+    def _report_import(self, manifest, imported):
+        if not plugin_data.available(manifest, date.today().year):
+            self._offer_enable(None)
+            self.status.set_text(f"{imported} It has no dates for this year ({coverage_text(manifest['coverage'])}), "
+                                 "so it is listed under Unavailable calendars.")
+        elif manifest["id"] in selected_ids(self.get_value()):
+            self._offer_enable(None)
+            self.status.set_text(f"{imported} It is enabled.")
+        else:
+            self._offer_enable(manifest)
+            self.status.set_text(f"{imported} It is available but not enabled.")
 
     def _on_remove(self, *_args):
         if self._destroyed:

@@ -253,11 +253,16 @@ def remove_plugin_file(filename, directory=None):
     path.unlink()
 
 
-def builtin_available(identifier, year=None, metadata_path=None):
-    year = date.today().year if year is None else year
+def builtin_coverage(identifier, metadata_path=None):
+    """A built-in calendar's validated coverage, or None when it cannot be read."""
     path = Path(metadata_path) if metadata_path is not None else Path(__file__).with_name("religious-coverage.json")
     try:
-        coverage = _coverage(_read_json(path)[identifier])
-        return available({"coverage": coverage}, year)
+        return _coverage(_read_json(path)[identifier])
     except (OSError, ValueError, UnicodeError, KeyError, TypeError):
-        return False
+        return None
+
+
+def builtin_available(identifier, year=None, metadata_path=None):
+    year = date.today().year if year is None else year
+    coverage = builtin_coverage(identifier, metadata_path)
+    return coverage is not None and available({"coverage": coverage}, year)

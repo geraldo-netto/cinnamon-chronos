@@ -861,11 +861,19 @@ def check_import_status_width(directory, schema, font):
         GLib.timeout_add(100, loop.quit)
         loop.run()
         after = window.get_allocated_width()
-        expected = f'Imported {manifest["name"]}. Calendars without coverage for this year stay hidden.'
+        expected = f'Imported {manifest["name"]}. It is available but not enabled.'
         assert widget.status.get_text() == expected
         assert widget.status.get_accessible().get_text(0, -1) == expected
         assert [row.calendar_id for row in widget.listbox.get_children()].count(manifest["id"]) == 1
         assert settings.get_value("calendar-plugins-revision") == 1
+        # T1179: the explicit Enable calendar action, through a real button
+        assert widget.enable_button.get_visible()
+        widget.enable_button.clicked()
+        drain_events()
+        assert manifest["id"] in settings.get_value("calendar-plugins")
+        assert not widget.enable_button.get_visible()
+        row = next(row for row in widget.listbox.get_children() if row.calendar_id == manifest["id"])
+        assert row.checkbox.get_active() and row.summary.get_text().startswith("Enabled · civic")
         return {"font": font, "before": before, "after": after,
                 "minimum": window.get_preferred_width().minimum_width}
     finally:

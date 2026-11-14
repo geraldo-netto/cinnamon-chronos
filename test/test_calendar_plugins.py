@@ -467,7 +467,13 @@ class WidgetNode:
     def configure(self, *_args):
         pass
 
-    set_orientation = set_spacing = configure
+    set_orientation = set_spacing = set_no_show_all = configure
+
+    def set_visible(self, value):
+        self.properties["visible"] = value
+
+    def get_visible(self):
+        return self.properties.get("visible", True)
     set_policy = set_min_content_height = set_max_content_height = configure
     set_line_wrap = set_line_wrap_mode = show_all = configure
 
@@ -1203,7 +1209,7 @@ class CalendarChoicesTests(unittest.TestCase):
                 write_manifest(self.installed, value)
                 self.widget._on_refresh()
                 row = self.widget.listbox.get_children()[0]
-                checkbox = row.children[0]
+                checkbox = row.checkbox
                 label = checkbox.get_child().properties
                 self.assertEqual(label.get("ellipsize"), 3,
                                  "T1153: constrain the child label, not its containing row")
@@ -1219,12 +1225,12 @@ class CalendarChoicesTests(unittest.TestCase):
     def test_only_available_choices_are_shown_and_hidden_selections_survive(self):
         rows = self.widget.listbox.get_children()
         self.assertEqual([row.calendar_id for row in rows], ["example.current"])
-        rows[0].children[0].set_active(True)
+        rows[0].checkbox.set_active(True)
         self.assertEqual(self.settings.values["calendar-plugins"], ["example.expired", "example.current"])
-        self.widget.listbox.get_children()[0].children[0].set_active(False)
+        self.widget.listbox.get_children()[0].checkbox.set_active(False)
         self.assertEqual(self.settings.values["calendar-plugins"], ["example.expired"])
         self.settings.set_value("calendar-plugins", ["example.current"])
-        self.assertTrue(self.widget.listbox.get_children()[0].children[0].active)
+        self.assertTrue(self.widget.listbox.get_children()[0].checkbox.active)
 
     def test_refresh_reloads_modified_files_and_notifies_runtime(self):
         write_manifest(self.installed, manifest("example.current", self.current - 2, self.current - 1))
@@ -1240,7 +1246,7 @@ class CalendarChoicesTests(unittest.TestCase):
     def test_selection_capacity_does_not_discard_hidden_selections(self):
         chosen = [f"example.hidden{index}" for index in range(DATA.MAX_PLUGINS)]
         self.settings.set_value("calendar-plugins", chosen)
-        checkbox = self.widget.listbox.get_children()[0].children[0]
+        checkbox = self.widget.listbox.get_children()[0].checkbox
         checkbox.set_active(True)
         self.assertFalse(checkbox.active)
         self.assertEqual(self.settings.values["calendar-plugins"], chosen)
@@ -1249,14 +1255,14 @@ class CalendarChoicesTests(unittest.TestCase):
     def test_hidden_selections_can_free_capacity_without_removing_files(self):
         chosen = [f"example.hidden{index}" for index in range(DATA.MAX_PLUGINS)]
         self.settings.set_value("calendar-plugins", chosen)
-        checkbox = self.widget.listbox.get_children()[0].children[0]
+        checkbox = self.widget.listbox.get_children()[0].checkbox
         checkbox.set_active(True)
         self.assertFalse(checkbox.active)
         row = next(row for row in self.widget.unavailable_list.get_children()
                    if row.calendar_id == chosen[0])
         self.assertIsNone(row.remove_button)
         row.clear_button.emit("clicked")
-        self.widget.listbox.get_children()[0].children[0].set_active(True)
+        self.widget.listbox.get_children()[0].checkbox.set_active(True)
         self.assertEqual(self.settings.values["calendar-plugins"], chosen[1:] + ["example.current"])
         expired = self.widget.unavailable_list.get_children()[0]
         self.assertIsNone(expired.clear_button)
@@ -1337,7 +1343,7 @@ class CalendarChoicesTests(unittest.TestCase):
         write_manifest(self.installed, manifest("example.expired", self.current, self.current + 1))
         self.widget._on_refresh()
         self.assertEqual(self.widget.unavailable_list.get_children(), [])
-        self.assertTrue(all(row.children[0].active for row in self.widget.listbox.get_children()))
+        self.assertTrue(all(row.checkbox.active for row in self.widget.listbox.get_children()))
 
     def test_javascript_selection_and_checkbox_state_agree_for_corrupt_settings(self):
         values = [None, "example.current", {}, [], [" example.current "],
@@ -1361,12 +1367,12 @@ process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(s
             with self.subTest(raw=raw):
                 self.assertEqual(self.widget_module.selected_ids(raw), runtime_ids)
                 self.settings.set_value("calendar-plugins", raw)
-                checkbox = self.widget.listbox.get_children()[0].children[0]
+                checkbox = self.widget.listbox.get_children()[0].checkbox
                 self.assertEqual(checkbox.active, "example.current" in runtime_ids)
 
     def test_repeated_toggle_notifications_keep_selections_unique(self):
         row = self.widget.listbox.get_children()[0]
-        checkbox = row.children[0]
+        checkbox = row.checkbox
         checkbox.set_active(True)
         self.widget._on_toggled(checkbox, row)
         self.assertEqual(self.settings.values["calendar-plugins"].count("example.current"), 1)
@@ -1562,7 +1568,7 @@ process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(s
 
     def test_t1253_selection_and_clear_save_failures_are_reported(self):
         with self.failing_save("calendar-plugins"):
-            self.widget.listbox.get_children()[0].children[0].set_active(True)
+            self.widget.listbox.get_children()[0].checkbox.set_active(True)
         self.assertIn("could not be saved", self.widget.status.text)
         self.assertFalse(self.widget._saving)
         with self.failing_save("calendar-plugins"):
@@ -1578,6 +1584,83 @@ process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(s
         self.assertTrue((self.installed / "example.new.json").exists())
         self.assertIn("Imported", self.widget.status.text)
         self.assertIn("could not be saved", self.widget.status.text)
+
+    def import_file(self, value):
+        source = write_manifest(self.root, value)
+        with mock.patch.object(self.widget, "_choose_import", return_value=str(source)):
+            self.widget._on_import()
+
+    def test_t1179_rows_show_source_coverage_and_enabled_state(self):
+        row = self.widget.listbox.get_children()[0]
+        self.assertEqual(row.summary.properties["label"],
+                         f"Available, not enabled · community · Community association · "
+                         f"Coverage: {self.current}–{self.current + 1}")
+        row.checkbox.set_active(True)
+        self.assertTrue(row.summary.text.startswith("Enabled · community"),
+                        "T1179: enabling changes the visible state, not only the checkbox")
+        unavailable = self.widget.unavailable_list.get_children()[0]
+        self.assertEqual(unavailable.children[0].text,
+                         f"Community calendar · Coverage: {self.current - 2}–{self.current - 1} · Enabled, but not loaded")
+
+    def test_t1179_import_offers_an_explicit_enable(self):
+        self.import_file(manifest("example.new", self.current, self.current + 1))
+        self.assertEqual(self.widget.status.text, "Imported Community calendar. It is available but not enabled.")
+        self.assertNotIn("example.new", self.settings.values["calendar-plugins"], "importing never enables")
+        self.assertTrue(self.widget.enable_button.get_visible())
+        self.widget.enable_button.emit("clicked")
+        self.widget.enable_button.emit("clicked")
+        self.assertEqual(self.settings.values["calendar-plugins"], ["example.expired", "example.new"])
+        self.assertFalse(self.widget.enable_button.get_visible())
+        self.assertEqual(self.widget.status.text, "The imported calendar is enabled.")
+        row = next(row for row in self.widget.listbox.get_children() if row.calendar_id == "example.new")
+        self.assertTrue(row.checkbox.active)
+
+    def test_t1179_out_of_range_and_already_enabled_imports_say_so(self):
+        self.import_file(manifest("example.old", self.current - 5, self.current - 3))
+        self.assertIn(f"It has no dates for this year (Coverage: {self.current - 5}–{self.current - 3})",
+                      self.widget.status.text)
+        self.assertFalse(self.widget.enable_button.get_visible())
+        self.assertIn("example.old", [row.calendar_id for row in self.widget.unavailable_list.get_children()])
+        self.settings.values["calendar-plugins"] = ["example.again"]
+        self.import_file(manifest("example.again", self.current, self.current))
+        self.assertEqual(self.widget.status.text, "Imported Community calendar. It is enabled.")
+        self.assertFalse(self.widget.enable_button.get_visible())
+
+    def test_t1179_malformed_import_offers_nothing(self):
+        source = self.root / "broken.json"
+        source.write_text("not JSON")
+        with mock.patch.object(self.widget, "_choose_import", return_value=str(source)):
+            self.widget._on_import()
+        self.assertIn("could not be imported", self.widget.status.text)
+        self.assertFalse(self.widget.enable_button.get_visible())
+
+    def test_t1179_stale_enable_offers_withdraw(self):
+        self.import_file(manifest("example.new", self.current, self.current + 1))
+        row = next(row for row in self.widget.listbox.get_children() if row.calendar_id == "example.new")
+        row.checkbox.set_active(True)
+        self.widget.on_setting_changed()
+        self.assertFalse(self.widget.enable_button.get_visible(), "T1179: enabled by hand, the offer is moot")
+        self.import_file(manifest("example.gone", self.current, self.current + 1))
+        (self.installed / "example.gone.json").unlink()
+        self.widget._on_refresh()
+        self.assertFalse(self.widget.enable_button.get_visible(), "T1179: no offer for a removed file")
+        before = list(self.settings.values["calendar-plugins"])
+        self.widget._on_enable_imported()
+        self.assertEqual(self.settings.values["calendar-plugins"], before)
+
+    def test_t1179_enable_respects_capacity_and_owner_loss(self):
+        self.import_file(manifest("example.new", self.current, self.current + 1))
+        full = [f"example.full{index:02}" for index in range(DATA.MAX_PLUGINS)]
+        self.settings.values["calendar-plugins"] = full
+        self.widget._on_enable_imported()
+        self.assertEqual(self.settings.values["calendar-plugins"], full)
+        self.assertIn("At most 32 calendars", self.widget.status.text)
+        self.settings.values["calendar-plugins"] = []
+        self.widget._offer_enable(manifest("example.new"))
+        self.widget.destroy()
+        self.widget._offer_enable(manifest("example.new"))
+        self.widget._on_enable_imported()
+        self.assertEqual(self.settings.values["calendar-plugins"], [])
 
     def test_t1170_refresh_during_confirmation_keeps_named_target(self):
         FakeDeleteDialog.on_run = lambda _dialog: self.widget.on_setting_changed()
@@ -1608,7 +1691,7 @@ process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(s
     def test_removal_affects_only_selected_installed_calendar(self):
         self.widget._on_remove()
         row = self.widget.listbox.get_children()[0]
-        row.children[0].set_active(True)
+        row.checkbox.set_active(True)
         self.assertTrue(self.widget.remove_button.sensitive)
         self.widget._on_remove()
         self.assertFalse((self.installed / "example.current.json").exists())
@@ -1771,8 +1854,22 @@ process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(s
         self.assertFalse(any(call.args[0].startswith("Imported ") for call in display.call_args_list))
 
     def test_available_builtin_factory_and_selection_validation(self):
-        with mock.patch.object(DATA, "builtin_available", return_value=False):
-            self.assertIsNone(self.widget_module.AvailableReligionSwitch({}, "religion-islam", self.settings))
+        self.settings.values["religion-islam"] = False
+        with mock.patch.object(DATA, "builtin_available", return_value=False), \
+                mock.patch.object(DATA, "builtin_coverage", return_value={"from": 2025, "through": 2027}):
+            notice = self.widget_module.AvailableReligionSwitch({"description": "Islam"}, "religion-islam", self.settings)
+            self.assertEqual(notice.label.properties["label"],
+                             "Islam · Unavailable this year · Coverage: 2025–2027",
+                             "T1179: an unavailable built-in is said, not hidden")
+            self.settings.values["religion-islam"] = True
+            notice = self.widget_module.AvailableReligionSwitch({"description": "Islam"}, "religion-islam", self.settings)
+            self.assertEqual(notice.label.properties["label"],
+                             "Islam · Enabled, but unavailable this year · Coverage: 2025–2027")
+            self.assertEqual(self.settings.values["religion-islam"], True, "T1179: the choice is kept")
+        with mock.patch.object(DATA, "builtin_available", return_value=False), \
+                mock.patch.object(DATA, "builtin_coverage", return_value=None):
+            notice = self.widget_module.AvailableReligionSwitch({}, "religion-islam", self.settings)
+            self.assertIn("Coverage unknown", notice.label.properties["label"])
         with mock.patch.object(DATA, "builtin_available", return_value=True):
             widget = self.widget_module.AvailableReligionSwitch({}, "religion-islam", self.settings)
         self.assertEqual(widget, ("religion-islam", self.settings, {}))
