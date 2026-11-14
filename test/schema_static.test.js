@@ -200,9 +200,9 @@ test("date format controls are always visible", () => {
     assert.equal(data.layout.section1.keys.includes("use-custom-format"), false);
     // New settings and the panel's runtime fallback share the same format.
     const facade = require(path.join(appletDir, "settingsFacade.js"));
-    assert.equal(data["custom-format"].default, facade.DEFAULT_DATE_TIME_FORMAT);
-    assert.equal(data["custom-tooltip-format"].default, facade.DEFAULT_DATE_TIME_FORMAT);
-    for (const key of ["custom-format", "custom-tooltip-format", "format-button"]) {
+    assert.equal(data["clock-formats"].default.panel, facade.DEFAULT_DATE_TIME_FORMAT);
+    assert.equal(data["clock-formats"].default.tooltip, facade.DEFAULT_DATE_TIME_FORMAT);
+    for (const key of ["clock-formats"]) {
         assert.ok(data.layout["section-appearance"].keys.includes(key), `${key} is missing from Appearance`);
         assert.equal(data[key].dependency, undefined, `${key} is still hidden behind a dependency`);
         assert.equal(data[key].indent, undefined, `${key} is still nested under a removed switch`);

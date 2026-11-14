@@ -51,8 +51,7 @@ var SHOW_WORLDCLOCKS_KEY = "show-worldclocks"; // NOSONAR [S3504] -- GJS importe
 var SHOW_ASTRONOMY_KEY = "show-astronomy"; // NOSONAR [S3504] -- GJS importer export
 var KEY_OPEN_KEY = "keyOpen"; // NOSONAR [S3504] -- GJS importer export
 var WEATHER_LOCATION_KEY = "weather-location"; // NOSONAR [S3504] -- GJS importer export
-var CUSTOM_FORMAT_KEY = "custom-format"; // NOSONAR [S3504] -- GJS importer export
-var CUSTOM_TOOLTIP_FORMAT_KEY = "custom-tooltip-format"; // NOSONAR [S3504] -- GJS importer export
+var CLOCK_FORMATS_KEY = "clock-formats";
 var PANEL_FONT_SCALE_KEY = "panel-font-scale"; // NOSONAR [S3504] -- GJS importer export
 var DEFAULT_DATE_TIME_FORMAT = "%d %b %H:%M"; // NOSONAR [S3504] -- GJS importer export
 var NO_HOLIDAYS = "none"; // NOSONAR [S3504] -- GJS importer export
@@ -62,8 +61,6 @@ var NO_HOLIDAYS = "none"; // NOSONAR [S3504] -- GJS importer export
 // repaint path.
 var PANEL_KEYS = [ // NOSONAR [S3504] -- GJS importer export
     [SHOW_EVENTS_KEY, "show_events", "onShowEventsChanged"],
-    [CUSTOM_FORMAT_KEY, "custom_format", "onPanelFormatChanged"],
-    [CUSTOM_TOOLTIP_FORMAT_KEY, "custom_tooltip_format", "onTooltipFormatChanged"],
     [PANEL_FONT_SCALE_KEY, "panel_font_scale", "onPanelFontScaleChanged"],
     [SHOW_WORLDCLOCKS_KEY, "show_worldclocks", "onShowWorldclocksChanged"],
     [SHOW_ASTRONOMY_KEY, "show_astronomy", "onShowAstronomyChanged"]
@@ -87,6 +84,11 @@ var MIRRORED_WEATHER_KEYS = [ // NOSONAR [S3504] -- GJS importer export
     ["weather-units", "weather_units", "presentation"],
     [WEATHER_LOCATION_KEY, "weather_location", "request"]
 ];
+
+function clockFormats(value) {
+    const record = value && typeof value === "object" ? value : {};
+    return { panel: record.panel, tooltip: record.tooltip };
+}
 
 function mirrorSetting(settings, target, key, property, callback) {
     target[property] = settings.getValue(key);
@@ -360,6 +362,20 @@ var PanelSettings = class PanelSettings { // NOSONAR [S3504] -- GJS importer exp
         }
     }
 
+    bindFormats(target, callback) {
+        const read = () => clockFormats(this._settings.getValue(CLOCK_FORMATS_KEY));
+        target.clock_formats = read();
+        this._settings.connect("changed::" + CLOCK_FORMATS_KEY, () => {
+            const next = read();
+            const previous = target.clock_formats;
+            if (next.panel === previous.panel && next.tooltip === previous.tooltip) {
+                return;
+            }
+            target.clock_formats = next;
+            callback();
+        });
+    }
+
     bindWeatherKeys(target, requestCallback, presentationCallback) {
         for (let [key, property] of WEATHER_KEYS) {
             this._settings.bind(key, property, requestCallback);
@@ -409,8 +425,8 @@ if (typeof module !== "undefined") {
         SHOW_ASTRONOMY_KEY,
         KEY_OPEN_KEY,
         WEATHER_LOCATION_KEY,
-        CUSTOM_FORMAT_KEY,
-        CUSTOM_TOOLTIP_FORMAT_KEY,
+        CLOCK_FORMATS_KEY,
+        clockFormats,
         PANEL_FONT_SCALE_KEY,
         DEFAULT_DATE_TIME_FORMAT,
         NO_HOLIDAYS,

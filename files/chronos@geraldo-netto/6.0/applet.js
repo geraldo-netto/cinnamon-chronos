@@ -71,8 +71,8 @@ function createPanelPort(applet) {
     return {
         showWeather: () => applet.show_weather,
         worldclocksEnabled: () => applet.show_worldclocks !== false,
-        customFormat: () => applet.custom_format,
-        customTooltipFormat: () => applet.custom_tooltip_format,
+        customFormat: () => SettingsFacade.clockFormats(applet.clock_formats).panel,
+        customTooltipFormat: () => SettingsFacade.clockFormats(applet.clock_formats).tooltip,
         panelHovered: () => applet._panel_hovered,
         menuOpen: () => applet.menu.isOpen,
         desktopSettings: () => applet.desktop_settings,
@@ -279,8 +279,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
     _bindSettings() {
         this._settingsBinder = new AppletSettingsBinder(this, {
             onShowEventsChanged: this._onShowEventsChanged.bind(this),
-            onPanelFormatChanged: this._onPanelFormatChanged.bind(this),
-            onTooltipFormatChanged: this._onTooltipFormatChanged.bind(this),
+            onFormatsChanged: this._onFormatsChanged.bind(this),
             onPanelFontScaleChanged: this._onPanelFontScaleChanged.bind(this),
             onShowWorldclocksChanged: this._onShowWorldclocksChanged.bind(this),
             onShowAstronomyChanged: this._onShowAstronomyChanged.bind(this),
@@ -435,13 +434,11 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         this.menu.toggle();
     }
 
-    // Cinnamon text entries fire this on every keystroke. Rebuilding the clock
-    // format tears down and recreates the world-clock actors, and a forced
-    // select_date makes the calendar server re-emit and re-parse the whole
-    // month, so both are gated on the values that actually drive them.
+    // A saved pair may change only the tooltip. Reapply the shared clock
+    // format only when its own inputs change.
     _formatSignature() {
         return [
-            this.custom_format,
+            SettingsFacade.clockFormats(this.clock_formats).panel,
             this.show_worldclocks,
             this.desktop_settings.use24h,
             this.desktop_settings.showSeconds
@@ -480,12 +477,8 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         });
     }
 
-    _onPanelFormatChanged() {
-        this._guarded("panel-format-settings", () => this._applyPanelFormat());
-    }
-
-    _onTooltipFormatChanged() {
-        this._guarded("tooltip-format-settings", () => this._updateClockAndDate());
+    _onFormatsChanged() {
+        this._guarded("format-settings", () => this._applyPanelFormat());
     }
 
     // Opt-in, and off by default: panel text size is a desktop-wide
@@ -530,13 +523,6 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
 
     _onWeatherUnitsChanged() {
         this._guarded("weather-units-settings", () => this._updateClockAndDate());
-    }
-
-    on_custom_format_button_pressed() {
-        this._guarded("format-help", () => {
-            Util.spawnCommandLine(
-                "xdg-open https://cinnamon-spices.linuxmint.com/strftime.php");
-        });
     }
 
     openAbout() {

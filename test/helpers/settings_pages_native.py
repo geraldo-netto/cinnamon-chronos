@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import sys
 from unittest import mock
+from format_editor_native import inspect_editor
 
 import gi
 gi.require_version("Gtk", "3.0")
@@ -73,7 +74,7 @@ def inspect_pages(stack):
         titles.append(stack.child_get_property(page, "title"))
         stack.set_visible_child_name(name)
         assert stack.get_visible_child() is page
-    return {"pages": names, "titles": titles}
+    return {"pages": names, "titles": titles, "formats": inspect_editor(stack)}
 
 
 def inspect_window(window, stack):

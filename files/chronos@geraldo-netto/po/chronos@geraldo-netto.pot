@@ -2048,3 +2048,114 @@ msgstr ""
 #: 6.0/settings-schema.json
 msgid "Weather"
 msgstr ""
+
+msgid "Clock formats"
+msgstr ""
+
+#: chronos_format_draft.py
+msgid "Enter between 1 and 256 characters."
+msgstr ""
+
+#: chronos_format_draft.py
+msgid "Use a single line without control characters."
+msgstr ""
+
+#: chronos_format_draft.py
+msgid "Complete the format token after %. Use %% for a literal percent sign."
+msgstr ""
+
+#: chronos_format_draft.py
+msgid "Correct both formats before saving."
+msgstr ""
+
+#: chronos_format_native.py
+msgid "The settings file exceeds the safe size limit."
+msgstr ""
+
+#: chronos_format_native.py
+msgid "The settings file is not a settings document."
+msgstr ""
+
+#: chronos_format_native.py
+msgid "Could not save the formats."
+msgstr ""
+
+#: chronos_format_native.py
+msgid "Formats changed in another window. Reload saved formats before saving."
+msgstr ""
+
+#: chronos_format_native.py
+msgid "Saved; close and reopen settings to refresh the controls."
+msgstr ""
+
+#: chronos_format_native.py
+msgid "Saved; applet refresh pending. Try Refresh applet."
+msgstr ""
+
+#: chronos_format_native.py
+msgid "This format cannot be rendered by the panel and world clocks."
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Panel and world clocks"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Tooltip"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Format help"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "%a  Short weekday\n%A  Full weekday\n%d  Day\n%b  Short month\n%B  Full month\n%Y  Year\n%H:%M  24-hour time\n%I:%M %p  12-hour time\n%%  Percent sign"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Rendered as"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Save formats"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Reload saved formats"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Refresh applet"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Unsaved changes"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Saved formats loaded"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Saved formats changed. Reload saved formats to discard your draft."
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Showing the last valid preview."
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Formats saved"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Applet refreshed"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Formats were not saved: %s"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py
+msgid "Could not reload formats: %s"
+msgstr ""

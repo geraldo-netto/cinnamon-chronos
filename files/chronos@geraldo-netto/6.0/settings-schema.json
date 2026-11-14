@@ -127,10 +127,8 @@
             "type": "section",
             "title": "Clock display",
             "keys": [
-                "custom-format",
-                "custom-tooltip-format",
-                "panel-font-scale",
-                "format-button"
+                "clock-formats",
+                "panel-font-scale"
             ]
         },
         "section-about": {
@@ -162,24 +160,6 @@
             "One day": 1,
             "Two days": 2
         }
-    },
-    "custom-format": {
-        "type": "entry",
-        "default": "%d %b %H:%M",
-        "description": "Date format",
-        "tooltip": "Set your custom format here."
-    },
-    "custom-tooltip-format": {
-        "type": "entry",
-        "default": "%d %b %H:%M",
-        "description": "Date format for tooltip",
-        "tooltip": "Set your custom tooltip format here."
-    },
-    "format-button": {
-        "type": "button",
-        "description": "Show information on date format syntax",
-        "callback": "on_custom_format_button_pressed",
-        "tooltip": "Click this button to know more about the syntax for date formats."
     },
     "show-weather": {
         "type": "switch",
@@ -798,5 +778,15 @@
         "type": "button",
         "description": "About and services",
         "callback": "openAbout"
+    },
+    "clock-formats": {
+        "type": "custom",
+        "default": {
+            "panel": "%d %b %H:%M",
+            "tooltip": "%d %b %H:%M"
+        },
+        "description": "Clock formats",
+        "file": "settings_widgets.py",
+        "widget": "FormatEditor"
     }
 }

@@ -451,8 +451,8 @@ const EXPORTS = {
         "menuLayoutBudget", "menuLayoutMeasured", "isStackedLayout"],
     settingsFacade: ["CalendarSettings", "EventsSettings", "SHOW_EVENTS_KEY",
         "SHOW_WEEK_NUMBERS_KEY", "WEEKEND_LENGTH_KEY",
-        "RELIGION_KEY_PREFIX", "RELIGION_IDS", "CUSTOM_FORMAT_KEY",
-        "CUSTOM_TOOLTIP_FORMAT_KEY", "NO_HOLIDAYS"]
+        "RELIGION_KEY_PREFIX", "RELIGION_IDS", "CLOCK_FORMATS_KEY",
+        "clockFormats", "NO_HOLIDAYS"]
 };
 
 for (const [moduleName, symbols] of Object.entries(EXPORTS)) {

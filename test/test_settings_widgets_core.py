@@ -1221,6 +1221,7 @@ class SettingsWidgetsTest(unittest.TestCase):
             "CalendarPluginChoices": "chronos_settings_widgets_calendars",
             "ClocksList": "chronos_settings_widgets_worldclocks",
             "CountryComboBox": "chronos_settings_widgets_holidays",
+            "FormatEditor": "chronos_settings_widgets_formats",
             "OptionLabelComboBox": "chronos_settings_widgets_common",
             "WeatherLocationEntry": "chronos_settings_widgets_weather",
         }
@@ -1278,7 +1279,7 @@ class SettingsWidgetsTest(unittest.TestCase):
             self.assertEqual(sys.path[-1], applet_dir)
             self.assertEqual(sorted(module.__all__),
                              ["AdditionalCountryList", "AvailableReligionSwitch", "CalendarPluginChoices", "ClocksList",
-                              "CountryComboBox", "OptionLabelComboBox", "WeatherLocationEntry"])
+                              "CountryComboBox", "FormatEditor", "OptionLabelComboBox", "WeatherLocationEntry"])
         finally:
             sys.path = saved_path
             for name in set(sys.modules) - set(saved_modules):

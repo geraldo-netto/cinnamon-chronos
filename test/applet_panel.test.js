@@ -83,7 +83,7 @@ test("turning world clocks off stops the city weather that was fetched for them"
         weather_units: "si",
         worldclocks: [{ label: "Tokyo", timezone: "Asia/Tokyo" }],
         show_events: false,
-        custom_format: "",
+        clock_formats: { panel: "" },
         desktop_settings: { use24h: true, showSeconds: false },
         _updateFormatString: () => {},
         _updateClockAndDate: () => {},
@@ -115,7 +115,7 @@ test("turning world clocks off stops the city weather that was fetched for them"
         "and nothing is fetched for a feature the user turned off");
 
     // ...and an unrelated settings change costs no further round
-    Proto._onTooltipFormatChanged.call(stub);
+    Proto._onFormatsChanged.call(stub);
     assert.equal(scheduled.length, 2);
 });
 
@@ -592,7 +592,7 @@ test("a long custom format cannot push the panel's other applets off it", () => 
     const { stub, calls } = updateStub();
     Object.assign(stub, {
         show_weather: false,
-        custom_format: "ignored — the clock double answers with the string below",
+        clock_formats: { panel: "ignored — the clock double answers with the string below" },
         // the label is whatever WallClock renders the user's format into
         clock: Object.assign(clockStub(), {
             get_clock: () => "x".repeat(200000)
@@ -722,7 +722,7 @@ test("_updateClockAndDate keeps an invalid tooltip format inside the clock table
     global.logError = (message) => errors.push(message);
     const { stub, calls } = updateStub({ menuOpen: true });
     Object.assign(stub, {
-        custom_tooltip_format: "bad",
+        clock_formats: { tooltip: "bad" },
         _calendar: { todaySelected: () => false, getSelectedDate: () => new Date() }
     });
     stub._worldclocks.getClockEntries = () => [{
@@ -844,12 +844,12 @@ test("a translation containing a percent sign cannot corrupt the panel label", (
 test("the tooltip clock uses its configured day-month 24-hour format", () => {
     const twelveHour = Object.assign(Object.create(Proto), {
         show_weather: false,
-        custom_tooltip_format: "%d %b %H:%M",
+        clock_formats: { tooltip: "%d %b %H:%M" },
         desktop_settings: { use24h: false, showSeconds: false }
     });
     const twentyFour = Object.assign(Object.create(Proto), {
         show_weather: false,
-        custom_tooltip_format: "%d %b %H:%M",
+        clock_formats: { tooltip: "%d %b %H:%M" },
         desktop_settings: { use24h: true, showSeconds: false }
     });
 
@@ -861,7 +861,7 @@ test("tooltip formats and rendered stamps use shared Unicode bounds", () => {
     const maxFormat = DateFormats.MAX_DATE_FORMAT_LENGTH;
     const maxStamp = DateFormats.MAX_CLOCK_STAMP_LENGTH;
     const formats = [];
-    const stub = { show_weather: false, custom_tooltip_format: "" };
+    const stub = { show_weather: false, clock_formats: { tooltip: "" } };
     const entry = {
         label: "Local time", builtin: true, timezone: "local", time: "fallback",
         localTime: {
@@ -876,7 +876,7 @@ test("tooltip formats and rendered stamps use shared Unicode bounds", () => {
     global.logError = () => {};
 
     for (const overlong of [" ".repeat(maxFormat + 1), "x".repeat(maxFormat + 1)]) {
-        stub.custom_tooltip_format = overlong;
+        stub.clock_formats.tooltip = overlong;
         const stamp = presenter.tooltipClockStamp(entry);
         assert.equal(formats.at(-1), "%d %b %H:%M");
         assert.equal(Array.from(stamp).length, maxStamp);
@@ -887,11 +887,11 @@ test("tooltip formats and rendered stamps use shared Unicode bounds", () => {
         "%S".repeat(Math.floor(maxFormat / 2)),
         "🎉".repeat(maxFormat)
     ]) {
-        stub.custom_tooltip_format = accepted;
+        stub.clock_formats.tooltip = accepted;
         presenter.tooltipClockStamp(entry);
         assert.equal(formats.at(-1), accepted);
     }
-    stub.custom_tooltip_format = "🎉".repeat(maxFormat + 1);
+    stub.clock_formats.tooltip = "🎉".repeat(maxFormat + 1);
     presenter.tooltipClockStamp(entry);
     assert.equal(formats.at(-1), "%d %b %H:%M");
     assert.match(presenter.issueStatus([entry], []), /Invalid time format/);
@@ -925,7 +925,7 @@ test("T1167 malformed native formats never reach panel or tooltip formatters", (
 test("a tooltip row is location, fixed-order timestamp, temperature, and weather", () => {
     const formats = [];
     const stub = {
-        custom_tooltip_format: "%d %b %H:%M",
+        clock_formats: { tooltip: "%d %b %H:%M" },
         show_weather: true,
         weather_units: "si",
         weatherReading: { condition: "☀", temperatureC: 20 },
@@ -997,7 +997,7 @@ test("the tooltip still carries the configured stamp with the clocks off", () =>
     const stub = Object.assign(Object.create(Proto), {
         show_weather: false,
         show_worldclocks: false,
-        custom_tooltip_format: "%A %H:%M",
+        clock_formats: { tooltip: "%A %H:%M" },
         worldclocks: [],
         clock: clockStub({ get_clock_for_format: (format) => "rendered " + format })
     });
@@ -1033,7 +1033,7 @@ test("an unrenderable format falls back on the clock-less line too", () => {
     const stub = Object.assign(Object.create(Proto), {
         show_weather: false,
         show_worldclocks: false,
-        custom_tooltip_format: "%broken",
+        clock_formats: { tooltip: "%broken" },
         worldclocks: [],
         clock: clockStub({
             get_clock: () => "panel",
@@ -1047,7 +1047,7 @@ test("an unrenderable format falls back on the clock-less line too", () => {
 
     // and fixing it clears the warning, which before T820 only a rendered
     // world-clock row could do
-    stub.custom_tooltip_format = "%H:%M";
+    stub.clock_formats.tooltip = "%H:%M";
     assert.equal(presenter.buildTooltipText([]), "fallback");
     assert.equal(presenter.issueStatus([], []), "");
 });

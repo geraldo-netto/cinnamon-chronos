@@ -166,17 +166,44 @@ test("settings tables reuse the facade's canonical key and sentinel values", () 
     delete require.cache[require.resolve(modulePath)];
     const SettingsFacade = require(modulePath);
 
-    assert.deepEqual(SettingsFacade.PANEL_KEYS.slice(1, 3), [
-        [SettingsFacade.CUSTOM_FORMAT_KEY, "custom_format", "onPanelFormatChanged"],
-        [SettingsFacade.CUSTOM_TOOLTIP_FORMAT_KEY, "custom_tooltip_format",
-            "onTooltipFormatChanged"]
-    ]);
+    assert.equal(SettingsFacade.CLOCK_FORMATS_KEY, "clock-formats");
     assert.equal(SettingsFacade.NO_HOLIDAYS, "none");
     const schema = require(path.join(__dirname, "..", "files", "chronos@geraldo-netto",
         "6.0", "settings-schema.json"));
     assert.equal(SettingsFacade.DEFAULT_WEEKEND_LENGTH, schema["weekend-length"].default);
     assert.deepEqual(SettingsFacade.WEEKEND_LENGTH_VALUES,
         Object.values(schema["weekend-length"].options));
+});
+
+test("T1171 format pairs use one custom subscription and ignore unrelated reloads", () => {
+    const facade = require(modulePath);
+    let value = { panel: "%H:%M", tooltip: "%A" };
+    let changed;
+    let calls = 0;
+    const settings = {
+        getValue: key => {
+            assert.equal(key, facade.CLOCK_FORMATS_KEY);
+            return value;
+        },
+        connect: (signal, callback) => {
+            assert.equal(signal, "changed::clock-formats");
+            changed = callback;
+        }
+    };
+    const target = {};
+    new facade.PanelSettings(settings).bindFormats(target, () => { calls++; });
+    assert.deepEqual(target.clock_formats, value);
+    value = { ...value, unrelated: true };
+    changed();
+    assert.equal(calls, 0);
+    value = { panel: "%d", tooltip: "%B" };
+    changed();
+    assert.equal(calls, 1);
+    assert.deepEqual(target.clock_formats, value);
+    value = null;
+    changed();
+    assert.deepEqual(target.clock_formats, { panel: undefined, tooltip: undefined });
+    assert.equal(calls, 2);
 });
 
 // The country used to be bound onto the applet as a property, which nothing read

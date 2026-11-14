@@ -230,11 +230,9 @@ test("6.0 sources avoid deprecated Lang.bind callbacks", () => {
     }
 });
 
-test("6.0 strftime help opens over HTTPS", () => {
-    const source = appletSource("6.0");
-
-    assert.match(source, /xdg-open https:\/\/cinnamon-spices\.linuxmint\.com\/strftime\.php/);
-    assert.doesNotMatch(source, /xdg-open http:\/\//);
+test("T1171 format editing replaces the external strftime launcher", () => {
+    assert.doesNotMatch(appletSource("6.0"), /on_custom_format_button_pressed|strftime\.php/);
+    assert.match(source("chronos_settings_widgets_formats.py"), /Format help/);
 });
 
 test("event managers expose teardown and applets call it", () => {

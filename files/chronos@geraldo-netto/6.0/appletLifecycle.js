@@ -152,6 +152,7 @@ class AppletSettingsBinder {
         this.holidaySettings = holiday;
 
         panel.bindPanelKeys(this.handlers);
+        panel.bindFormats(applet, this.handlers.onFormatsChanged);
         panel.bindWeatherKeys(
             applet,
             this.handlers.onWeatherSettingsChanged,

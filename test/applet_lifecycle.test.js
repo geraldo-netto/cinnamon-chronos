@@ -792,8 +792,7 @@ test("settings binding wires schema keys and creates settings facades", () => {
         instance_id: 42,
         _setKeybinding: () => binds.push(["hotkey"]),
         _onShowEventsChanged: () => binds.push(["effect", "events"]),
-        _onPanelFormatChanged: () => binds.push(["effect", "panel-format"]),
-        _onTooltipFormatChanged: () => binds.push(["effect", "tooltip-format"]),
+        _onFormatsChanged: () => binds.push(["effect", "panel-format"]),
         _onShowWorldclocksChanged: () => binds.push(["effect", "worldclocks"]),
         _onShowAstronomyChanged: () => binds.push(["effect", "astronomy"]),
         _onWeatherSettingsChanged: () => binds.push(["effect", "weather-request"]),
@@ -801,8 +800,8 @@ test("settings binding wires schema keys and creates settings facades", () => {
     });
     Proto._bindSettings.call(stub);
     callbacks["show-events"]();
-    callbacks["custom-format"]();
-    callbacks["custom-tooltip-format"]();
+    values["clock-formats"] = { panel: "%H:%M", tooltip: "%A" };
+    callbacks["clock-formats"]();
     callbacks["show-worldclocks"]();
     callbacks["show-astronomy"]();
     callbacks["show-weather"]();
@@ -814,13 +813,12 @@ test("settings binding wires schema keys and creates settings facades", () => {
     assert.ok(stub.events_settings);
     assert.deepEqual(binds[0], ["ctor", "chronos@geraldo-netto", 42]);
     assert.ok(binds.some((row) => row[1] === "show-events"));
-    assert.ok(binds.some((row) => row[1] === "custom-format"));
-    assert.ok(binds.some((row) => row[1] === "custom-tooltip-format"));
+    assert.deepEqual(stub.clock_formats, values["clock-formats"]);
+    assert.ok(!binds.some((row) => row[1] === "clock-formats"));
     assert.ok(!binds.some((row) => row[1] === "use-custom-format"));
     assert.deepEqual(binds.filter((row) => row[0] === "effect"), [
         ["effect", "events"],
         ["effect", "panel-format"],
-        ["effect", "tooltip-format"],
         ["effect", "worldclocks"],
         ["effect", "astronomy"],
         ["effect", "weather-request"],
@@ -848,8 +846,7 @@ test("settings binding wires schema keys and creates settings facades", () => {
 test("settings binding preserves empty weather and explicit date formats across reloads", () => {
     const originalSettings = global.imports.ui.settings.AppletSettings;
     const values = {
-        "custom-format": "%A, %B %e, %H:%M",
-        "custom-tooltip-format": "%Y-%m-%d %H:%M",
+        "clock-formats": { panel: "%A, %B %e, %H:%M", tooltip: "%Y-%m-%d %H:%M" },
         "weather-location": "",
         "weather-units": "si",
         country: "none"
@@ -1485,7 +1482,6 @@ test("applet wrappers open menus, launch settings, and refresh on resume", (t) =
     Proto._openMenu.call(stub);
     Proto._onResume.call(stub);
     Proto._onLaunchSettings.call(stub);
-    Proto.on_custom_format_button_pressed.call(stub);
     Proto.on_orientation_changed.call(stub, St.Side.BOTTOM);
 
     assert.equal(stub.menu.toggled, 3);
@@ -1571,7 +1567,7 @@ test("_updateFormatString always applies the configured format and handles inval
     global.logError = (message) => errors.push(message);
     const stub = Object.assign(Object.create(Proto), {
         orientation: St.Side.TOP,
-        custom_format: "%H:%M",
+        clock_formats: { panel: "%H:%M" },
         worldclocks: [{ label: "Rome", timezone: "Europe/Rome" }],
         clock: {
             formats: [],
@@ -1596,7 +1592,7 @@ test("_updateFormatString always applies the configured format and handles inval
     assert.deepEqual(stub.clock.formats, ["%H:%M"]);
     assert.equal(viewFormats.at(-1), "%H:%M");
 
-    stub.custom_format = "bad";
+    stub.clock_formats.panel = "bad";
     Proto._updateFormatString.call(stub);
     assert.ok(errors.length > 0);
     // T824: the panel keeps the explanation joined to a safe clock; the
@@ -1608,7 +1604,7 @@ test("_updateFormatString always applies the configured format and handles inval
 
     const overlong = "x".repeat(rootModules.dateFormats.MAX_DATE_FORMAT_LENGTH + 1);
     const beforeOverlong = stub.clock.formats.length;
-    stub.custom_format = overlong;
+    stub.clock_formats.panel = overlong;
     Proto._updateFormatString.call(stub);
     assert.deepEqual(stub.clock.formats.slice(beforeOverlong), [stub.clock.formats.at(-1)],
         "an overlong setting never reaches CinnamonDesktop.WallClock");
@@ -1623,7 +1619,7 @@ test("settings and weather changes update dependent views", () => {
     const calls = [];
     const stub = Object.assign(Object.create(Proto), {
         orientation: St.Side.TOP,
-        custom_format: "%H:%M",
+        clock_formats: { panel: "%H:%M" },
         show_events: true,
         desktop_settings: { use24h: false, showSeconds: false },
         _updateFormatString: () => calls.push(["format"]),
@@ -1680,8 +1676,7 @@ test("panel settings dispatch only their dependent workflows", () => {
     };
 
     assert.deepEqual(invoke("_onShowEventsChanged"), ["events"]);
-    assert.deepEqual(invoke("_onPanelFormatChanged"), ["format", "clock"]);
-    assert.deepEqual(invoke("_onTooltipFormatChanged"), ["clock"]);
+    assert.deepEqual(invoke("_onFormatsChanged"), ["format", "clock"]);
     assert.deepEqual(invoke("_onShowWorldclocksChanged"),
         ["format", "clock", "cities"]);
     assert.deepEqual(invoke("_onShowAstronomyChanged"), ["astronomy"]);

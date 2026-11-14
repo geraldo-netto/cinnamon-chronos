@@ -24,11 +24,12 @@ if _APPLET_DIR not in sys.path:
 # "widget" field gives it. list_edit_factory was re-exported here too and nothing
 # outside chronos_settings_widgets_common has ever called it: the tests import that
 # module directly.
+from chronos_settings_widgets_formats import FormatEditor
 from chronos_settings_widgets_holidays import CountryComboBox
 from chronos_settings_widgets_common import OptionLabelComboBox
 from chronos_settings_widgets_weather import WeatherLocationEntry
 from chronos_settings_widgets_worldclocks import ClocksList
 from chronos_settings_widgets_calendars import AdditionalCountryList, AvailableReligionSwitch, CalendarPluginChoices
 
-__all__ = ["AdditionalCountryList", "AvailableReligionSwitch", "CalendarPluginChoices", "ClocksList",
+__all__ = ["FormatEditor", "AdditionalCountryList", "AvailableReligionSwitch", "CalendarPluginChoices", "ClocksList",
            "CountryComboBox", "OptionLabelComboBox", "WeatherLocationEntry"]

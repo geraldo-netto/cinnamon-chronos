@@ -241,18 +241,23 @@ applet’s right-click menu.
 
 | Setting | Default | What it does |
 |---|---|---|
-| Date formats | `%d %b %H:%M` | The always-visible **Date format** and **Date format for tooltip** fields control the panel label and each tooltip row; the **Show information on date format syntax** button opens the reference. |
+| Clock formats | `%d %b %H:%M` | **Panel and world clocks** and **Tooltip** each have an independent live **Rendered as** preview. Common format tokens appear beside the fields. **Save formats** commits both fields together. |
 | Panel text size | 1.0 | Multiplies the theme's panel font size for this applet's label only, from 0.8 to 1.6 — the panel itself and its other applets are untouched. At 1.0 the applet sets no size of its own, so the theme and your font scaling stay in charge, exactly as before the setting existed. |
 
-The panel label and world-clock rows use **Date format**. Every tooltip location
-row uses **Date format for tooltip**, followed by its temperature and weather
+The panel label and world-clock rows use **Panel and world clocks**. Every tooltip location
+row uses **Tooltip**, followed by its temperature and weather
 description when available. The weather readout, when enabled, follows the panel
 label.
 
-Custom date formats accept up to 256 Unicode characters. Embedded NUL and
-unpaired surrogates are rejected before native formatting. Invalid formats
-show a warning and use a readable default time in the panel, tooltip, and
-world clocks; correcting the format clears the warning.
+Editing keeps an unsaved draft. Invalid input leaves the last valid preview visible
+with an explanation and prevents saving either field. Formats and rendered output
+are limited to 256 Unicode characters on one line; control characters, incomplete
+tokens and formats rejected by either native clock engine cannot be saved.
+**Reload saved formats** discards the draft. External changes are detected before
+saving, and a failed write leaves the draft available for retry.
+[Format editor contracts](https://github.com/geraldo-netto/cinnamon-chronos/blob/develop/docs/format-editor.md) describe the persistence and
+lifecycle boundaries. Invalid settings supplied outside the editor retain the
+existing applet warning and readable fallback behavior.
 
 **Calendar page**
 
@@ -530,8 +535,7 @@ Hovering the panel gives the whole table — UTC first, then local time, then
 each configured city — as `city  date time  temperature  condition`. The
 tooltip remains only that table. The popup visibly shows each city's time and
 temperature; its world-clock table's accessible name credits every weather
-service that supplied a displayed reading. Each tooltip row uses **Date format
-for tooltip**, whose default is the fixed day-month, 24-hour order `11 Jul
+service that supplied a displayed reading. Each tooltip row uses **Tooltip**, whose default is the fixed day-month, 24-hour order `11 Jul
 22:52`, independent of the desktop clock preference. The columns are as wide as
 their longest cell, so any city name lines up, and the condition is spelled out
 rather than drawn: the weather emoji are taller than the text font and would

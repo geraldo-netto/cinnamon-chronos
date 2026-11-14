@@ -516,7 +516,7 @@ test("ellipsizeLabelSuffix leaves an astral suffix that fits in code points alon
 test("the configured panel format remains authoritative", () => {
     const configured = "%Y-%m-%d %H:%M";
     const stub = Object.assign(Object.create(Proto), {
-        custom_format: configured,
+        clock_formats: { panel: configured },
         worldclocks: [],
         clock: {
             formats: [],
@@ -899,7 +899,7 @@ test("fuzz: the panel label builder never throws on any weather state", () => {
 test("the world-clock block hides only when the setting says so", () => {
     const shown = [];
     const stub = Object.assign(Object.create(Proto), {
-        custom_format: "",
+        clock_formats: { panel: "" },
         clock: clockStub({ set_format_string: () => true }),
         desktop_settings: { use24h: true, showSeconds: true },
         worldclocks: [],

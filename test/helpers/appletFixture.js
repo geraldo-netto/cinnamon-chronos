@@ -474,7 +474,7 @@ function updateStub({ menuOpen = false } = {}) {
     ].map((entry) => Object.assign({ clock: entry }, entry)); // NOSONAR [S6661] -- deliberate test seam
     const stub = Object.assign(Object.create(Proto), {
         clock: clockStub(),
-        custom_tooltip_format: "%d %b %H:%M",
+        clock_formats: { tooltip: "%d %b %H:%M" },
         _todayFormatCache: null,
         show_weather: false,
         weather_units: "si",
