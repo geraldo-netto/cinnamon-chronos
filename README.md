@@ -558,8 +558,9 @@ looked up and the tooltip shows times only.
 Hovering the panel gives the whole table — UTC first, then local time, then
 each configured city — as `city  date time  temperature  condition`. The
 tooltip remains only that table. The popup visibly shows each city's time and
-temperature; its world-clock table's accessible name credits every weather
-service that supplied a displayed reading. Each tooltip row uses **Tooltip**, whose default is the fixed day-month, 24-hour order `11 Jul
+temperature. Its table is named **World clocks** for accessibility; individual
+rows describe conditions and errors. Weather-service credits appear in **About**.
+Each tooltip row uses **Tooltip**, whose default is the fixed day-month, 24-hour order `11 Jul
 22:52`, independent of the desktop clock preference. The columns are as wide as
 their longest cell, so any city name lines up, and the condition is spelled out
 rather than drawn: the weather emoji are taller than the text font and would
