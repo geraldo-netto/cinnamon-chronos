@@ -475,18 +475,18 @@ test("CI runs the gates the README promises", () => {
     const releaseJob = workflow.slice(releaseStart);
     const artifactName = /^ {10}name: chronos-spices-\$\{\{ github\.sha \}\}$/m;
 
-    assert.match(workflow, /on:[\s\S]*push:[\s\S]*pull_request:/, "on push and on pull request");
+    // T1192: a13c7ff deliberately disabled automatic triggers; commented
+    // examples must never count as active workflow configuration.
     assert.match(workflow, /^ {2}workflow_dispatch:$/m,
-        "maintainers can recover when a push event creates no workflow run");
-    assert.match(workflow, /^ {4}branches: \[develop\]$/m,
-        "the real upstream release branch gets a post-push CI result");
-    assert.match(readme,
-        /on every pull\s+request and on pushes to `develop` and `v\*` tags/,
-        "the README names the workflow's actual triggers");
+        "maintainers explicitly start each workflow run");
+    assert.doesNotMatch(workflow, /^ {2}(?:push|pull_request|schedule):/m,
+        "automatic workflow triggers remain disabled");
+    assert.match(readme, /runs only when\s+manually dispatched/,
+        "the README names the deliberate manual-only policy");
     assert.match(readme, /gh workflow run CI --ref develop/,
-        "the README names the manual recovery path");
-    assert.doesNotMatch(readme, /on every push and\s+pull request/,
-        "feature-branch pushes without a pull request do not run CI");
+        "the README names the manual invocation");
+    assert.doesNotMatch(readme, /on every (?:push|pull)\s+(?:and|request)/,
+        "the README must not promise automatic CI runs");
     // every job runs repository and dependency code; the token must not be
     // able to write back, and a mutable action tag must not be able to move
     assert.match(workflow, /^permissions:\n {2}contents: read$/m,
@@ -528,10 +528,8 @@ test("CI runs the gates the README promises", () => {
         "and never from inside the job the release chain needs");
     assert.doesNotMatch(workflow, /needs:[^\n]*\baudit\b/,
         "nothing waits on a live registry query");
-    assert.match(workflow, /^ {2}schedule:\n(?: {4}#[^\n]*\n)* {4}- cron: /m,
-        "an advisory can land against an untouched repository");
     assert.match(workflow, /^ {2}gates:\n {4}if: github\.event_name != 'schedule'$/m,
-        "and the weekly tick runs only that audit");
+        "the dormant schedule guard is preserved for any future owner resumption");
     // T939: every job ran under the six-hour default, so a hung apt mirror or a
     // wedged test held a runner for the rest of the working day, and a
     // superseded pull-request push kept its predecessor running against a

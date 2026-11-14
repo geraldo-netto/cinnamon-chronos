@@ -382,10 +382,11 @@ The eslint rules live in [`eslint.config.mjs`](eslint.config.mjs). It lints the
 applet under `files/` as GJS and the suites under `test/` as Node, so run it
 before opening a pull request — a lint failure is a build failure. That is
 literal: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run
-lint` and `npm test` — both suites and both coverage gates — on every pull
-request and on pushes to `develop` and `v*` tags. Maintainers can run the same
-pipeline manually from GitHub Actions or with `gh workflow run CI --ref develop`
-when a push event does not create a run.
+lint` and `npm test` — both suites and both coverage gates — but runs only when
+manually dispatched. Push, pull-request and scheduled triggers are disabled.
+Maintainers start the pipeline from GitHub Actions or with
+`gh workflow run CI --ref develop`. Dependency advisories are checked on manual
+runs, not by an unattended weekly audit.
 
 The [native import check](https://github.com/geraldo-netto/cinnamon-chronos/blob/develop/docs/native-imports.md)
 constructs the applet and loads every JavaScript module in a disposable
