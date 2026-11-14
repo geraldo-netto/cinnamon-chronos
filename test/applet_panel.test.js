@@ -1299,32 +1299,32 @@ test("OS timezone changes reconcile popup and city-weather clock projections", (
     }
 });
 
-test("the panel text size setting reaches the label, and 1.0 hands it back", () => {
+test("the panel text size setting reaches the label, and 100% hands it back", () => {
     const styles = [];
     const stub = Object.assign(Object.create(Proto), {
-        panel_font_scale: 1,
+        panel_text_size: 100,
         _applet_label: { set_style: (style) => styles.push(style) }
     });
 
-    Proto._applyPanelFontScale.call(stub);
+    Proto._applyPanelTextSize.call(stub);
     assert.deepEqual(styles, [null], "startup resets inline CSS without parsing an empty string");
 
-    stub.panel_font_scale = 1.25;
-    Proto._onPanelFontScaleChanged.call(stub);
+    stub.panel_text_size = 125;
+    Proto._onPanelTextSizeChanged.call(stub);
     assert.deepEqual(styles, [null, "font-size: 1.25em;"]);
 
-    stub.panel_font_scale = 1;
-    Proto._onPanelFontScaleChanged.call(stub);
+    stub.panel_text_size = 100;
+    Proto._onPanelTextSizeChanged.call(stub);
     assert.deepEqual(styles, [null, "font-size: 1.25em;", null],
-        "at 1.0 the inline style is cleared with a null reset");
+        "at 100% the inline style is cleared with a null reset");
 
-    stub.panel_font_scale = "invalid";
-    Proto._onPanelFontScaleChanged.call(stub);
+    stub.panel_text_size = "invalid";
+    Proto._onPanelTextSizeChanged.call(stub);
     assert.equal(styles.at(-1), null);
 
     // an applet whose label is not stylable is not a runtime failure
     stub._applet_label = {};
-    Proto._onPanelFontScaleChanged.call(stub);
+    Proto._onPanelTextSizeChanged.call(stub);
     assert.equal(styles.length, 4);
 });
 

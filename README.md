@@ -242,7 +242,7 @@ applet’s right-click menu.
 | Setting | Default | What it does |
 |---|---|---|
 | Clock formats | `%d %b %H:%M` | **Panel and world clocks** and **Tooltip** each have an independent live **Rendered as** preview. Common format tokens appear beside the fields; **All formats** opens a searchable reference with current examples and insertion into the active field. **Save formats** commits both fields together. |
-| Panel text size | 1.0 | Multiplies the theme's panel font size for this applet's label only, from 0.8 to 1.6 — the panel itself and its other applets are untouched. At 1.0 the applet sets no size of its own, so the theme and your font scaling stay in charge, exactly as before the setting existed. |
+| Panel text size | 100% | Adjusts the clock label from 80% to 160% of the theme size. At 100%, the theme and desktop font scaling determine its size. |
 
 The panel label and world-clock rows use **Panel and world clocks**. Every tooltip location
 row uses **Tooltip**, followed by its temperature and weather

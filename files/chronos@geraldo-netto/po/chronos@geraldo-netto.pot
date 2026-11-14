@@ -2494,3 +2494,9 @@ msgstr ""
 
 msgid "This deletes %s from Chronos and removes its selection. To hide events without deleting the file, cancel and turn off the calendar."
 msgstr ""
+
+msgid "100% uses the theme's text size. Adjust from 80% to 160%."
+msgstr ""
+
+msgid "%"
+msgstr ""

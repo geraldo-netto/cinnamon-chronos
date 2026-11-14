@@ -65,6 +65,23 @@ def construct(module, backend, schema):
     return window, owner, info["stack"]
 
 
+def inspect_text_size(root):
+    pending = [root]
+    while pending:
+        widget = pending.pop()
+        if getattr(widget, "key", None) == "panel-text-size":
+            scale = widget.content_widget
+            assert scale.get_value() == 100
+            assert scale.get_adjustment().get_lower() == 80
+            assert scale.get_adjustment().get_upper() == 160
+            assert scale.emit("format-value", 100) == "100%"
+            assert scale.emit("format-value", 125) == "125%"
+            return "100% theme default; 80%–160%"
+        if hasattr(widget, "get_children"):
+            pending.extend(widget.get_children())
+    raise AssertionError("Native settings did not build panel text size")
+
+
 def inspect_pages(stack):
     names = []
     titles = []
@@ -74,7 +91,8 @@ def inspect_pages(stack):
         titles.append(stack.child_get_property(page, "title"))
         stack.set_visible_child_name(name)
         assert stack.get_visible_child() is page
-    return {"pages": names, "titles": titles, "formats": inspect_editor(stack)}
+    return {"pages": names, "titles": titles, "formats": inspect_editor(stack),
+            "textSize": inspect_text_size(stack)}
 
 
 def inspect_window(window, stack):

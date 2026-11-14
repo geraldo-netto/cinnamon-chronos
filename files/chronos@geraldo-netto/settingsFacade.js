@@ -52,7 +52,7 @@ var SHOW_ASTRONOMY_KEY = "show-astronomy"; // NOSONAR [S3504] -- GJS importer ex
 var KEY_OPEN_KEY = "keyOpen"; // NOSONAR [S3504] -- GJS importer export
 var WEATHER_LOCATION_KEY = "weather-location"; // NOSONAR [S3504] -- GJS importer export
 var CLOCK_FORMATS_KEY = "clock-formats";
-var PANEL_FONT_SCALE_KEY = "panel-font-scale"; // NOSONAR [S3504] -- GJS importer export
+var PANEL_TEXT_SIZE_KEY = "panel-text-size"; // NOSONAR [S3504] -- GJS importer export
 var DEFAULT_DATE_TIME_FORMAT = "%d %b %H:%M"; // NOSONAR [S3504] -- GJS importer export
 var NO_HOLIDAYS = "none"; // NOSONAR [S3504] -- GJS importer export
 
@@ -61,7 +61,7 @@ var NO_HOLIDAYS = "none"; // NOSONAR [S3504] -- GJS importer export
 // repaint path.
 var PANEL_KEYS = [ // NOSONAR [S3504] -- GJS importer export
     [SHOW_EVENTS_KEY, "show_events", "onShowEventsChanged"],
-    [PANEL_FONT_SCALE_KEY, "panel_font_scale", "onPanelFontScaleChanged"],
+    [PANEL_TEXT_SIZE_KEY, "panel_text_size", "onPanelTextSizeChanged"],
     [SHOW_WORLDCLOCKS_KEY, "show_worldclocks", "onShowWorldclocksChanged"],
     [SHOW_ASTRONOMY_KEY, "show_astronomy", "onShowAstronomyChanged"]
 ];
@@ -427,7 +427,7 @@ if (typeof module !== "undefined") {
         WEATHER_LOCATION_KEY,
         CLOCK_FORMATS_KEY,
         clockFormats,
-        PANEL_FONT_SCALE_KEY,
+        PANEL_TEXT_SIZE_KEY,
         DEFAULT_DATE_TIME_FORMAT,
         NO_HOLIDAYS,
         PANEL_KEYS,

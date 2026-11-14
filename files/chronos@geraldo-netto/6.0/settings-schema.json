@@ -128,7 +128,7 @@
             "title": "Clock display",
             "keys": [
                 "clock-formats",
-                "panel-font-scale"
+                "panel-text-size"
             ]
         },
         "section-about": {
@@ -663,14 +663,16 @@
         ],
         "default": []
     },
-    "panel-font-scale": {
+    "panel-text-size": {
         "type": "scale",
-        "default": 1.0,
-        "min": 0.8,
-        "max": 1.6,
-        "step": 0.05,
+        "default": 100,
+        "min": 80,
+        "max": 160,
+        "step": 5,
+        "units": "%",
+        "digits": 0,
         "description": "Panel text size",
-        "tooltip": "Multiplies the theme's panel font size. 1.0 keeps the theme's own size."
+        "tooltip": "100% uses the theme's text size. Adjust from 80% to 160%."
     },
     "calendar-plugins": {
         "type": "custom",

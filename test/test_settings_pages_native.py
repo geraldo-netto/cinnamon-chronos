@@ -23,6 +23,7 @@ class NativeSettingsPagesTests(unittest.TestCase):
         report = json.loads(result.stdout.splitlines()[-1])
         self.assertEqual(report["titles"], ["Appearance", "Calendar", "World clocks",
                                             "Weather", "Calendars & holidays"])
+        self.assertEqual(report["textSize"], "100% theme default; 80%–160%")
         self.assertEqual(report["formats"], ["independent-preview", "invalid-save", "write-retry",
                                             "external-conflict", "native-formats", "format-reference",
                                             "help-insertion-focus", "teardown"])

@@ -143,7 +143,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
             // After the label exists, and before the first clock is written:
             // a scale applied only on change would leave a restarted session
             // at the theme's size until the user touched the setting again.
-            this._applyPanelFontScale();
+            this._applyPanelTextSize();
 
             this._providerLifecycle.bindSystemSignals();
 
@@ -280,7 +280,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         this._settingsBinder = new AppletSettingsBinder(this, {
             onShowEventsChanged: this._onShowEventsChanged.bind(this),
             onFormatsChanged: this._onFormatsChanged.bind(this),
-            onPanelFontScaleChanged: this._onPanelFontScaleChanged.bind(this),
+            onPanelTextSizeChanged: this._onPanelTextSizeChanged.bind(this),
             onShowWorldclocksChanged: this._onShowWorldclocksChanged.bind(this),
             onShowAstronomyChanged: this._onShowAstronomyChanged.bind(this),
             onWeatherSettingsChanged: this._onWeatherSettingsChanged.bind(this),
@@ -483,19 +483,19 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
 
     // Opt-in, and off by default: panel text size is a desktop-wide
     // typographic decision that the theme and the user's font settings own, so
-    // the applet only departs from it when asked. At 1.0 the inline style is
+    // the applet only departs from it when asked. At 100% the inline style is
     // cleared rather than set to 1em, leaving the theme in charge of a
     // property nobody here has an opinion about.
-    _onPanelFontScaleChanged() {
-        this._guarded("panel-font-scale-settings", () => this._applyPanelFontScale());
+    _onPanelTextSizeChanged() {
+        this._guarded("panel-text-size-settings", () => this._applyPanelTextSize());
     }
 
-    _applyPanelFontScale() {
+    _applyPanelTextSize() {
         const label = this._applet_label;
         if (!label || typeof label.set_style !== "function") {
             return false;
         }
-        const scale = PanelFont.panelFontStyle(this.panel_font_scale);
+        const scale = PanelFont.panelFontStyle(this.panel_text_size);
         label.set_style(scale);
         return true;
     }
