@@ -272,7 +272,7 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
     // scheduler's timers would otherwise re-dispatch the old settings during
     // the debounce window, and the retained reading is another city's
     // temperature. Only the replacement network request waits for the
-    // keystrokes to settle.
+    // debounce window.
     _invalidateForNewLocation(settings, callback) {
         this._display_state.forgetUnless(this._staleKey(settings));
         // Say so synchronously. The panel used to keep the old city's number,
