@@ -170,6 +170,33 @@ var CalendarRegistry = class CalendarRegistry { // NOSONAR [S3504] -- GJS import
         return true;
     }
 
+    // Atomic ownership transfer: validate against a separate bounded map, then
+    // install it without calling providers. The caller owns the removed adapters
+    // on return and must dispose them after publishing its new selection state.
+    replace(previous, adapters) {
+        const generation = this._generation;
+        const next = new Map(this._adapters);
+        const removed = [...new Set(previous.map((id) => next.get(id)).filter(Boolean))];
+        previous.forEach((id) => next.delete(id));
+        for (const adapter of adapters) {
+            validateAdapter(adapter);
+            if (next.has(adapter.id)) {
+                throw new Error("Calendar adapter identifier is already registered");
+            }
+            next.set(adapter.id, adapter);
+        }
+        if (next.size > 64) {
+            throw new Error("Calendar registry supports at most 64 adapters");
+        }
+        if (this._destroyed || generation !== this._generation) {
+            throw new Error("Calendar registry changed during replacement");
+        }
+        this._adapters = next;
+        this._generation++;
+        const retained = new Set(next.values());
+        return removed.filter((adapter) => !retained.has(adapter));
+    }
+
     list(year) {
         return this._orderedAdapters()
             .filter((adapter) => availableAdapter(adapter, year));

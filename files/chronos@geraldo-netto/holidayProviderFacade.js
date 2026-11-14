@@ -29,6 +29,7 @@ const ReligiousHolidays = sibling("religiousHolidays");
 const CalendarRegistry = sibling("calendarRegistry").CalendarRegistry;
 const CalendarAdapters = sibling("calendarSourceAdapters");
 const TextUtils = sibling("textUtils");
+const Diagnostics = sibling("diagnostics");
 
 const GLOBAL_REGION = HolidayConstants.GLOBAL_REGION;
 
@@ -84,6 +85,9 @@ var ReligiousHolidayProvider = class ReligiousHolidayProvider { // NOSONAR [S350
         this._destroyed = false;
         this._placeGeneration = 0;
         this._countriesGeneration = 0;
+        // Preparation identity is separate from the committed sources' notifier:
+        // a failed replacement must leave their asynchronous updates usable.
+        this._activeCountriesGeneration = 0;
         this.setEnabledIds(enabledIds);
     }
 
@@ -165,25 +169,67 @@ var ReligiousHolidayProvider = class ReligiousHolidayProvider { // NOSONAR [S350
     _rebuildCountries(onUpdated = () => {}, forceUpdate = true) {
         if (this._destroyed) return;
         const generation = ++this._countriesGeneration;
-        const update = this._deferredUpdate(onUpdated, () => generation === this._countriesGeneration);
-        const changed = this._createCountry ? this._registerCountries(update.notify) : false;
+        const update = this._deferredUpdate(onUpdated, () => generation === this._activeCountriesGeneration);
+        const changed = this._createCountry ? this._registerCountries(update.notify, generation) : false;
+        if (!this._createCountry) this._activeCountriesGeneration = generation;
         update.publish(forceUpdate || changed);
     }
 
-    _registerCountries(onUpdated) {
-        const rows = this._countries.filter(({ country, region }) =>
-            country !== this.country || region !== this._region);
-        const adapters = rows.map((row) => this._countryAdapter(row, onUpdated));
-        const changed = this._countryAdapters.length > 0 || adapters.length > 0;
-        this._countryAdapters = this._replaceAdapters(this._countryAdapters, adapters);
-        return changed;
+    _countriesCurrent(generation) {
+        return !this._destroyed && generation === this._countriesGeneration;
     }
 
-    _countryAdapter({ country, region }, onUpdated) {
+    _registerCountries(onUpdated, generation) {
+        // Preparation owns every child immediately after its factory returns.
+        // The registry owns them only after replacement succeeds. Old adapters
+        // stay registered until that transfer, including all preparation faults.
+        const provisional = [];
+        try {
+            const adapters = this._prepareCountries(onUpdated, generation, provisional);
+            if (!this._countriesCurrent(generation)) return false;
+            const removed = this._registry.replace(this._countryAdapters, adapters);
+            provisional.length = 0;
+            this._countryAdapters = adapters.map((adapter) => adapter.id);
+            this._activeCountriesGeneration = generation;
+            const changed = removed.length > 0 || adapters.length > 0;
+            this._releaseCountries(removed);
+            return changed;
+        } finally {
+            this._releaseCountries(provisional);
+        }
+    }
+
+    _prepareCountries(onUpdated, generation, provisional) {
+        const rows = this._countries.filter(({ country, region }) =>
+            country !== this.country || region !== this._region);
+        const adapters = [];
+        for (const row of rows) {
+            const adapter = this._countryAdapter(row, onUpdated, generation, provisional);
+            if (!this._countriesCurrent(generation)) break;
+            adapters.push(adapter);
+        }
+        return adapters;
+    }
+
+    _countryAdapter({ country, region }, onUpdated, generation, provisional) {
         const provider = this._createCountry(country, region);
+        provisional.push(provider);
+        if (!this._countriesCurrent(generation)) return null;
         provider.setPlace(country, region, onUpdated);
+        if (!this._countriesCurrent(generation)) return null;
         return CalendarAdapters.publicCalendar(`country:${country}:${region}`, provider,
             CalendarAdapters.countryCalendarName(country, region));
+    }
+
+    _releaseCountries(providers) {
+        // Remove local ownership before cleanup can reenter selection or throw.
+        for (const provider of providers.splice(0)) {
+            try {
+                provider.destroy();
+            } catch (error) {
+                Diagnostics.logSafely("logError", error);
+            }
+        }
     }
 
     setPluginIds(ids, onUpdated = () => {}) {

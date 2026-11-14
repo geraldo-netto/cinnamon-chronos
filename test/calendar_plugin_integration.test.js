@@ -614,3 +614,174 @@ test("default country factories use isolated persistent caches and the injected 
     assert.equal(soup.sessions.length, 0, "an injected transport does not acquire HTTP sessions");
     provider.destroy();
 });
+
+function countryOwnershipFixture(t, hooks = {}) {
+    const { ReligiousHolidayProvider } = loadHolidays();
+    const created = [];
+    const provider = new ReligiousHolidayProvider(baseProvider("ita", "Primary"), [], undefined, {
+        createCountry(country) {
+            hooks.create?.(country);
+            const child = baseProvider("", `${country} date`);
+            child.selection = country;
+            child.releases = 0;
+            child.setups = 0;
+            child.destroy = () => {
+                child.releases++;
+                child.destroyed = true;
+                hooks.release?.(child, provider);
+            };
+            child.setPlace = (country, region, notify) => {
+                child.setups++;
+                child.country = country;
+                child.region = region;
+                child.notify = notify;
+                hooks.setup?.(child, provider);
+                notify();
+            };
+            created.push(child);
+            hooks.created?.(child, provider);
+            return child;
+        }
+    });
+    t.after(() => provider.destroy());
+    return { provider, created };
+}
+
+for (const phase of ["create", "setup"]) {
+    test(`T1244: ${phase} failure releases provisional countries and preserves active sources`, t => {
+        const failure = new Error("Country preparation failed");
+        const hooks = {};
+        const { provider, created } = countryOwnershipFixture(t, hooks);
+        provider.setCountries([{ country: "cze" }]);
+        hooks[phase] = value => {
+            if ((value.selection || value) === "usa") throw failure;
+        };
+        assert.throws(() => provider.setCountries([{ country: "bra" }, { country: "usa" }]),
+            error => error === failure);
+        assert.match(answerFor(provider)[0].get("12/25").name, /cze date/);
+        assert.equal(created[0].releases, 0);
+        assert.ok(created.slice(1).every(child => child.releases === 1));
+        provider.destroy();
+        assert.ok(created.every(child => child.releases === 1));
+    });
+}
+
+test("T1244: one failing provisional cleanup cannot strand siblings or replace the setup error", t => {
+    const failure = new Error("Setup failed");
+    const { provider, created } = countryOwnershipFixture(t, {
+        setup(child) { if (child.selection === "usa") throw failure; },
+        release(child) { if (child.selection === "bra") throw new Error("Cleanup failed"); }
+    });
+    assert.throws(() => provider.setCountries([{ country: "bra" }, { country: "usa" }]),
+        error => error === failure);
+    assert.deepEqual(created.map(child => child.releases), [1, 1]);
+    assert.equal(answerFor(provider)[0].get("12/25").name, "Primary");
+});
+
+for (const phase of ["created", "setup"]) {
+    test(`T1244: owner loss during ${phase} releases the provisional child and stops preparation`, t => {
+        const { provider, created } = countryOwnershipFixture(t, {
+            [phase]: (child, owner) => owner.destroy()
+        });
+        assert.doesNotThrow(() => provider.setCountries([{ country: "cze" }, { country: "usa" }]));
+        assert.equal(created.length, 1);
+        assert.equal(created[0].releases, 1);
+        assert.equal(created[0].setups, phase === "created" ? 0 : 1);
+        assert.equal(provider.active, false);
+    });
+
+    test(`T1244: a superseding selection during ${phase} owns the registry and notification`, t => {
+        const hooks = {};
+        const { provider, created } = countryOwnershipFixture(t, hooks);
+        const updates = [];
+        hooks[phase] = (child, owner) => {
+            delete hooks[phase];
+            owner.setCountries([{ country: "prt" }], () => updates.push("latest"));
+        };
+        provider.setCountries([{ country: "cze" }, { country: "usa" }], () => updates.push("old"));
+        assert.deepEqual(created.map(child => child.selection), ["cze", "prt"]);
+        assert.deepEqual(created.map(child => child.releases), [1, 0]);
+        assert.match(answerFor(provider)[0].get("12/25").name, /prt date/);
+        assert.deepEqual(updates, ["latest"]);
+    });
+}
+
+test("T1244: invalid replacement leaves the old registry intact and releases its provisional provider", t => {
+    const hooks = {};
+    const { provider, created } = countryOwnershipFixture(t, hooks);
+    provider.setCountries([{ country: "cze" }]);
+    hooks.created = child => Object.defineProperty(child, "active", { value: "invalid" });
+    assert.throws(() => provider.setCountries([{ country: "usa" }]), /enabled/);
+    assert.deepEqual(created.map(child => child.releases), [0, 1]);
+    assert.match(answerFor(provider)[0].get("12/25").name, /cze date/);
+});
+
+for (const supersede of [false, true]) {
+    test(`T1244: replacement transfers ownership before old cleanup reenters, supersede=${supersede}`, t => {
+        const hooks = {};
+        const { provider, created } = countryOwnershipFixture(t, hooks);
+        provider.setCountries([{ country: "cze" }]);
+        hooks.release = (child, owner) => {
+            if (child.selection !== "cze") return;
+            assert.match(answerFor(owner)[0].get("12/25").name, /usa date/);
+            if (supersede) owner.setCountries([{ country: "prt" }]);
+            else owner.destroy();
+        };
+        assert.doesNotThrow(() => provider.setCountries([{ country: "usa" }]));
+        assert.deepEqual(created.slice(0, 2).map(child => child.releases), [1, 1]);
+        assert.equal(provider.active, supersede);
+        if (supersede) assert.match(answerFor(provider)[0].get("12/25").name, /prt date/);
+        provider.destroy();
+        assert.ok(created.every(child => child.releases === 1));
+    });
+}
+
+test("T1244: removing the last duplicate country publishes even without a primary callback", t => {
+    const { provider } = countryOwnershipFixture(t);
+    provider.setCountries([{ country: "cze" }]);
+    provider._base.setPlace = country => { provider._base.country = country; };
+    let updates = 0;
+    provider.setPlace("cze", "global", () => { updates++; });
+    assert.equal(updates, 1);
+});
+
+test("T1244: registry replacement rejects collisions and capacity without transferring ownership", () => {
+    const { CalendarRegistry } = require(path.join(root, "calendarRegistry"));
+    const registry = new CalendarRegistry();
+    const adapters = Array.from({ length: 64 }, (unused, index) =>
+        publicCalendar(`test:country-${index}`, baseProvider("ita")));
+    adapters.forEach(adapter => registry.register(adapter));
+    const extra = publicCalendar("test:extra", baseProvider("cze"));
+    try {
+        assert.throws(() => registry.replace([], [adapters[0]]), /already registered/);
+        assert.throws(() => registry.replace([], [extra]), /at most 64/);
+        assert.equal(registry.list(2026).length, 64);
+        registry.destroy();
+        assert.throws(() => registry.replace([], [extra]), /changed during replacement/);
+    } finally { registry.destroy(); extra.destroy(); }
+});
+
+test("T1244: failed preparation preserves notifications from the still-active countries", t => {
+    const hooks = {};
+    const { provider, created } = countryOwnershipFixture(t, hooks);
+    const updates = [];
+    provider.setCountries([{ country: "cze" }], () => updates.push("active"));
+    hooks.create = () => { throw new Error("Factory failed"); };
+    assert.throws(() => provider.setCountries([{ country: "usa" }]), /Factory failed/);
+    created[0].notify();
+    assert.deepEqual(updates, ["active", "active"]);
+});
+
+for (const retained of [false, true]) {
+    test(`T1244: replacement returns each departed owner once, retained=${retained}`, () => {
+        const { CalendarRegistry } = require(path.join(root, "calendarRegistry"));
+        const registry = new CalendarRegistry();
+        const adapter = publicCalendar("test:country", baseProvider("ita"));
+        registry.register(adapter);
+        try {
+            const removed = registry.replace([adapter.id, adapter.id], retained ? [adapter] : []);
+            assert.deepEqual(removed, retained ? [] : [adapter]);
+            assert.equal(registry.active, retained);
+        } finally { registry.destroy(); if (!retained) adapter.destroy(); }
+    });
+}
