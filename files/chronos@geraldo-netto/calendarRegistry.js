@@ -74,10 +74,10 @@ function availableAdapter(adapter, year) {
     }
 }
 
-function requestState(adapter, year) {
+function requestState(adapter, year, current) {
     const state = { adapter, answered: false, map: new Map(), error: "", provider: adapter.name };
     try {
-        if (!adapter.enabled) return null;
+        if (!adapter.enabled || !current()) return null;
         return adapter.available(year) === true ? state : null;
     } catch {
         state.answered = true;
@@ -209,12 +209,17 @@ var CalendarRegistry = class CalendarRegistry { // NOSONAR [S3504] -- GJS import
     }
 
     list(year) {
-        return this._orderedAdapters()
-            .filter((adapter) => availableAdapter(adapter, year));
+        const request = { generation: this._generation };
+        const available = this._orderedAdapters().filter((adapter) =>
+            this._current(request) && availableAdapter(adapter, year));
+        return this._current(request) ? available : [];
     }
 
     get active() {
-        return Array.from(this._adapters.values()).some(enabledAdapter);
+        const request = { generation: this._generation };
+        const active = Array.from(this._adapters.values()).some((adapter) =>
+            this._current(request) && enabledAdapter(adapter));
+        return this._current(request) && active;
     }
 
     _orderedAdapters() {
@@ -253,6 +258,18 @@ var CalendarRegistry = class CalendarRegistry { // NOSONAR [S3504] -- GJS import
         }
     }
 
+    _requestStates(request) {
+        const states = [];
+        const current = () => this._current(request);
+        for (const adapter of this._orderedAdapters()) {
+            if (!current()) return [];
+            const state = requestState(adapter, request.year, current);
+            if (!current()) return [];
+            if (state) states.push(state);
+        }
+        return states;
+    }
+
     getHolidays(year, month, callback) {
         if (this._destroyed) {
             return;
@@ -264,9 +281,9 @@ var CalendarRegistry = class CalendarRegistry { // NOSONAR [S3504] -- GJS import
         }
         const request = {
             year, month, callback, generation: this._generation, dispatching: true,
-            states: this._orderedAdapters()
-                .map((adapter) => requestState(adapter, year)).filter(Boolean)
+            states: []
         };
+        request.states = this._requestStates(request);
         for (const state of request.states) {
             this._dispatch(request, state);
         }

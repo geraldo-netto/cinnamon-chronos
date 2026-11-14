@@ -396,6 +396,69 @@ for (const method of ["register", "replace"]) {
     });
 }
 
+function registryReadFixture(trigger, action, shouldThrow, firstEnabled) {
+    const registry = new CalendarRegistry();
+    const reads = [];
+    const releases = [];
+    const replacement = adapter("custom:replacement");
+    let armed = false;
+    const read = (label) => {
+        reads.push(label);
+        if (!armed || label !== trigger) return;
+        armed = false;
+        if (action === "destroy") registry.destroy();
+        else {
+            registry.unregister("custom:a");
+            registry.unregister("custom:b");
+            registry.register(replacement);
+        }
+        if (shouldThrow) throw new Error("availability handoff failed");
+    };
+    for (const name of ["a", "b"]) {
+        const source = adapter(`custom:${name}`, {
+            available() { read(`${name}.available`); return true; },
+            getHolidays() { reads.push(`${name}.getHolidays`); },
+            destroy() { releases.push(name); }
+        });
+        Object.defineProperty(source, "enabled", { get() {
+            read(`${name}.enabled`);
+            return name !== "a" || firstEnabled;
+        } });
+        registry.register(source);
+    }
+    return { registry, reads, releases, replacement, arm() { reads.length = 0; armed = true; } };
+}
+
+const registryReadOperations = [
+    { name: "list", trigger: "a.available", expected: ["a.available"],
+        run: (registry) => assert.deepEqual(registry.list(2026), []) },
+    { name: "active", trigger: "a.enabled", expected: ["a.enabled"],
+        run: (registry) => assert.equal(registry.active, false) },
+    { name: "fetch availability", trigger: "a.available", expected: ["a.enabled", "a.available"],
+        run: (registry) => registry.getHolidays(2026, 6, () => assert.fail("stale answer")) },
+    { name: "fetch enabled", trigger: "a.enabled", expected: ["a.enabled"],
+        run: (registry) => registry.getHolidays(2026, 6, () => assert.fail("stale answer")) }
+];
+
+for (const operation of registryReadOperations) {
+    for (const action of ["destroy", "replace"]) {
+        for (const shouldThrow of [false, true]) {
+            test(`T1249 ${operation.name} stops after ${action}, callback throws=${shouldThrow}`, (t) => {
+                const fixture = registryReadFixture(operation.trigger, action, shouldThrow, operation.name !== "active");
+                const { registry, reads, releases, replacement } = fixture;
+                t.after(() => registry.destroy());
+                fixture.arm();
+                operation.run(registry);
+                assert.deepEqual(reads, operation.expected);
+                assert.deepEqual(releases, ["a", "b"]);
+                if (action === "replace") assert.deepEqual(registry.list(2026), [replacement]);
+                registry.destroy();
+                assert.deepEqual(releases, ["a", "b"]);
+            });
+        }
+    }
+}
+
 test("registry bounds and validates its adapter contract", () => {
     const registry = new CalendarRegistry();
     const invalid = [null, {}, adapter("bad"), adapter("private:" + "a".repeat(128)),
