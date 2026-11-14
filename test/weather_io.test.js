@@ -811,3 +811,115 @@ test("T1233: failure-notification exceptions retain consumer ownership", () => {
         provider.destroy();
     }
 });
+
+function weatherQueueOwnershipFixture() {
+    const Weather = loadWeather();
+    const timers = new Map();
+    const removed = [];
+    const requests = [];
+    let serial = 0;
+    const arm = (kind, callback) => {
+        const id = ++serial;
+        timers.set(id, { kind, callback });
+        return id;
+    };
+    const provider = new Weather.WeatherProvider({
+        readingRepository: {
+            forget() {},
+            refresh(location, current, callback) {
+                assert.equal(current(), true);
+                requests.push(location);
+                callback({ temperatureC: 16, condition: "⛅" }, "", "", null, 1000);
+            }
+        },
+        scheduleDebounceTimer: (_milliseconds, callback) => arm("debounce", callback),
+        scheduleTimer: (_seconds, callback) => arm("periodic", callback),
+        removeTimer(id) {
+            assert.equal(timers.delete(id), true, "release each live source exactly once");
+            removed.push(id);
+        }
+    });
+    return { provider, timers, removed, requests };
+}
+
+function dispatchWeatherDebounce(timers) {
+    assert.equal(timers.size, 1);
+    const [id, timer] = [...timers.entries()][0];
+    assert.equal(timer.kind, "debounce");
+    timers.delete(id);
+    timer.callback();
+}
+
+for (const operation of ["stop", "destroy"]) {
+    test(`T1238: ${operation} during queued notification cannot admit a timer`, () => {
+        const { provider, timers, removed, requests } = weatherQueueOwnershipFixture();
+        try {
+            provider.queue({ showWeather: true, location: "Lisbon" }, () => {});
+            provider.queue({ showWeather: true, location: "Genoa" }, () => provider[operation]());
+            assert.equal(timers.size, 0);
+            assert.deepEqual(removed, [1]);
+            assert.deepEqual(requests, []);
+        } finally {
+            provider.destroy();
+        }
+        assert.equal(timers.size, 0);
+    });
+}
+
+for (const replacement of ["Tokyo", "Genoa"]) {
+    test(`T1238: replacement ${replacement} owns queued notification and debounce`, () => {
+        const { provider, timers, removed, requests } = weatherQueueOwnershipFixture();
+        const reports = [];
+        let originalReports = 0;
+        try {
+            provider.queue({ showWeather: true, location: "Lisbon" }, () => {});
+            provider.queue({ showWeather: true, location: "Genoa" }, () => {
+                originalReports++;
+                provider.queue({ showWeather: true, location: replacement, units: "imperial" },
+                    (...args) => reports.push(args));
+            });
+            assert.deepEqual(removed, [1], "superseded owner cannot remove the replacement source");
+            dispatchWeatherDebounce(timers);
+            assert.deepEqual(requests, [replacement]);
+            assert.equal(originalReports, 1);
+            assert.equal(reports.at(-1)[0].temperatureC, 16);
+            assert.equal([...timers.values()][0].kind, "periodic");
+        } finally {
+            provider.destroy();
+        }
+        assert.equal(timers.size, 0);
+    });
+}
+
+test("T1238: queued notification exception preserves identity and leaves no timer", () => {
+    const { provider, timers, removed, requests } = weatherQueueOwnershipFixture();
+    const failure = new Error("pending consumer failed");
+    try {
+        provider.queue({ showWeather: true, location: "Lisbon" }, () => {});
+        assert.throws(() => provider.queue({ showWeather: true, location: "Genoa" },
+            () => { throw failure; }), error => error === failure);
+        assert.deepEqual(removed, [1]);
+        assert.equal(timers.size, 0);
+        assert.deepEqual(requests, []);
+    } finally {
+        provider.destroy();
+    }
+});
+
+test("T1238: notification exception cannot cancel its replacement request", () => {
+    const { provider, timers, removed, requests } = weatherQueueOwnershipFixture();
+    const failure = new Error("superseded consumer failed");
+    try {
+        provider.queue({ showWeather: true, location: "Lisbon" }, () => {});
+        assert.throws(() => provider.queue({ showWeather: true, location: "Genoa" }, () => {
+            provider.queue({ showWeather: true, location: "Tokyo" }, () => {});
+            throw failure;
+        }), error => error === failure);
+        assert.deepEqual(removed, [1]);
+        dispatchWeatherDebounce(timers);
+        assert.deepEqual(requests, ["Tokyo"]);
+    } finally {
+        provider.destroy();
+    }
+    assert.equal(timers.size, 0);
+});

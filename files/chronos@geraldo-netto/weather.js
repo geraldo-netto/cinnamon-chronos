@@ -274,7 +274,6 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
     // temperature. Only the replacement network request waits for the
     // keystrokes to settle.
     _invalidateForNewLocation(settings, callback) {
-        this.stop();
         this._display_state.forgetUnless(this._staleKey(settings));
         // Say so synchronously. The panel used to keep the old city's number,
         // unmarked, for the whole debounce — and if a stale callback landed in
@@ -299,10 +298,15 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
             return;
         }
 
+        if (locationChanged) this.stop();
+        const generation = this._startRequest();
         if (locationChanged) {
             this._invalidateForNewLocation(settings, callback);
         }
 
+        // Notification may stop, close or replace this request, even with the
+        // same location. Only that exact request may admit its debounce source.
+        if (!this._isCurrent(generation)) return;
         this._scheduler.queue(settings, (queuedSettings) => this.schedule(queuedSettings, callback));
     }
 
