@@ -230,7 +230,9 @@ def check_clock_field_failure(widget_type, schema):
             else:
                 raise AssertionError("T1203: connection failure was swallowed")
         assert len(destroyed) == 1, "T1203: unparented field remains alive"
-        assert set(Gtk.Window.list_toplevels()) == before
+        after = set(Gtk.Window.list_toplevels())
+        assert window in after, "T1203: failed child construction destroyed its parent"
+        assert not after - before, "T1203: failed dialog remains alive"
     finally:
         widget.destroy()
         if window is not None:
@@ -241,6 +243,58 @@ def drain_events():
     from gi.repository import Gtk
     while Gtk.events_pending():
         Gtk.main_iteration_do(False)
+
+
+def close_clock_owner(window, widget, failures):
+    from gi.repository import Gtk
+    dialog = widget._dialog
+    window.destroy()
+    if dialog in Gtk.Window.list_toplevels():
+        failures.append("T1204: modal survived parent closure")
+        dialog.destroy()
+
+
+def check_clock_close_case(widget_type, schema, rows):
+    from gi.repository import GLib, Gtk
+    key = "worldclocks"
+    settings = MemorySettings(schema, key, rows)
+    widget = widget_type(schema[key], key, settings)
+    callback = settings.listeners[key][0]
+    failures = []
+    pending = 0
+    window = None
+
+    def close():
+        nonlocal pending
+        pending = 0
+        close_clock_owner(window, widget, failures)
+        return False
+
+    try:
+        window = Gtk.Window()
+        window.add(widget)
+        window.show_all()
+        pending = GLib.idle_add(close)
+        assert widget.open_add_edit_dialog() is None
+        assert not failures, failures
+        assert settings.listeners[key] == [], "T1204: listener retained closed widget"
+        callback(key, rows)
+        assert settings.get_value(key) == rows
+        assert widget.open_add_edit_dialog() is None
+    finally:
+        if pending:
+            GLib.source_remove(pending)
+        widget.destroy()
+        if window is not None:
+            window.destroy()
+
+
+def check_clock_lifetime(widget_type, schema):
+    zones = ("Asia/Tokyo", "Europe/Paris", "America/Chicago", "America/Denver",
+             "Asia/Singapore", "Pacific/Auckland", "America/Sao_Paulo", "Africa/Cairo")
+    check_clock_close_case(widget_type, schema, [])
+    check_clock_close_case(widget_type, schema, [{"label": zone, "timezone": zone} for zone in zones])
+    return 2
 
 
 def check_teardown(widget_type, schema, key, case):
@@ -551,6 +605,7 @@ def run_isolated(directory):
     check_clock_entry_failure()
     check_clock_field_failure(clocks, schema)
     checks += 2
+    checks += check_clock_lifetime(clocks, schema)
     for case in fixture["weatherNul"]:
         check_weather(weather, schema, case)
         checks += 1

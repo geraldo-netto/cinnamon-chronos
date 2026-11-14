@@ -4,7 +4,7 @@ from unittest import mock
 
 from helpers.settings_widgets_fixture import (
     APPLET_DIR, WEATHER_PATH, HOLIDAYS_PATH, WORLDCLOCKS_PATH, FIXED_LOCAL_TIMEZONE, BindObject, FakeSettings,
-    Path, json, load_gi_free_module, load_module,
+    Path, DialogSettings, json, load_gi_free_module, load_module,
     tearDownModule as teardown_fixture, unittest,
 )
 
@@ -304,7 +304,7 @@ class WeatherLocationCompletionTest(unittest.TestCase):
         clocks_module = load_module(
             WORLDCLOCKS_PATH, "settings_widgets_worldclocks_shared",
             preload={"chronos_settings_widgets_common": self.module.common})
-        clocks = clocks_module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = clocks_module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         self.assertIs(clocks.timezone_resolver, resolver,
                       "weather and clocks must share one timezone index")
 

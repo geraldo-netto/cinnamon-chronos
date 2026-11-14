@@ -557,6 +557,11 @@ class GtkDialog(GtkStub):
         self.content_area = GtkStub()
         self.sensitivity = []
         self.destroyed = False
+        self.handlers = []
+
+    def connect(self, signal, callback):
+        self.handlers.append((signal, callback))
+        return len(self.handlers)
 
     def get_content_area(self):
         return self.content_area
@@ -570,13 +575,22 @@ class GtkDialog(GtkStub):
         return 0  # ResponseType.CANCEL
 
     def destroy(self):
+        if self.destroyed:
+            return
         self.destroyed = True
+        for signal, callback in self.handlers:
+            if signal == "destroy":
+                callback(self)
         self.content_area.destroy()
 
 
 class DialogSettings:
     def __init__(self):
         self.requested = []
+        self.listeners = {}
+
+    def listen(self, key, callback):
+        self.listeners.setdefault(key, []).append(callback)
 
     def get_property(self, key, prop):
         self.requested.append((key, prop))
@@ -654,6 +668,16 @@ class JSONSettingsList:
         self.model.rows = value
         self.model.column_ids = [column["id"] for column in self.columns]
         self.add_button = AddButton()
+        self._saving = False
+        settings.listen(key, self._settings_changed_callback)
+
+    def _settings_changed_callback(self, *args):
+        if not self._saving:
+            self.on_setting_changed(*args)
+
+    def list_changed(self, *args):
+        self.settings.set_value(self.key, self.model.rows)
+        self.update_button_sensitivity(*args)
 
     def pack_start(self, child, *args):
         self.children.append(child)

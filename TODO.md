@@ -18,14 +18,6 @@
 | T1186 | open | low | s | Apply configurable, opt-in selection to religious calendars and keep source/community attribution in About credits; allow additional supported calendars without fixing the list to the owner's examples. Owner 2026-11-14 explicitly accepts Sefirat HaOmer under existing Judaism; do not add a separate Omer selection or the subtitles Includes Sefirat HaOmer and Chronos Hebrew calendar. Remove the proposed Your requested examples explanation. Preserve existing 49-day series and its civil-date behavior, without claiming verified sunset rollover. Depends on T1182; complete with catalog selection, source visibility and lifecycle regressions, preserving declined traditions. |
 | T1190 | open | low | s | Finish About acceptance under T1180: external-invoker focus return, Orca, RTL and translated large-text profiles. Preserve the implemented two-column source/credit layout, narrow-width reflow, two dividers, provider roles and disclosures, separate original-project credits, and intentional resize lock. Native tests cover all 15 link targets and keyboard reachability, initial project-link focus, focus retention during reflow, three DPI profiles within a 1024×600 work area, and failed/cancelled construction cleanup. Those bounded profiles do not establish full cross-surface acceptance. |
 | T1193 | open | low | s | Replace fixed elapsed-time termination in the isolated Cinnamon acceptance harness with progress-aware stall handling. `scripts/check_cinnamon_imports.py:run_session` kills the private desktop after100seconds and `test/test_cinnamon_imports.py` caps the same workflow at120seconds; owner2026-10-18 forbids abandoning progressing authorized work solely on elapsed time. Preserve protocol deadlines and exact process-group cleanup; expose monotonic import/focus-stage progress and keep permanent stalled/cancellation regressions. |
-| T1204 | open | medium | xs | ClocksList retains its JSONSettings backend listener after destruction and lacks destroyed-state callback fencing. Detach only the owned callback, close active modal work and reject post-destroy access; cover constructor failures, normalization reentry and the capacity MessageDialog whose run currently lacks finally cleanup. Retain failing-before/passing-after lifetime regressions while implementing T1177. |
-
-
-
-
-
-
-
 
 ## Blocked / Deferred
 

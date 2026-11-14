@@ -45,7 +45,7 @@ class BuildDialogContentTest(unittest.TestCase):
                     mock.patch.object(GtkStub, "add", side_effect=RuntimeError("parent failed")):
                 with self.assertRaisesRegex(RuntimeError, "parent failed"):
                     clocks.dialog_builder._add_field_rows(
-                        content, [{"id": "label"}], {"label": None}, {}, mock.Mock())
+                        content, [{"id": "label"}], {"label": None}, {}, mock.Mock(), lambda: True)
             self.assertTrue(widget.destroyed)
         finally:
             content.destroy()
@@ -559,7 +559,7 @@ class CenterSettingsWindowTest(unittest.TestCase):
     def test_the_constructor_schedules_the_centering_on_an_idle(self):
         # Show World Times lives on Calendar and can be hidden when the window
         # opens on another tab; an idle runs whichever tab is showing.
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
         self.assertEqual(
             [callback for callback, args in GLibStub.idles],
@@ -567,7 +567,7 @@ class CenterSettingsWindowTest(unittest.TestCase):
         self.assertFalse(clocks.window_centerer.centered)
 
     def test_an_unparented_widget_asks_for_another_idle(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
         # the stub JSONSettingsList has no window yet
         self.assertTrue(clocks.window_centerer.center())
@@ -578,7 +578,7 @@ class CenterSettingsWindowTest(unittest.TestCase):
         self.assertFalse(clocks.window_centerer.centered)
 
     def test_destruction_cancels_pending_idle_and_releases_widget(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         centerer = clocks.window_centerer
         centerer.start()
         self.assertEqual(len(GLibStub.idles), 1)
@@ -592,7 +592,7 @@ class CenterSettingsWindowTest(unittest.TestCase):
         self.assertEqual(len(GLibStub.idles), 1)
 
     def test_completed_idle_is_not_removed_again_on_destruction(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         clocks.get_toplevel = FakeWindow
         self.assertFalse(clocks.window_centerer.center())
         self.assertIsNone(clocks.window_centerer.widget)
@@ -601,7 +601,7 @@ class CenterSettingsWindowTest(unittest.TestCase):
             remove.assert_not_called()
 
     def test_the_idle_centers_once_the_window_exists_and_then_stops(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         window = FakeWindow()
         clocks.get_toplevel = lambda: window
 
@@ -616,7 +616,7 @@ class CenterSettingsWindowTest(unittest.TestCase):
         self.assertIsNone(window.moved_to)
 
     def test_a_window_that_cannot_be_measured_is_left_where_it_is(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         window = FakeWindow(broken=True)
         clocks.get_toplevel = lambda: window
 
@@ -627,7 +627,7 @@ class CenterSettingsWindowTest(unittest.TestCase):
         self.assertIsNone(window.moved_to)
 
     def test_waiting_for_the_window_to_be_parented_does_not_wait_forever(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         clocks.get_toplevel = lambda: None
 
         # not parented yet: the idle asks to be run again...
@@ -653,7 +653,7 @@ class RegressionTest(unittest.TestCase):
         # bug: the old region/city split indexed America/Argentina/Buenos_Aires
         # by its first path segment, so the city was buried under a region combo
         # named "A(merica)" and typing "buenos aires" found nothing
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
         self.assertEqual(
             clocks.normalize_timezone("buenos aires"),
@@ -676,7 +676,7 @@ class RegressionTest(unittest.TestCase):
         # bug: the entry was filled with the suggestion's display label
         # ("Buenos Aires (America / Argentina)"), which is not a timezone, so the
         # applet could not read the saved clock back
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         entry = BindObject()
         completion = self.module.attach_timezone_completion(entry, clocks.completions)
 
@@ -691,7 +691,7 @@ class RegressionTest(unittest.TestCase):
     def test_reserved_builtin_clocks_are_still_refused(self):
         # bug: UTC and local time could be added as user clocks, duplicating the
         # two rows the applet always shows itself
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
         for text in ("UTC", "utc", " Etc/UTC ", "etc/utc", "local", "LOCAL"):
             with self.subTest(text=text):
@@ -819,7 +819,7 @@ class FuzzTest(unittest.TestCase):
         # the timezone field is a Gtk.Entry, so its value is always a string (or
         # None before the widget is filled); those are the shapes fuzzed here.
         # See the report: a non-string timezone raises AttributeError.
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         pool = self.junk_strings(120) + [
             None, "", "   ", "UTC", "local", "Europe/Rome", "buenos aires",
             "Ünïcødé", "\U0001f600", "Etc/UTC",
@@ -869,7 +869,7 @@ class MutationGapTest(unittest.TestCase):
     def test_a_toplevel_that_cannot_say_it_is_one_is_not_treated_as_one(self):
         # get_toplevel() returns the widget itself while it is still unparented,
         # so "no is_toplevel method" must mean "not ready", not "go ahead"
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         # a widget that is not in a window yet answers get_toplevel() with itself,
         # and a plain widget has no is_toplevel at all
         clocks.get_toplevel = lambda: types.SimpleNamespace()
@@ -912,7 +912,7 @@ class LazySettingsPageTest(unittest.TestCase):
 
         self.module.common.TimezoneResolver = CountingResolver
         try:
-            clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+            clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
             # The settings dialog has several pages, and this is one widget on one
             # of them. Constructing it used to build a 594-entry timezone map, a

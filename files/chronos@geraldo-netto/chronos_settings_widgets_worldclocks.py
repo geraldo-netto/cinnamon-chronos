@@ -339,11 +339,21 @@ class ClockDialogStatePresenter:
         self.dialog = dialog
         self.preview_label = preview_label
         self.original_timezone = original_timezone
+        self.closed = False
+        dialog.connect("destroy", self.close)
+
+    def close(self, *_args):
+        self.closed = True
+
+    def available(self):
+        return not self.closed and not self.clocks_list._closed
 
     def values_from_widgets(self, widgets):
         return {key: widget.get_widget_value() for key, widget in widgets.items()}
 
     def update(self, widgets):
+        if not self.available():
+            return
         values = self.values_from_widgets(widgets)
         has_label = bool(normalize_clock_label(values.get('label')))
         choice = self.clocks_list.resolve_timezone_choice(
@@ -372,12 +382,17 @@ class ClockDialogStatePresenter:
                          self.clocks_list.format_timezone_preview(values, choice),
                          invalid="timezone" if choice["typed_invalid"] else None)
 
-        self.dialog.set_response_sensitive(
-            Gtk.ResponseType.OK,
-            has_label and bool(choice["timezone"]))
+        if self.available():
+            self.dialog.set_response_sensitive(
+                Gtk.ResponseType.OK,
+                has_label and bool(choice["timezone"]))
 
     def _report(self, widgets, text, invalid=None):
+        if not self.available():
+            return
         self.preview_label.set_text(text)
+        if not self.available():
+            return
 
         # the visible cue first: an error style on the label, and the offending
         # entry marked invalid. set_invalid writes a generic "Invalid timezone"
@@ -393,9 +408,12 @@ class ClockDialogStatePresenter:
         # *with* that field — and only with that field.
         set_error_state(self.preview_label, bool(invalid))
         for field, widget in widgets.items():
+            if not self.available():
+                return
             offending = field == invalid
             set_invalid(widget, offending)
-            describe_widget(widget, self.preview_label, text if offending else "")
+            if self.available():
+                describe_widget(widget, self.preview_label, text if offending else "")
 
 class ClockDialogBuilder:
     def __init__(self, clocks_list):
@@ -416,10 +434,10 @@ class ClockDialogBuilder:
         def on_widget_changed(bind_object):
             presenter.update(widgets)
 
-        self._add_field_rows(content, columns, data, widgets, on_widget_changed)
-        self._add_footer(content, preview_label, bool(widgets))
-
-        on_widget_changed(None)
+        self._add_field_rows(content, columns, data, widgets, on_widget_changed, presenter.available)
+        if presenter.available():
+            self._add_footer(content, preview_label, bool(widgets))
+            on_widget_changed(None)
 
         return widgets, presenter
 
@@ -483,16 +501,17 @@ class ClockDialogBuilder:
         wrap_label(preview_label)
         return preview_label
 
-    def _add_field_rows(self, content, columns, data, widgets, on_widget_changed):
+    def _add_field_rows(self, content, columns, data, widgets, on_widget_changed, is_current):
         for col in columns:
+            if not is_current():
+                return
             if len(widgets) != 0:
                 content.add(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
 
             widget = self._attach_field(content, col)
             widgets[col['id']] = widget
             widget.bind_object.connect('changed', on_widget_changed)
-
-            if data[col['id']] is not None:
+            if is_current() and data[col['id']] is not None:
                 widget.set_widget_value(data[col['id']])
 
     def _attach_field(self, content, column):
@@ -606,21 +625,46 @@ class ClocksList(JSONSettingsList):
         common.report_startup_diagnostics()
         self._timezone_resolver = resolver
         self._settings_revision = 0
+        self._closed = False
+        self._dialog = None
+        self.window_centerer = None
+        self.key = key
+        self.settings = settings
 
         normalized_info = normalize_clock_setting(info, key, settings)
-        JSONSettingsList.__init__(self, key, settings, normalized_info)
+        try:
+            JSONSettingsList.__init__(self, key, settings, normalized_info)
+            self.connect("destroy", self._on_destroy)
+            self._build_list_controls()
+        except BaseException:
+            self._on_destroy()
+            self.destroy()
+            raise
 
+    def _build_list_controls(self):
         self.entry_serializer = ClockEntrySerializer(self.columns)
         self.dialog_builder = ClockDialogBuilder(self)
         self.status = Gtk.Label(xalign=0)
-        self.status.set_line_wrap(True)
         self.pack_start(self.status, False, False, 0)
-
+        self.status.set_line_wrap(True)
         self.update_button_sensitivity()
+        if not self._closed:
+            self.window_centerer = SettingsWindowCenterer(self)
+            self.window_centerer.start()
 
-        # hosted, not owned: see SettingsWindowCenterer
-        self.window_centerer = SettingsWindowCenterer(self)
-        self.window_centerer.start()
+    def _on_destroy(self, *_args):
+        if self._closed:
+            return
+        self._closed = True
+        self._settings_revision += 1
+        listeners = self.settings.listeners.get(self.key, [])
+        if self._settings_changed_callback in listeners:
+            listeners.remove(self._settings_changed_callback)
+        dialog, self._dialog = self._dialog, None
+        if dialog is not None:
+            dialog.destroy()
+        if self.window_centerer is not None:
+            self.window_centerer.stop()
 
     @property
     def timezone_resolver(self):
@@ -651,14 +695,23 @@ class ClocksList(JSONSettingsList):
         drew rows the applet drops at runtime, and the Add button and the
         dialog's duplicate check then judged a list that does not exist.
         """
+        if self._closed:
+            return
         self._settings_revision += 1
         normalize_stored_clocks(self.key, self.settings)
-        super().on_setting_changed(*args)
-        self.update_button_sensitivity()
+        if not self._closed:
+            super().on_setting_changed(*args)
+            self.update_button_sensitivity()
+
+    def list_changed(self, *args):
+        if not self._closed:
+            super().list_changed(*args)
 
     def update_button_sensitivity(self, *args):
+        if self._closed:
+            return
         super().update_button_sensitivity(*args)
-        if not self.show_buttons:
+        if self._closed or not self.show_buttons:
             return
 
         # At the cap the Add button goes insensitive, so replace Cinnamon's
@@ -667,7 +720,7 @@ class ClocksList(JSONSettingsList):
         # otherwise icon-only control.
         full = self.model.iter_n_children(None) >= MAX_CLOCKS
         self.add_button.set_sensitive(not full)
-        if not hasattr(self.add_button, "set_tooltip_text"):
+        if self._closed or not hasattr(self.add_button, "set_tooltip_text"):
             return
 
         if full:
@@ -771,7 +824,9 @@ class ClocksList(JSONSettingsList):
         return ""
 
     def _run_dialog(self, dialog, widgets, presenter, original_timezone, revision, adding):
-        while dialog.run() == Gtk.ResponseType.OK:
+        while presenter.available() and dialog.run() == Gtk.ResponseType.OK:
+            if not presenter.available():
+                return None
             error = self._dialog_state_error(revision, adding)
             if error:
                 self.status.set_text(error)
@@ -783,15 +838,15 @@ class ClocksList(JSONSettingsList):
         return None
 
     def open_add_edit_dialog(self, info=None):
+        if self._closed or self._dialog is not None:
+            return None
         revision = self._settings_revision
         info = list(info) if info is not None else None
         self.status.set_text("")
+        if self._closed:
+            return None
         if info is None and self.model.iter_n_children(None) >= MAX_CLOCKS:
-            message = Gtk.MessageDialog(self.get_toplevel(), Gtk.DialogFlags.MODAL,
-                                        Gtk.MessageType.INFO, Gtk.ButtonsType.OK,
-                                        CLOCK_LIMIT_MESSAGE)
-            message.run()
-            message.destroy()
+            self._show_capacity_message()
             return None
 
         data, title = self._initial_dialog_data(info)
@@ -800,14 +855,28 @@ class ClocksList(JSONSettingsList):
         dialog = Gtk.Dialog(title, self.get_toplevel(), Gtk.DialogFlags.MODAL,
                             (Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
                              Gtk.STOCK_OK, Gtk.ResponseType.OK))
+        self._dialog = dialog
 
         # the dialog is modal and holds the grab: if building its contents or
         # reading them back raises, a dialog that is never destroyed leaves the
         # settings window unusable
         try:
             widgets, presenter = self._build_dialog_content(dialog, data)
-
+            if not presenter.available():
+                return None
             dialog.get_content_area().show_all()
             return self._run_dialog(dialog, widgets, presenter, original_timezone, revision, info is None)
         finally:
+            self._dialog = None
             dialog.destroy()
+
+    def _show_capacity_message(self):
+        message = Gtk.MessageDialog(self.get_toplevel(), Gtk.DialogFlags.MODAL,
+                                    Gtk.MessageType.INFO, Gtk.ButtonsType.OK,
+                                    CLOCK_LIMIT_MESSAGE)
+        self._dialog = message
+        try:
+            message.run()
+        finally:
+            self._dialog = None
+            message.destroy()

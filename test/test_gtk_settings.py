@@ -30,6 +30,37 @@ def country_native_modules(widget, window_factory):
 
 
 class NativeSettingsHarnessTests(unittest.TestCase):
+    def test_t1213_unrelated_window_finalization_is_not_a_dialog_leak(self):
+        window, stale, widget, field = (mock.Mock() for _index in range(4))
+        window_factory = mock.Mock(return_value=window)
+        window_factory.list_toplevels.side_effect = [[window, stale], [window]]
+        module = types.SimpleNamespace(list_edit_factory=mock.Mock(return_value=field))
+        repository = types.SimpleNamespace(Gtk=types.SimpleNamespace(Window=window_factory))
+        callbacks = []
+        field.connect.side_effect = lambda _signal, callback: callbacks.append(callback)
+
+        def fail_dialog():
+            created = module.list_edit_factory({})
+            try:
+                created.bind_object.connect("changed", mock.Mock())
+            finally:
+                callbacks[0](created)
+
+        widget.open_add_edit_dialog.side_effect = fail_dialog
+        modules = {"gi.repository": repository, "chronos_settings_widgets_worldclocks": module}
+        with mock.patch.dict(CHECK.sys.modules, modules):
+            CHECK.check_clock_field_failure(mock.Mock(return_value=widget), {"worldclocks": {}})
+        window.destroy.assert_called_once()
+
+    def test_t1204_close_probe_reports_and_cleans_surviving_modal(self):
+        window, widget = mock.Mock(), mock.Mock()
+        gtk = types.SimpleNamespace(Window=types.SimpleNamespace(list_toplevels=lambda: [widget._dialog]))
+        failures = []
+        with mock.patch.dict(CHECK.sys.modules, {"gi.repository": types.SimpleNamespace(Gtk=gtk)}):
+            CHECK.close_clock_owner(window, widget, failures)
+        self.assertEqual(failures, ["T1204: modal survived parent closure"])
+        widget._dialog.destroy.assert_called_once()
+
     def test_t1207_plugin_window_failure_releases_widget(self):
         widget = mock.Mock()
         factory = mock.Mock(side_effect=RuntimeError("window failed"))
@@ -106,6 +137,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "check_country_dialog_types", return_value=21) as country_types, \
                 mock.patch.object(CHECK, "check_clock_entry_failure") as entry_failure, \
                 mock.patch.object(CHECK, "check_clock_field_failure") as field_failure, \
+                mock.patch.object(CHECK, "check_clock_lifetime", return_value=2) as clock_lifetime, \
                 mock.patch.object(CHECK, "check_clocks") as clocks, redirect_stdout(io.StringIO()):
             self.assertEqual(CHECK.run_isolated(Path("/private")), 0)
         self.assertEqual(inline_layout.call_count, 2)
@@ -121,6 +153,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
         country_types.assert_called_once()
         entry_failure.assert_called_once()
         field_failure.assert_called_once()
+        clock_lifetime.assert_called_once()
 
     def test_missing_native_tools_fail_instead_of_skipping(self):
         with mock.patch.object(CHECK.shutil, "which", return_value=None), \

@@ -191,7 +191,7 @@ class SettingsWidgetsTest(unittest.TestCase):
     def test_add_button_stops_at_the_clock_limit(self):
         clocks = self.module.ClocksList({
             "value": [{"label": "Rome", "timezone": "Europe/Rome"}]
-        }, "worldclocks", object())
+        }, "worldclocks", DialogSettings())
 
         self.assertTrue(clocks.add_button.sensitive)
         self.assertEqual(clocks.add_button.tooltip, "Add new entry",
@@ -219,7 +219,7 @@ class SettingsWidgetsTest(unittest.TestCase):
         self.assertTrue(clocks.add_button.has_tooltip)
 
     def test_hidden_list_buttons_skip_add_button_updates(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         clocks.show_buttons = False
         clocks.model = Model(self.module.MAX_CLOCKS)
 
@@ -229,7 +229,7 @@ class SettingsWidgetsTest(unittest.TestCase):
                         "a hidden control needs no per-button state update")
 
     def test_add_button_without_tooltip_api_still_updates_sensitivity(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         sensitivity = []
         clocks.add_button = types.SimpleNamespace(set_sensitive=sensitivity.append)
 
@@ -379,7 +379,7 @@ class SettingsWidgetsTest(unittest.TestCase):
         expected = {"label": "Home", "timezone": "Europe/Rome"}
         for ordered in (columns, columns[::-1]):
             with self.subTest(order=[column["id"] for column in ordered]):
-                clocks = self.module.ClocksList({"value": [], "columns": ordered}, "worldclocks", object())
+                clocks = self.module.ClocksList({"value": [], "columns": ordered}, "worldclocks", DialogSettings())
                 serializer = clocks.entry_serializer
                 row = serializer.serialize(" Home ", "Europe/Rome")
                 self.assertEqual(dict(zip([column["id"] for column in ordered], row)), expected)
@@ -590,7 +590,7 @@ class SettingsWidgetsTest(unittest.TestCase):
         fake_pytz = types.SimpleNamespace(
             all_timezones=["America/Sao_Paulo"], common_timezones=["America/Sao_Paulo"])
         clocks = self.module.ClocksList(
-            {"value": []}, "worldclocks", object(),
+            {"value": []}, "worldclocks", DialogSettings(),
             self.module.common.TimezoneResolver(
                 fake_pytz, None, local_timezone="America/Sao_Paulo"))
 
@@ -662,7 +662,7 @@ class SettingsWidgetsTest(unittest.TestCase):
 
     @requires_pytz
     def test_normalize_timezone_accepts_identifier_or_city(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
         self.assertEqual(clocks.normalize_timezone(" europe/rome "), "Europe/Rome")
         self.assertEqual(clocks.normalize_timezone("new york"), "America/New_York")
@@ -677,7 +677,7 @@ class SettingsWidgetsTest(unittest.TestCase):
     @requires_pytz
     def test_normalize_timezone_fuzzes_case_and_spaces(self):
         random.seed(FUZZ_SEED)
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         samples = ["Europe/Rome", "America/New_York", "Asia/Tokyo", "Australia/Sydney"]
 
         for timezone in samples:
@@ -690,7 +690,7 @@ class SettingsWidgetsTest(unittest.TestCase):
 
     @requires_pytz
     def test_normalize_timezone_uses_precomputed_maps(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         # the resolver is built on first use — which is what opening the World
         # Clocks page does — and the maps are precomputed then, once
         clocks.timezone_resolver  # noqa: B018
@@ -714,7 +714,7 @@ class SettingsWidgetsTest(unittest.TestCase):
 
     @requires_pytz
     def test_timezone_choice_previews_saved_value(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
         typed = {"label": "Work", "timezone": "Asia/Tokyo"}
         self.assertEqual(clocks.resolve_timezone_choice(typed), {
@@ -749,7 +749,7 @@ class SettingsWidgetsTest(unittest.TestCase):
     @requires_pytz
     def test_timezone_choice_fuzzes_invalid_text(self):
         random.seed(FUZZ_SEED)
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 "
 
         for _ in range(40):
@@ -762,7 +762,7 @@ class SettingsWidgetsTest(unittest.TestCase):
 
     @requires_pytz
     def test_timezone_choice_rejects_reserved_builtin_ids(self):
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
         for text in ("UTC", " utc ", "local", "Etc/UTC"):
             values = {"label": "Duplicate", "timezone": text}
@@ -1071,7 +1071,7 @@ class SettingsWidgetsTest(unittest.TestCase):
         module.common.available_timezones = lambda: {"Europe/Rome"}
         clocks = module.ClocksList({
             "value": [{"label": "Rome", "timezone": "Europe/Rome"}]
-        }, "worldclocks", object())
+        }, "worldclocks", DialogSettings())
 
         self.assertIsNone(module.common.pytz)
         self.assertFalse(clocks.timezone_resolver.has_timezone_data)
@@ -1127,7 +1127,7 @@ class SettingsWidgetsTest(unittest.TestCase):
         # OK is insensitive until both fields are right, and the preview only
         # ever spoke about the timezone: a valid timezone with an empty name gave
         # a happy preview and a dead OK button
-        clocks = self.module.ClocksList({"value": []}, "worldclocks", object())
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         dialog = GtkDialog()
         preview = GtkLabel()
         presenter = self.module.ClockDialogStatePresenter(clocks, dialog, preview)
