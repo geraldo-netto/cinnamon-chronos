@@ -16,10 +16,12 @@ import logging
 import JsonSettingsWidgets
 from JsonSettingsWidgets import JSONSettingsBackend, JSONSettingsList
 from gi.repository import Gtk, Pango
-from xapp.SettingsWidgets import ComboBox, Entry, SettingsWidget, Switch
+from xapp.SettingsWidgets import ComboBox, SettingsWidget, Switch
 
 import chronos_calendar_plugin_data as plugin_data
 from chronos_text import filename_display_text, trim_text
+from chronos_settings_i18n import _
+from chronos_settings_widgets_common import sync_option_accessible_name
 
 
 LOGGER = logging.getLogger("chronos@geraldo-netto.settings")
@@ -53,15 +55,33 @@ class CountryDialogProperty:
         return self.content_widget.get_property(self.bind_prop)
 
 
-class CountryDialogEntry(CountryDialogProperty, Entry):
-    pass
-
-
 class CountryDialogSwitch(CountryDialogProperty, Switch):
     pass
 
 
 class CountryDialogCountry(ComboBox):
+    def __init__(self, **properties):
+        super().__init__(**properties)
+        self._name_handler = 0
+        try:
+            self.connect("destroy", self._close_name)
+            self._name_handler = self.content_widget.connect("changed", self._name_changed)
+        except Exception:
+            self.destroy()
+            raise
+
+    def _name_changed(self, *_args):
+        sync_option_accessible_name(self)
+
+    def _close_name(self, *_args):
+        if self._name_handler:
+            self.content_widget.disconnect(self._name_handler)
+            self._name_handler = 0
+
+    def set_options(self, options):
+        self.option_map = {}
+        super().set_options(options)
+
     def set_widget_value(self, value):
         self.content_widget.set_active_iter(self.option_map.get(value))
 
@@ -73,11 +93,51 @@ class CountryDialogCountry(ComboBox):
 def country_dialog_field(column):
     # Native list_edit_factory declares a permanent GType on every call. These
     # module-level field classes keep repeated Add/Edit dialogs resource-stable.
-    if column["id"] == "country":
-        options = [(value, label) for label, value in column["options"].items()]
-        return CountryDialogCountry(label=column["title"], options=options, valtype=str)
-    widget_type = {"enabled": CountryDialogSwitch, "region": CountryDialogEntry}[column["id"]]
-    return widget_type(label=column["title"])
+    if column["id"] in ("country", "region"):
+        choices = column.get("options", {"Nationwide only": "global"})
+        options = [(value, _(label)) for label, value in choices.items()]
+        return CountryDialogCountry(label=_(column["title"]), options=options, valtype=str)
+    return CountryDialogSwitch(label=_(column["title"]))
+
+
+class CountryRegionChoices:
+    """The dialog owns one country-change subscription and borrows its fields."""
+
+    def __init__(self, dialog, country, region, catalog, initial):
+        self.country, self.region, self.catalog = country, region, catalog
+        self.closed = False
+        self.handler = 0
+        dialog.connect("destroy", self.close)
+        self.handler = country.content_widget.connect("changed", self._changed)
+        self._replace(initial)
+
+    def _replace(self, selected):
+        if self.closed:
+            return
+        country = self.country.get_widget_value()
+        choices = self.catalog.get(country, {"global": _("Nationwide only")})
+        self.region.set_options(list(choices.items()))
+        if not self.closed:
+            self.region.set_widget_value(selected if selected in choices else "global")
+
+    def _changed(self, *_args):
+        self._replace("global")
+
+    def close(self, *_args):
+        if self.closed:
+            return
+        self.closed = True
+        if self.handler:
+            self.country.content_widget.disconnect(self.handler)
+            self.handler = 0
+        self.country = self.region = self.catalog = None
+
+
+def render_region_cell(_column, renderer, model, row, data):
+    country_index, region_index, catalog = data
+    country, region = model[row][country_index], model[row][region_index]
+    label = catalog.get(country, {}).get(region, _("Unavailable region"))
+    renderer.set_property("text", label)
 
 
 class AdditionalCountryList(JSONSettingsList):
@@ -85,22 +145,52 @@ class AdditionalCountryList(JSONSettingsList):
         self.key = key
         self.settings = settings
         self._settings_revision = 0
+        self._closed = False
+        self._dialog = None
         self.columns = info["columns"]
         countries = next(column["options"].values() for column in self.columns
                          if column["id"] == "country")
         self.regions = {country: self._regions_for(country) for country in countries}
         self._normalize_setting()
-        super().__init__(key, settings, info)
-        self.status = Gtk.Label(label="Enable at most 16 country/region pairs. Use global for nationwide holidays.",
-                                xalign=0)
-        self.status.set_line_wrap(True)
-        self.pack_start(self.status, False, False, 0)
+        try:
+            super().__init__(key, settings, info)
+            self.connect("destroy", self._on_destroy)
+            self._configure_region_column()
+            self.status = Gtk.Label(label=_("Enable at most 16 country/region pairs. Choose Nationwide only for national holidays."),
+                                    xalign=0)
+            self.pack_start(self.status, False, False, 0)
+            self.status.set_line_wrap(True)
+        except Exception:
+            self._on_destroy()
+            self.destroy()
+            raise
+
+    def _on_destroy(self, *_args):
+        if self._closed:
+            return
+        self._closed = True
+        self._settings_revision += 1
+        listeners = self.settings.listeners.get(self.key, [])
+        if self._settings_changed_callback in listeners:
+            listeners.remove(self._settings_changed_callback)
+        dialog, self._dialog = self._dialog, None
+        if dialog is not None:
+            dialog.destroy()
 
     def _regions_for(self, country):
         key = "region_" + country
         if self.settings.has_key(key) and self.settings.has_property(key, "options"):
-            return set(self.settings.get_property(key, "options").values()) | {"global"}
-        return {"global"}
+            choices = {value: _(label) for label, value in self.settings.get_property(key, "options").items()}
+            return {"global": _("Nationwide only"), **choices}
+        return {"global": _("Nationwide only")}
+
+    def _configure_region_column(self):
+        indices = {column["id"]: index for index, column in enumerate(self.columns)}
+        column = self.content_widget.get_column(indices["region"])
+        renderer = column.get_cells()[0]
+        column.clear_attributes(renderer)
+        column.set_cell_data_func(renderer, render_region_cell,
+                                  (indices["country"], indices["region"], self.regions))
 
     def _canonical_row(self, raw):
         row = _country_row(raw)
@@ -131,9 +221,12 @@ class AdditionalCountryList(JSONSettingsList):
             self.set_value(normalized)
 
     def on_setting_changed(self, *args):
+        if self._closed:
+            return
         self._settings_revision += 1
         self._normalize_setting()
-        super().on_setting_changed(*args)
+        if not self._closed:
+            super().on_setting_changed(*args)
 
     def _row_values(self, values):
         return {column["id"]: value for column, value in zip(self.columns, values)}
@@ -142,7 +235,7 @@ class AdditionalCountryList(JSONSettingsList):
         if len(rows) > 64:
             return "At most 64 country/region pairs can be stored. Remove a pair first."
         if any(self._canonical_row(row) is None for row in rows):
-            return "Choose a supported country and region code; use global for nationwide holidays."
+            return _("Choose a supported country and region, or Nationwide only.")
         pairs = {(row["country"], row["region"]) for row in rows}
         if len(pairs) != len(rows):
             return "This country/region pair is already listed. Edit the existing pair."
@@ -151,10 +244,13 @@ class AdditionalCountryList(JSONSettingsList):
         return ""
 
     def list_changed(self, *args):
+        if self._closed:
+            return
         error = self._selection_error([self._row_values(row) for row in self.model])
         if error:
             self.on_setting_changed()
-            self.status.set_text(error)
+            if not self._closed:
+                self.status.set_text(error)
             return
         self.status.set_text("")
         super().list_changed(*args)
@@ -167,6 +263,10 @@ class AdditionalCountryList(JSONSettingsList):
             if value is not None:
                 field.set_widget_value(value)
             fields.append(field)
+        by_id = {column["id"]: field for column, field in zip(self.columns, fields)}
+        region_index = next(index for index, column in enumerate(self.columns) if column["id"] == "region")
+        selected = info[region_index] if info is not None else "global"
+        CountryRegionChoices(dialog, by_id["country"], by_id["region"], self.regions, selected)
         return fields
 
     def _attach_dialog_field(self, dialog, column):
@@ -181,36 +281,52 @@ class AdditionalCountryList(JSONSettingsList):
     def _dialog_candidate(self, fields, info):
         row = self._canonical_row(self._row_values([field.get_widget_value() for field in fields]))
         if row is None:
-            return None, "Choose a supported country and region code; use global for nationwide holidays."
+            return None, _("Choose a supported country and region, or Nationwide only.")
         existing = [self._row_values(value) for value in self.model]
         if info is not None:
             existing.remove(self._row_values(info))
         return row, self._selection_error(existing + [row])
 
+    def _dialog_is_current(self, revision):
+        if self._closed:
+            return False
+        if revision != self._settings_revision:
+            self.status.set_text("Country calendars changed while this dialog was open. Reopen Add or Edit to continue.")
+            return False
+        return True
+
+    def _run_country_dialog(self, dialog, fields, info, revision):
+        status = Gtk.Label(xalign=0)
+        dialog.get_content_area().pack_start(status, False, False, 0)
+        status.set_line_wrap(True)
+        dialog.show_all()
+        while not self._closed and dialog.run() == Gtk.ResponseType.OK:
+            if not self._dialog_is_current(revision):
+                return None
+            row, error = self._dialog_candidate(fields, info)
+            if not error:
+                return [row[column["id"]] for column in self.columns]
+            status.set_text(error)
+        return None
+
     def open_add_edit_dialog(self, info=None):
-        # A GTK TreeModelRow and its caller's iterator become invalid if an
-        # external settings update rebuilds the model while this modal runs.
+        if self._closed or self._dialog is not None:
+            return None
+        # Copy the row; a settings update can invalidate the caller's iterator
+        # during the nested GTK loop. The revision fence rejects that result.
         revision = self._settings_revision
         info = list(info) if info is not None else None
         dialog = Gtk.Dialog(title="Add country calendar" if info is None else "Edit country calendar",
-                            transient_for=self.get_toplevel(), modal=True)
+                            transient_for=self.get_toplevel(), modal=True, destroy_with_parent=True)
+        self._dialog = dialog
         try:
             dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Save", Gtk.ResponseType.OK)
             fields = self._dialog_fields(dialog, info)
-            status = Gtk.Label(xalign=0)
-            status.set_line_wrap(True)
-            dialog.get_content_area().pack_start(status, False, False, 0)
-            dialog.show_all()
-            while dialog.run() == Gtk.ResponseType.OK:
-                if revision != self._settings_revision:
-                    self.status.set_text("Country calendars changed while this dialog was open. Reopen Add or Edit to continue.")
-                    return None
-                row, error = self._dialog_candidate(fields, info)
-                if not error:
-                    return [row[column["id"]] for column in self.columns]
-                status.set_text(error)
-            return None
+            if self._closed:
+                return None
+            return self._run_country_dialog(dialog, fields, info, revision)
         finally:
+            self._dialog = None
             dialog.destroy()
 
 

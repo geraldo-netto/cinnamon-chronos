@@ -66,6 +66,14 @@ def report_startup_diagnostics() -> None:
     report_pending_warnings()
 
 
+def sync_option_accessible_name(widget):
+    tree_iter = widget.content_widget.get_active_iter()
+    label = widget.model[tree_iter][1] if tree_iter is not None else ""
+    accessible = widget.content_widget.get_accessible()
+    if accessible is not None and hasattr(accessible, "set_name"):
+        accessible.set_name(label)
+
+
 class OptionLabelComboBox(ComboBox, JSONSettingsBackend):
     """A JSON combobox whose accessible name matches its visible option.
 
@@ -92,24 +100,17 @@ class OptionLabelComboBox(ComboBox, JSONSettingsBackend):
             tooltip=info.get("tooltip", ""))
         self.attach()
 
-    def _sync_accessible_name(self):
-        tree_iter = self.content_widget.get_active_iter()
-        label = self.model[tree_iter][1] if tree_iter is not None else ""
-        accessible = self.content_widget.get_accessible()
-        if accessible is not None and hasattr(accessible, "set_name"):
-            accessible.set_name(label)
-
     def on_setting_changed(self, *args):
         value = self.get_value()
         if (not isinstance(value, str) or
                 (value not in self.option_map and self.default in self.option_map)):
             self.set_value(self.default)
         ComboBox.on_setting_changed(self, *args)
-        self._sync_accessible_name()
+        sync_option_accessible_name(self)
 
     def on_my_value_changed(self, widget):
         ComboBox.on_my_value_changed(self, widget)
-        self._sync_accessible_name()
+        sync_option_accessible_name(self)
 
 
 def folded_completion_key(key) -> str:

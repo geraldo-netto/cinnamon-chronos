@@ -691,7 +691,7 @@
         "default": [],
         "description": "Additional country calendars",
         "height": 160,
-        "tooltip": "Show public holidays from additional countries alongside the primary country. Leave the region code as global for nationwide holidays. For regional holidays, use the code from the matching country region setting (for example by for Bavaria or ma for Massachusetts). Each enabled country may be sent to the holiday services.",
+        "tooltip": "Show public holidays from additional countries alongside the primary country. Choose a named region or Nationwide only. Each enabled country may be sent to the holiday services.",
         "columns": [
             {
                 "id": "enabled",
@@ -768,7 +768,7 @@
             },
             {
                 "id": "region",
-                "title": "Region code (optional)",
+                "title": "Region",
                 "type": "string",
                 "default": "global"
             }

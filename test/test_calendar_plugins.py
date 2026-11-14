@@ -522,11 +522,11 @@ class FakeSettings:
 class FakeBackend:
     def attach(self):
         self._saving = False
-        self.settings.listen(self.key, self._changed)
+        self.settings.listen(self.key, self._settings_changed_callback)
         self.on_setting_changed()
         self.connect_widget_handlers()
 
-    def _changed(self, *args):
+    def _settings_changed_callback(self, *args):
         if not self._saving:
             self.on_setting_changed(*args)
 
@@ -563,6 +563,8 @@ class FakeCountryList(WidgetNode, FakeBackend):
         self.key = key
         self.settings = settings
         self.columns = info["columns"]
+        self.content_widget = mock.Mock()
+        self.content_widget.get_column.return_value.get_cells.return_value = [mock.Mock()]
         self.attach()
 
     def connect_widget_handlers(self):
@@ -610,6 +612,30 @@ class CountryControl:
     def __init__(self):
         self.properties = {"active": False, "text": ""}
         self.selected = None
+        self.model = []
+        self.handlers = {}
+        self.next_handler = 1
+        self.id_column = 0
+        self.accessible = mock.Mock()
+
+    def get_accessible(self):
+        return self.accessible
+
+    def connect(self, signal, callback):
+        identity = self.next_handler
+        self.next_handler += 1
+        self.handlers[identity] = (signal, callback)
+        return identity
+
+    def disconnect(self, identity):
+        del self.handlers[identity]
+
+    def set_model(self, model):
+        self.model = model
+        self.set_active_iter(None)
+
+    def set_id_column(self, column):
+        self.id_column = column
 
     def set_property(self, name, value):
         self.properties[name] = value
@@ -619,6 +645,9 @@ class CountryControl:
 
     def set_active_iter(self, selected):
         self.selected = selected
+        for signal, callback in list(self.handlers.values()):
+            if signal == "changed":
+                callback(self)
 
     def get_active_iter(self):
         return self.selected
@@ -641,8 +670,14 @@ class CountrySwitchWidget(CountryPropertyWidget):
 class CountryComboWidget(CountryPropertyWidget):
     def __init__(self, options, **properties):
         super().__init__(**properties)
+        self.option_map = {}
+        self.set_options(options)
+
+    def set_options(self, options):
         self.model = options
-        self.option_map = {value: index for index, (value, _label) in enumerate(options)}
+        self.option_map.update({value: index for index, (value, _label) in enumerate(options)})
+        self.content_widget.set_model(self.model)
+        self.content_widget.set_id_column(0)
 
 
 class FakeCountryDialog(FakeChooser):
@@ -651,6 +686,14 @@ class FakeCountryDialog(FakeChooser):
 
     def get_content_area(self):
         return self
+
+    def destroy(self):
+        if self.destroyed:
+            return
+        self.last_status = self.children[-1].text if self.children else ""
+        super().destroy()
+        for child in self.get_children():
+            child.destroy()
 
     def run(self):
         if type(self).on_run is not None:
@@ -685,7 +728,8 @@ def widget_modules(data):
         ),
         "gi": types.ModuleType("gi"),
         "gi.repository": types.SimpleNamespace(
-            Gtk=gtk, Pango=types.SimpleNamespace(EllipsizeMode=types.SimpleNamespace(END=3))),
+            Gtk=gtk, Atk=types.SimpleNamespace(),
+            Pango=types.SimpleNamespace(EllipsizeMode=types.SimpleNamespace(END=3))),
         "xapp": types.ModuleType("xapp"),
         "xapp.SettingsWidgets": types.SimpleNamespace(
             SettingsWidget=WidgetNode, Entry=CountryEntryWidget,
@@ -782,6 +826,170 @@ class AdditionalCountrySettingsTests(unittest.TestCase):
         self.assertEqual(REGISTERED_WIDGET_TYPES, warmed_types,
                          "T1156: dialog destruction cannot release new native widget types")
 
+    def test_t1168_region_choices_follow_country_and_discard_stale_iterators(self):
+        widget = self.create_widget([])
+        dialog = FakeCountryDialog()
+        fields = widget._dialog_fields(dialog, [True, "usa", "ma"])
+        _enabled, country, region = fields
+        self.assertIn("Massachusetts", [row[1] for row in region.model])
+        self.assertEqual(region.get_widget_value(), "ma")
+        country.set_widget_value("aus")
+        self.assertEqual(region.get_widget_value(), "global")
+        self.assertNotIn("ma", region.option_map)
+        self.assertIn("New South Wales", [row[1] for row in region.model])
+        country.set_widget_value("usa")
+        self.assertNotIn("nsw", region.option_map)
+        country.set_widget_value("ita")
+        self.assertEqual(region.model, [("global", "Nationwide only")])
+        region.content_widget.accessible.set_name.assert_called_with("Nationwide only")
+        dialog.destroy()
+
+    def test_t1168_switching_countries_resets_even_a_shared_region_code(self):
+        widget = self.create_widget([])
+        widget.regions["aus"]["ma"] = "Different jurisdiction"
+        dialog = FakeCountryDialog()
+        _enabled, country, region = widget._dialog_fields(dialog, [True, "usa", "ma"])
+        country.set_widget_value("aus")
+        self.assertEqual(region.get_widget_value(), "global")
+        dialog.destroy()
+
+    def test_t1168_region_cell_reads_current_row_and_has_explicit_unknown_fallback(self):
+        widget = self.create_widget([])
+        renderer = mock.Mock()
+        data = (1, 2, widget.regions)
+        rows = [[True, "usa", "ma"], [True, "ita", "global"], [True, "usa", "invalid"]]
+        for index in range(len(rows)):
+            self.module.render_region_cell(None, renderer, rows, index, data)
+        self.assertEqual(renderer.set_property.call_args_list, [
+            mock.call("text", "Massachusetts"), mock.call("text", "Nationwide only"),
+            mock.call("text", "Unavailable region")])
+
+    def test_t1168_dialog_destruction_disconnects_country_change_callback(self):
+        widget = self.create_widget([])
+        dialog = FakeCountryDialog()
+        _enabled, country, region = widget._dialog_fields(dialog, [True, "usa", "ma"])
+        self.assertEqual(len(country.content_widget.handlers), 2)
+        dialog.destroy()
+        self.assertEqual(country.content_widget.handlers, {})
+        with mock.patch.object(region, "set_options") as replace:
+            country.set_widget_value("aus")
+        replace.assert_not_called()
+
+    def test_t1168_closing_during_option_change_stops_selection_update(self):
+        widget = self.create_widget([])
+        dialog = FakeCountryDialog()
+        _enabled, country, region = widget._dialog_fields(dialog, [True, "usa", "ma"])
+        with mock.patch.object(region, "set_options", side_effect=lambda _options: dialog.destroy()), \
+                mock.patch.object(region, "set_widget_value") as select:
+            country.set_widget_value("aus")
+        select.assert_not_called()
+        self.assertEqual(country.content_widget.handlers, {})
+
+    def test_t1201_destroy_detaches_only_this_country_list_listener(self):
+        first = self.create_widget([])
+        second = self.create_widget([])
+        first.destroy()
+        self.assertEqual(self.settings.listeners[first.key], [second._settings_changed_callback])
+        self.settings.set_value(first.key, [{"country": "usa", "region": "ma"}])
+        self.assertEqual(first.model, [])
+        self.assertEqual(second.model, [[True, "usa", "ma"]])
+        first.on_setting_changed()
+        first.list_changed()
+        self.assertEqual(first.model, [])
+        second.destroy()
+
+    def test_t1201_setup_failure_destroys_list_and_detaches_listener(self):
+        failed = []
+
+        def fail(owner):
+            failed.append(owner)
+            raise RuntimeError("column failed")
+
+        with mock.patch.object(self.module.AdditionalCountryList, "_configure_region_column", fail):
+            with self.assertRaisesRegex(RuntimeError, "column failed"):
+                self.create_widget([])
+        self.assertTrue(failed[0].destroyed)
+        self.assertEqual(self.settings.listeners[failed[0].key], [])
+
+    def test_t1201_owner_destruction_cancels_active_dialog(self):
+        widget = self.create_widget([])
+        FakeCountryDialog.responses = [(1, [])]
+        FakeCountryDialog.on_run = lambda _dialog: widget.destroy()
+        try:
+            self.assertIsNone(widget.open_add_edit_dialog())
+            self.assertTrue(FakeChooser.latest.destroyed)
+            self.assertIsNone(widget._dialog)
+            self.assertIsNone(widget.open_add_edit_dialog())
+        finally:
+            FakeCountryDialog.on_run = None
+
+    def test_t1201_nested_dialog_open_does_not_replace_owner(self):
+        widget = self.create_widget([])
+        FakeCountryDialog.responses = [(0, [])]
+        attempts = []
+        FakeCountryDialog.on_run = lambda _dialog: attempts.append(widget.open_add_edit_dialog())
+        try:
+            self.assertIsNone(widget.open_add_edit_dialog())
+            self.assertEqual(attempts, [None])
+            self.assertIsNone(widget._dialog)
+        finally:
+            FakeCountryDialog.on_run = None
+            widget.destroy()
+
+    def test_t1201_normalization_callback_destruction_stops_model_refresh(self):
+        widget = self.create_widget([])
+        self.settings.values[widget.key] = [None]
+        self.settings.listen(widget.key, lambda *_args: widget.destroy())
+        with mock.patch.object(FakeCountryList, "on_setting_changed") as refresh:
+            widget.on_setting_changed()
+        refresh.assert_not_called()
+        self.assertTrue(widget._closed)
+
+    def test_t1201_normalization_callback_destruction_stops_error_display(self):
+        widget = self.create_widget([])
+        widget.model.append([True, "unknown", "global"])
+        self.settings.values[widget.key] = [None]
+        self.settings.listen(widget.key, lambda *_args: widget.destroy())
+        with mock.patch.object(widget.status, "set_text") as display:
+            widget.list_changed()
+        display.assert_not_called()
+        self.assertTrue(widget._closed)
+
+    def test_t1201_base_attachment_failure_detaches_listener(self):
+        failed = []
+
+        def fail(owner):
+            failed.append(owner)
+            raise RuntimeError("attach failed")
+
+        with mock.patch.object(FakeCountryList, "connect_widget_handlers", fail):
+            with self.assertRaisesRegex(RuntimeError, "attach failed"):
+                self.create_widget([])
+        self.assertTrue(failed[0].destroyed)
+        self.assertEqual(self.settings.listeners[failed[0].key], [])
+
+    def test_t1201_close_during_fields_setup_never_runs_dialog(self):
+        widget = self.create_widget([])
+        with mock.patch.object(widget, "_dialog_fields", side_effect=lambda *_args: widget.destroy()), \
+                mock.patch.object(FakeCountryDialog, "run") as run:
+            self.assertIsNone(widget.open_add_edit_dialog())
+        run.assert_not_called()
+        self.assertTrue(FakeChooser.latest.destroyed)
+
+    def test_t1202_failed_field_subscription_destroys_field(self):
+        failed = []
+        original = CountryComboWidget.__init__
+
+        def construct(owner, **properties):
+            original(owner, **properties)
+            failed.append(owner)
+
+        with mock.patch.object(CountryComboWidget, "__init__", construct), \
+                mock.patch.object(CountryControl, "connect", side_effect=RuntimeError("handler failed")):
+            with self.assertRaisesRegex(RuntimeError, "handler failed"):
+                self.module.country_dialog_field(self.INFO["columns"][1])
+        self.assertTrue(failed[0].destroyed)
+
     def runtime_selections(self, rows):
         script = """
 const fs = require('node:fs');
@@ -832,7 +1040,7 @@ process.stdout.write(JSON.stringify(Object.fromEntries(SUPPORTED_COUNTRIES.map(c
             self.settings.has_property("region_ita", "options")
         widget = self.create_widget([{"country": "ita"}])
         self.assertEqual(widget.model, [[True, "ita", "global"]])
-        self.assertEqual(widget.regions["ita"], {"global"})
+        self.assertEqual(widget.regions["ita"], {"global": "Nationwide only"})
 
     def test_imported_selections_are_valid_unique_and_visibly_bounded(self):
         countries = list(self.create_widget([]).regions)
@@ -855,11 +1063,11 @@ process.stdout.write(JSON.stringify(Object.fromEntries(SUPPORTED_COUNTRIES.map(c
         FakeCountryDialog.responses = [(1, [True, None, "global"]),
                                        (1, [True, "ita", "genoa"]),
                                        (1, [True, "ita", "global"]),
-                                       (1, [True, "usa", " MA "])]
+                                       (1, [True, "usa", "ma"])]
         widget.add_item()
         self.assertEqual(widget.model[-1], [True, "usa", "ma"])
         self.assertTrue(FakeChooser.latest.destroyed)
-        self.assertIn("already listed", FakeChooser.latest.children[-1].text)
+        self.assertIn("already listed", FakeChooser.latest.last_status)
         self.assertEqual(len(self.runtime_selections(self.settings.get_value(widget.key))), 2)
 
     def test_edit_existing_pair_and_cancel_invalid_region(self):
@@ -872,7 +1080,7 @@ process.stdout.write(JSON.stringify(Object.fromEntries(SUPPORTED_COUNTRIES.map(c
         self.assertEqual(self.runtime_selections(self.settings.get_value(widget.key)), [])
         FakeCountryDialog.responses = [(1, [True, "usa", "invalid"]), (0, [])]
         self.assertIsNone(widget.open_add_edit_dialog(widget.model[0]))
-        self.assertIn("supported", FakeChooser.latest.children[-1].text)
+        self.assertIn("supported", FakeChooser.latest.last_status)
         self.assertTrue(FakeChooser.latest.destroyed)
 
     def test_enable_limit_applies_to_dialog_and_inline_toggle(self):
@@ -881,7 +1089,7 @@ process.stdout.write(JSON.stringify(Object.fromEntries(SUPPORTED_COUNTRIES.map(c
         FakeCountryDialog.responses = [(1, [True, countries[16], "global"]),
                                        (1, [False, countries[16], "global"])]
         widget.add_item()
-        self.assertIn("At most 16", FakeChooser.latest.children[-1].text)
+        self.assertIn("At most 16", FakeChooser.latest.last_status)
         stored = self.settings.get_value(widget.key)
         widget.model[-1][0] = True
         widget.list_changed()
@@ -903,7 +1111,7 @@ process.stdout.write(JSON.stringify(Object.fromEntries(SUPPORTED_COUNTRIES.map(c
         FakeCountryDialog.responses = [(1, [candidate[column["id"]] for column in widget.columns]), (0, [])]
         widget.add_item()
         self.assertEqual(len(widget.model), 64)
-        self.assertIn("At most 64", FakeChooser.latest.children[-1].text)
+        self.assertIn("At most 64", FakeChooser.latest.last_status)
 
     def test_external_reset_cancels_edit_without_resurrecting_the_removed_row(self):
         widget = self.create_widget([{"country": "ita"}])

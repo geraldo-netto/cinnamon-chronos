@@ -2467,3 +2467,15 @@ msgstr ""
 #: chronos_settings_widgets_formats.py
 msgid "Could not insert a format token: %s"
 msgstr ""
+
+msgid "Unavailable region"
+msgstr ""
+
+msgid "Choose a supported country and region, or Nationwide only."
+msgstr ""
+
+msgid "Enable at most 16 country/region pairs. Choose Nationwide only for national holidays."
+msgstr ""
+
+msgid "Show public holidays from additional countries alongside the primary country. Choose a named region or Nationwide only. Each enabled country may be sent to the holiday services."
+msgstr ""

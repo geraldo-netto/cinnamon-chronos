@@ -26,10 +26,11 @@ line breaks between same-day names are preserved.
 
 The existing country selector remains the primary public-holiday calendar.
 **Additional country calendars** adds independently enabled countries and regions.
-Use `global` for nationwide holidays or the region token from that country's
-existing selector, such as `ma` for Massachusetts or `by` for Bavaria. Each
-country/region pair has its own provider and cache. Up to 16 additional pairs are
-accepted; duplicates are ignored. Holiday services receive each enabled country
+Choose **Nationwide only** or a named region such as Massachusetts or Bavaria.
+Changing the country resets the region to Nationwide only; regional choices
+follow the selected country. The list shows region names, not internal codes.
+Each country/region pair has its own provider and cache. Up to 16 additional pairs
+can be enabled, with 64 stored pairs; duplicate pairs cannot be added. Holiday services receive each enabled country
 and, where supported, its region.
 
 Imported rows use the same strict rules in the applet and settings. `enabled`

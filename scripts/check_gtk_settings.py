@@ -314,12 +314,37 @@ def country_dialog_cycle(widget):
         enabled, country, region = fields
         enabled.content_widget.set_active(False)
         country.content_widget.set_active_iter(country.option_map["usa"])
-        region.content_widget.set_text(" MA ")
+        assert region.get_widget_value() == "global"
+        region.set_widget_value("ma")
+        assert region.content_widget.get_accessible().get_name() == "Massachusetts"
+        country.set_widget_value("aus")
+        assert region.get_widget_value() == "global" and "ma" not in region.option_map
+        region.content_widget.emit("move-active", Gtk.ScrollType.STEP_DOWN)
+        assert region.get_widget_value() == "act", "T1168: keyboard selection did not choose named region"
+        assert region.content_widget.get_accessible().get_name() == "Australian Capital Territory"
+        country.set_widget_value("ita")
+        assert region.get_widget_value() == "global" and set(region.option_map) == {"global"}
+        country.set_widget_value("usa")
+        assert "act" not in region.option_map
+        region.set_widget_value("ma")
         assert widget._dialog_candidate(fields, None) == (
             {"enabled": False, "country": "usa", "region": "ma"}, "")
     finally:
         dialog.destroy()
         drain_events()
+
+
+def check_country_region_cells(widget):
+    column = widget.content_widget.get_column(2)
+    renderer = column.get_cells()[0]
+    cases = (("usa", "ma", "Massachusetts"), ("ita", "global", "Nationwide only"))
+    try:
+        for country, region, label in cases:
+            row = widget.model.append([False, country, region])
+            column.cell_set_cell_data(widget.model, row, False, False)
+            assert renderer.get_property("text") == label
+    finally:
+        widget.model.clear()
 
 
 def check_country_dialog_failure(widget):
@@ -354,12 +379,13 @@ def check_country_dialog_types(schema):
             country_dialog_cycle(widget)
         assert widget_type_names(SettingsWidget.__gtype__) == baseline, "T1156: native widget types grew"
         assert settings.get_value(key) == [] and settings.writes == []
+        check_country_region_cells(widget)
         check_country_dialog_failure(widget)
     finally:
         widget.destroy()
         if window is not None:
             window.destroy()
-    return 22
+    return 23
 
 
 def run_isolated(directory):

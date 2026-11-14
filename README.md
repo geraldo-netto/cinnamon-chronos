@@ -489,7 +489,8 @@ observances. The catalogue and every religion selection stay on this computer: e
 makes no network request and writes no religious preference outside Cinnamon's
 local applet settings.
 
-Additional country calendars can be enabled together, each with its own region.
+Additional country calendars can be enabled together, each with a named region
+or **Nationwide only**. Changing a country resets its region to Nationwide only.
 Personal country, religious, municipal, and other calendars can also be imported
 as JSON plugins in **Installed calendars**. They remain user-local and are
 independently selectable. See [Calendar plugins](https://github.com/geraldo-netto/cinnamon-chronos/blob/develop/docs/calendar-plugins.md) for
