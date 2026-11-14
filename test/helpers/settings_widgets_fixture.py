@@ -1,13 +1,16 @@
+import atexit
 import builtins
 import importlib.util
 import json
 import os
 import random
 import re
+import shutil
 
 # seeded so fuzz failures reproduce; hypothesis is unavailable on this rig
 FUZZ_SEED = 20260709
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -309,6 +312,47 @@ class GtkEntryCompletion:
         for signal, callback in self.handlers:
             if signal == "match-selected":
                 callback(self, self.model, index)
+
+
+PRIVATE_CACHE = Path(tempfile.mkdtemp(prefix="chronos-settings-cache-"))
+atexit.register(shutil.rmtree, PRIVATE_CACHE, ignore_errors=True)
+
+
+class FileMonitorStub:
+    """Gio.FileMonitor: records its handlers; tests emit "changed" by hand."""
+
+    def __init__(self, path):
+        self.path = path
+        self.handlers = {}
+        self.cancelled = False
+
+    def connect(self, name, callback):
+        handler = len(self.handlers) + 1
+        self.handlers[handler] = (name, callback)
+        return handler
+
+    def disconnect(self, handler):
+        self.handlers.pop(handler)
+
+    def cancel(self):
+        self.cancelled = True
+
+    def emit_changed(self):
+        for name, callback in list(self.handlers.values()):
+            if name == "changed":
+                callback(self, None, None, 0)
+
+
+class FileStub:
+    monitors: list = []
+
+    def __init__(self, path):
+        self.path = path
+
+    def monitor_file(self, _flags, _cancellable):
+        monitor = FileMonitorStub(self.path)
+        FileStub.monitors.append(monitor)
+        return monitor
 
 
 class GLibError(Exception):
@@ -1049,6 +1093,12 @@ def install_stubs():
         source_remove=lambda _source: None,
         # the real GLib.Error, which centering catches alongside the Gtk errors
         Error=GLibError,
+        # a cache no test writes: the weather page finds no runtime status there
+        get_user_cache_dir=lambda: str(PRIVATE_CACHE),
+    )
+    repository.Gio = types.SimpleNamespace(
+        FileMonitorFlags=types.SimpleNamespace(NONE=0),
+        File=types.SimpleNamespace(new_for_path=lambda path: FileStub(path)),
     )
     gi.repository = repository
     sys.modules["gi"] = gi
@@ -1136,7 +1186,7 @@ __all__ = [
     "APPLET_DIR", "COMMON_PATH", "WEATHER_PATH", "HOLIDAYS_PATH", "WORLDCLOCKS_PATH", "RESERVED_TIMEZONES", "requires_pytz",
     "BindObject", "GtkEntryCompletion", "GtkDialog", "GtkMessageDialog",
     "GtkLabel", "BaseWidget", "ComboBox", "Entry", "Model", "DialogSettings",
-    "FakeSettings", "GLibError", "GLibStub", "GtkStub",
+    "FakeSettings", "GLibError", "GLibStub", "GtkStub", "FileStub", "PRIVATE_CACHE",
     "GtkLinkButton", "GtkImage", "GtkWindow", "FIXED_LOCAL_TIMEZONE",
     "load_module", "install_stubs", "tearDownModule", "FUZZ_SEED",
     "unittest", "types", "json", "random", "re", "sys", "importlib", "Path",

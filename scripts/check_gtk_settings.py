@@ -259,6 +259,40 @@ def check_weather_status_bounds(widget_type, schema):
         display.set_property("gtk-font-name", original)
 
 
+def wait_for_label(label, expected, seconds=5):
+    import time
+    from gi.repository import GLib
+    deadline = time.monotonic() + seconds
+    context = GLib.MainContext.default()
+    while label.get_text() != expected and time.monotonic() < deadline:
+        context.iteration(False)
+        time.sleep(0.02)
+    return label.get_text()
+
+
+def check_weather_runtime_status(widget_type, schema):
+    """T1178: a real file monitor brings the runtime's answer to an open page."""
+    from gi.repository import GLib
+    status = Path(GLib.get_user_cache_dir()) / "chronos@geraldo-netto" / "weather-location-status.json"
+    status.parent.mkdir(parents=True, exist_ok=True)
+    settings = MemorySettings(schema, "weather-location", "Genoa")
+    widget = widget_type(schema["weather-location"], "weather-location", settings)
+    try:
+        assert widget.location_status.get_text() == "Saved location: Genoa"
+        status.write_text(json.dumps({"version": 1, "query": "Genoa", "error": "", "freshAt": None,
+                                      "place": {"name": "Genoa, Liguria, Italy", "timezone": "Europe/Rome"}}))
+        expected = "Resolved location: Genoa, Liguria, Italy · Europe/Rome"
+        shown = wait_for_label(widget.location_status, expected)
+        assert shown == expected, shown
+        assert widget.location_status.get_accessible().get_text(0, -1) == expected
+        assert not settings.writes
+    finally:
+        widget.destroy()
+    assert widget._location_status is None, "T1178: destroy closes the status monitor"
+    status.unlink()
+    return 1
+
+
 def check_country(widget_type, schema, case):
     key, raw = "country", case["input"]
     settings = MemorySettings(schema, key, raw)
@@ -955,7 +989,9 @@ def run_isolated(directory):
     report_progress(directory, "check_weather_suggestion")
     check_weather_status_bounds(weather, schema)
     report_progress(directory, "check_weather_status_bounds")
-    checks = 4
+    check_weather_runtime_status(weather, schema)
+    report_progress(directory, "check_weather_runtime_status")
+    checks = 5
     for case in fixture["text"]:
         check_weather(weather, schema, case)
         checks += 1

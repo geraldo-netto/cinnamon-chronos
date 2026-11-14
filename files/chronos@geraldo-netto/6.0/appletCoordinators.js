@@ -20,6 +20,8 @@ class AppletWeatherCoordinator {
         this.worldclocks = params.worldclocks;
         this.onChanged = params.onChanged;
         this.guard = params.guard;
+        // settled answers for the settings dialog, which runs in another process
+        this.publishStatus = params.publishStatus || null;
         this.reading = null;
         this.pending = false;
         this.error = "";
@@ -104,6 +106,7 @@ class AppletWeatherCoordinator {
             this.error = error;
             if (!pending) this.retrying = false;
             this.onChanged();
+            if (!pending && this.publishStatus) this.publishStatus(this.presentation());
         });
     }
 

@@ -342,3 +342,69 @@ test("T1231: a refused or raising retry does not leave the card waiting", () => 
     assert.throws(() => coordinator.retry(), /provider failed/);
     assert.equal(coordinator.retrying, false);
 });
+
+const WeatherLocationStatus = require(path.join(APPLET_DIR, "6.0", "weatherLocationStatus.js"));
+
+test("T1178: only a settled answer for a saved query is published", () => {
+    const record = WeatherLocationStatus.weatherLocationStatusRecord;
+    assert.equal(record(cardState({ pending: true })), null, "a pending answer is no answer");
+    assert.equal(record(cardState({ visible: false })), null);
+    assert.equal(record(cardState({ location: "  " })), null);
+    assert.deepEqual(record(cardState({ location: " Genoa\n", place: { name: "Genoa\nLiguria", timezone: 7 } })), {
+        version: 1, query: "Genoa", place: { name: "Genoa Liguria", timezone: "" }, error: "", freshAt: 1000
+    });
+    assert.deepEqual(record(cardState({ place: null, error: "Location not found", freshAt: NaN })), {
+        version: 1, query: "Genoa", place: null, error: "Location not found", freshAt: null
+    });
+});
+
+test("T1178: the publisher writes changed answers once and nothing after teardown", () => {
+    const writes = [];
+    const publisher = new WeatherLocationStatus.WeatherLocationStatusPublisher(record => writes.push(record));
+    publisher.publish(cardState());
+    publisher.publish(cardState());
+    publisher.publish(cardState({ pending: true }));
+    assert.equal(writes.length, 1, "the periodic refresh of the same place is not rewritten");
+    publisher.publish(cardState({ location: "Lisbon", place: null }));
+    assert.equal(writes.at(-1).query, "Lisbon");
+    publisher.destroy();
+    publisher.publish(cardState({ location: "Oslo" }));
+    assert.equal(writes.length, 2, "T1178: a torn-down applet publishes nothing");
+});
+
+test("T1178: the coordinator publishes settled statuses, never pending notices", () => {
+    const published = [];
+    const coordinator = new CoordinatorModule.AppletWeatherCoordinator({
+        settings: () => ({ showWeather: true, location: "Genoa", units: "si" }),
+        weatherProvider: { placeFor: () => ({ name: "Genoa", timezone: "Europe/Rome" }), readingTimeFor: () => 5 },
+        onChanged() {},
+        guard: (_name, action) => action(),
+        publishStatus: state => published.push(state)
+    });
+    coordinator.setStatus(null, "", "", true);
+    assert.equal(published.length, 0);
+    coordinator.setStatus(null, "Location not found", "");
+    assert.equal(published.at(-1).error, "Location not found");
+    assert.equal(published.at(-1).place.name, "Genoa");
+});
+
+test("T1178: the status writer creates a private cache directory", () => {
+    const calls = [];
+    const { GLib, Gio } = global.imports.gi;
+    const originals = { mkdir: GLib.mkdir_with_parents, cache: GLib.get_user_cache_dir,
+        File: Gio.File, flags: Gio.FileCreateFlags };
+    GLib.mkdir_with_parents = (dir, mode) => calls.push(["mkdir", dir, mode]);
+    GLib.get_user_cache_dir = () => "/private/cache";
+    Gio.File = { new_for_path: (file) => ({ file, replace_contents_async(bytes) {
+        calls.push(["write", this.file, JSON.parse(new TextDecoder().decode(bytes)).query]);
+    } }) };
+    Gio.FileCreateFlags = { REPLACE_DESTINATION: 1 };
+    try {
+        WeatherLocationStatus.writeWeatherLocationStatus({ version: 1, query: "Genoa" });
+    } finally {
+        Object.assign(GLib, { mkdir_with_parents: originals.mkdir, get_user_cache_dir: originals.cache });
+        Object.assign(Gio, { File: originals.File, FileCreateFlags: originals.flags });
+    }
+    assert.deepEqual(calls, [["mkdir", "/private/cache/chronos@geraldo-netto", 0o700],
+        ["write", "/private/cache/chronos@geraldo-netto/weather-location-status.json", "Genoa"]]);
+});

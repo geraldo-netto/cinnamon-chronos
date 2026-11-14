@@ -2550,3 +2550,6 @@ msgstr ""
 
 msgid "Weather settings"
 msgstr ""
+
+msgid "Resolved location: %s"
+msgstr ""

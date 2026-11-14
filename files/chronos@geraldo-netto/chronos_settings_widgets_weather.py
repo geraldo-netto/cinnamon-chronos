@@ -17,6 +17,7 @@ shared timezone resolver; chronos_settings_i18n owns the translation binding.
 
 from __future__ import annotations
 
+import time
 from JsonSettingsWidgets import JSONSettingsBackend
 from xapp.SettingsWidgets import SettingsLabel, SettingsWidget
 from gi.repository import Gtk, Pango
@@ -27,13 +28,21 @@ from typing import Optional
 import chronos_settings_widgets_common as common
 from chronos_text import trim_text, valid_unicode
 from chronos_timezone_data import completion_key, local_city_name
-from chronos_settings_i18n import _
+from chronos_settings_i18n import _, ngettext
+import chronos_settings_weather_status as weather_status
 
 WEATHER_LOCATION_HINT = _("City or town (e.g. Lisbon)")
 WEATHER_LOCATION_TOO_LONG = _("This location is too long to save")
 WEATHER_LOCATION_INVALID_UNICODE = _("This location contains invalid Unicode; enter a replacement")
 WEATHER_LOCATION_NUL = _("This location contains a null character; enter a replacement")
 MAX_WEATHER_LOCATION_LENGTH = 256
+# the runtime's canonical error ids, which are also its English msgids
+WEATHER_ERROR_TEXT = {
+    "Location not found": _("Location not found"),
+    "Weather service unavailable": _("Weather service unavailable"),
+    "Set a weather location": _("Set a weather location"),
+    "No network connection": _("No network connection"),
+}
 
 
 def weather_location_refusal(text) -> str:
@@ -91,6 +100,37 @@ def attach_city_completion(entry, cities, on_selected=None):
 _WEATHER_CITIES: Optional[list[str]] = None
 
 
+def weather_age_text(fresh_at, now_ms) -> str:
+    """The reading's fetch age, in the popup's own words (6.0/weatherCardModel.js)."""
+    if fresh_at is None or now_ms < fresh_at:
+        return ""
+    minutes = int((now_ms - fresh_at) // 60000)
+    if minutes < 1:
+        return _("Updated just now")
+    if minutes < 60:
+        return _("Updated %s min ago") % minutes
+    if minutes < 24 * 60:
+        return _("Updated %s h ago") % (minutes // 60)
+    days = minutes // (24 * 60)
+    return ngettext("Updated %s day ago", "Updated %s days ago", days) % days
+
+
+def resolved_location_text(status, saved, now_ms) -> str:
+    """The runtime's answer for exactly the saved query, or nothing.
+
+    An answer for another query is stale -- the user saved a new location and
+    the panel has not settled it yet -- so it is not shown at all.
+    """
+    if not status or not saved or status["query"].casefold() != " ".join(saved.split()).casefold():
+        return ""
+    error = WEATHER_ERROR_TEXT.get(status["error"], WEATHER_ERROR_TEXT["Weather service unavailable"]) \
+        if status["error"] else ""
+    if status["place"]:
+        parts = (status["place"], status["timezone"], weather_age_text(status["fresh_at"], now_ms), error)
+        return _("Resolved location: %s") % " · ".join(part for part in parts if part)
+    return (_("Saved location: %s") % saved) + " · " + error if error else ""
+
+
 def weather_cities() -> list[str]:
     """The city names offered under the weather location, built on first use."""
     global _WEATHER_CITIES
@@ -136,14 +176,18 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         self._suggested_city = ""
         self.completion = None
         self._completion_loaded = False
+        self._location_status = None
 
         SettingsWidget.__init__(self)
         try:
             self.start_edit_lifetime()
             self._build_field(info)
+            self._location_status = weather_status.LocationStatusFile()
+            self._location_status.watch(self._on_location_status)
             self.attach()
         except BaseException:
             self.abort_edit_lifetime()
+            self._close_location_status()
             raise
 
     def _build_field(self, info):
@@ -200,8 +244,21 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
             return ""
         saved = normalize_weather_location(stored)
         if saved:
-            return _("Saved location: %s") % saved
+            return self._resolved_text(saved) or _("Saved location: %s") % saved
         return _("Not saved yet") if draft else _("No saved location")
+
+    def _resolved_text(self, saved):
+        status = self._location_status.read() if self._location_status is not None else None
+        return resolved_location_text(status, saved, time.time() * 1000)
+
+    def _on_location_status(self):
+        if not self._edit_closed and not self._edit_closing:
+            self._refresh_location_info()
+
+    def _close_location_status(self):
+        source, self._location_status = self._location_status, None
+        if source is not None:
+            source.close()
 
     def _use_suggested_city(self, *_args):
         if self._edit_closed or self._edit_closing:
@@ -270,6 +327,7 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         try:
             super().finish_edit_lifetime(*args)
         finally:
+            self._close_location_status()
             self._close_completion()
 
     def _close_completion(self):

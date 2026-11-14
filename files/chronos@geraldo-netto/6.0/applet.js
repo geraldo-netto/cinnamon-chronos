@@ -25,6 +25,7 @@ const AppletPanelStatus = require("./appletPanelStatus");
 const PanelFont = require("./panelFont");
 const AppletMenu = require("./appletMenuBuilder");
 const AppletTeardown = require("./appletTeardown");
+const WeatherLocationStatus = require("./weatherLocationStatus");
 const Main = imports.ui.main;
 const AppletSettingsBinder = AppletLifecycle.AppletSettingsBinder;
 const AppletProviderLifecycle = AppletLifecycle.AppletProviderLifecycle;
@@ -212,6 +213,8 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         this.events_manager = providers.eventsManager;
         this.holiday_provider = providers.holidayProvider;
 
+        this._weatherLocationStatus = new WeatherLocationStatus.WeatherLocationStatusPublisher(
+            WeatherLocationStatus.writeWeatherLocationStatus);
         this._weatherCoordinator = new AppletWeatherCoordinator({
             weatherProvider: this._weatherProvider,
             cityWeatherProvider: this._cityWeatherProvider,
@@ -224,7 +227,8 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
             worldclocks: () => this.worldclock_settings.clocks,
             onChanged: () => this._guarded(
                 "weather-view", () => this._updateClockAndDate()),
-            guard: (source, fn) => this._guarded(source, fn)
+            guard: (source, fn) => this._guarded(source, fn),
+            publishStatus: (state) => this._weatherLocationStatus.publish(state)
         });
         this._eventListCoordinator = new AppletEventListCoordinator({
             manager: this.events_manager,
@@ -716,6 +720,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
             // closures
             () => removeOwnedMenu(this),
             () => destroyIfPresent(this.menu),
+            () => destroyIfPresent(this._weatherLocationStatus),
             () => destroyIfPresent(this._providerLifecycle),
             // the locale query's deadline and its retry are module-level timers
             // with no other owner: without this the retry can still spawn

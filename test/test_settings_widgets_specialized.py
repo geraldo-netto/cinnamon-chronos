@@ -1,9 +1,11 @@
 import shutil
 import tempfile
+import time
 from unittest import mock
 
 from helpers.settings_widgets_fixture import (
     APPLET_DIR, WEATHER_PATH, HOLIDAYS_PATH, WORLDCLOCKS_PATH, FIXED_LOCAL_TIMEZONE, BindObject, FakeSettings,
+    FileStub, GLibError, PRIVATE_CACHE,
     Path, DialogSettings, json, load_gi_free_module, load_module,
     tearDownModule as teardown_fixture, unittest,
 )
@@ -1023,6 +1025,157 @@ class WeatherLocationSuggestionTest(unittest.TestCase):
         # the panel already says "Set a weather location"; guessing is worse
         self.assertEqual(settings.values["weather-location"], "")
         self.assertEqual(settings.writes, [])
+
+
+class WeatherLocationRuntimeStatusTest(unittest.TestCase):
+    """T1178: the Weather page shows what the runtime resolved, for the saved query only."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_module(WEATHER_PATH, "settings_widgets_weather_status")
+
+    def setUp(self):
+        self.path = PRIVATE_CACHE / "chronos@geraldo-netto" / "weather-location-status.json"
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.addCleanup(self.path.unlink, missing_ok=True)
+        FileStub.monitors.clear()
+
+    def publish(self, query="Genoa", place=None, error="", fresh_minutes=5, **overrides):
+        record = {"version": 1, "query": query, "place": place, "error": error,
+                  "freshAt": None if fresh_minutes is None else time.time() * 1000 - fresh_minutes * 60000}
+        record.update(overrides)
+        self.path.write_text(json.dumps(record), encoding="utf-8")
+
+    def entry(self, saved="Genoa"):
+        settings = FakeSettings({"weather-location": saved})
+        widget = self.module.WeatherLocationEntry(
+            {"description": "Weather location"}, "weather-location", settings)
+        self.addCleanup(widget.finish_edit_lifetime)
+        return widget, settings
+
+    def test_t1178_resolved_place_freshness_and_timezone_for_the_saved_query(self):
+        self.publish(place={"name": "Genoa, Liguria, Italy", "timezone": "Europe/Rome"})
+        widget, _settings = self.entry()
+        self.assertEqual(widget.location_status.text,
+                         "Resolved location: Genoa, Liguria, Italy · Europe/Rome · Updated 5 min ago")
+
+    def test_t1178_stale_answer_for_another_query_is_not_shown(self):
+        self.publish(query="Rome", place={"name": "Rome, Lazio, Italy", "timezone": "Europe/Rome"})
+        widget, _settings = self.entry()
+        self.assertEqual(widget.location_status.text, "Saved location: Genoa",
+                         "T1178: saved search text is never presented as a resolved place")
+
+    def test_t1178_failed_resolution_and_retained_reading_say_so(self):
+        self.publish(error="Location not found", fresh_minutes=None)
+        widget, _settings = self.entry()
+        self.assertEqual(widget.location_status.text, "Saved location: Genoa · Location not found")
+        self.publish(place={"name": "Genoa, Liguria, Italy", "timezone": ""},
+                     error="Weather service unavailable", fresh_minutes=120)
+        FileStub.monitors[-1].emit_changed()
+        self.assertEqual(widget.location_status.text,
+                         "Resolved location: Genoa, Liguria, Italy · Updated 2 h ago · Weather service unavailable")
+        self.publish(place=None, error="something unexpected", fresh_minutes=None)
+        FileStub.monitors[-1].emit_changed()
+        self.assertEqual(widget.location_status.text, "Saved location: Genoa · Weather service unavailable")
+
+    def test_t1178_a_new_runtime_answer_updates_the_open_page(self):
+        widget, settings = self.entry()
+        self.assertEqual(widget.location_status.text, "Saved location: Genoa")
+        self.publish(place={"name": "Genoa, Liguria, Italy", "timezone": "Europe/Rome"}, fresh_minutes=0)
+        FileStub.monitors[-1].emit_changed()
+        self.assertEqual(widget.location_status.text,
+                         "Resolved location: Genoa, Liguria, Italy · Europe/Rome · Updated just now")
+        settings.set_value("weather-location", "Lisbon")
+        widget.on_setting_changed()
+        self.assertEqual(widget.location_status.text, "Saved location: Lisbon",
+                         "T1178: the old answer is stale the moment another query is saved")
+        self.assertEqual(settings.writes, [("weather-location", "Lisbon")],
+                         "T1178: reading the status saves nothing of its own")
+
+    def test_t1178_teardown_stops_status_notifications(self):
+        widget, _settings = self.entry()
+        monitor = FileStub.monitors[-1]
+        widget.finish_edit_lifetime()
+        self.assertTrue(monitor.cancelled)
+        self.assertEqual(monitor.handlers, {})
+        self.assertIsNone(widget._location_status)
+        self.publish(place={"name": "Genoa, Liguria, Italy", "timezone": "Europe/Rome"})
+        monitor.emit_changed()
+        self.assertEqual(widget.location_status.text, "Saved location: Genoa")
+
+    def test_t1178_failed_construction_closes_the_status_monitor(self):
+        with mock.patch.object(self.module.WeatherLocationEntry, "attach", side_effect=RuntimeError("attach failed")):
+            with self.assertRaisesRegex(RuntimeError, "attach failed"):
+                self.entry()
+        self.assertTrue(FileStub.monitors[-1].cancelled)
+
+    def test_t1178_malformed_status_files_are_ignored(self):
+        for raw in (b"{", b"[]", b"\xff", b"x" * 5000,
+                    json.dumps({"version": 2, "query": "Genoa"}).encode(),
+                    json.dumps({"version": 1, "query": "Gen\u0000oa"}).encode(),
+                    json.dumps({"version": 1, "query": "Genoa", "place": "Genoa"}).encode(),
+                    json.dumps({"version": 1, "query": "Genoa", "freshAt": "soon",
+                                "place": {"name": 42}}).encode()):
+            with self.subTest(raw=raw[:40]):
+                self.path.write_bytes(raw)
+                widget, _settings = self.entry()
+                self.assertEqual(widget.location_status.text, "Saved location: Genoa")
+
+    def test_t1178_age_wording_matches_the_popup(self):
+        age = self.module.weather_age_text
+        self.assertEqual(age(None, 1000), "")
+        self.assertEqual(age(2000, 1000), "", "a future fetch time is not fabricated into an age")
+        self.assertEqual(age(0, 86400000), "Updated 1 day ago")
+        self.assertEqual(age(0, 3 * 86400000), "Updated 3 days ago")
+
+
+class WeatherLocationStatusFileTest(unittest.TestCase):
+    """T1178: the status file adapter refuses what it cannot trust and stops when closed."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_module(WEATHER_PATH, "settings_widgets_weather_status_file").weather_status
+
+    def setUp(self):
+        self.directory = Path(tempfile.mkdtemp(prefix="chronos-status-"))
+        self.addCleanup(shutil.rmtree, self.directory)
+        self.path = self.directory / "status.json"
+        FileStub.monitors.clear()
+
+    def test_t1178_missing_oversized_and_valid_files(self):
+        source = self.module.LocationStatusFile(self.path)
+        self.assertIsNone(source.read())
+        self.path.write_bytes(b" " * (self.module.MAX_STATUS_BYTES + 1))
+        self.assertIsNone(source.read())
+        self.path.write_text(json.dumps({"version": 1, "query": " Genoa ", "place": None,
+                                         "error": "x" * 300, "freshAt": float("inf")}))
+        self.assertEqual(source.read(), {"query": "Genoa", "place": "", "timezone": "",
+                                         "error": "", "fresh_at": None})
+
+    def test_t1178_watch_notifies_until_closed(self):
+        source = self.module.LocationStatusFile(self.path)
+        calls = []
+        self.assertTrue(source.watch(lambda: calls.append("changed")))
+        monitor = FileStub.monitors[-1]
+        self.assertEqual(monitor.path, str(self.path))
+        monitor.emit_changed()
+        source.close()
+        source._changed()
+        source.close()
+        self.assertEqual(calls, ["changed"])
+        self.assertTrue(monitor.cancelled)
+
+    def test_t1178_unmonitorable_file_still_reads(self):
+        source = self.module.LocationStatusFile(self.path)
+        with mock.patch.object(FileStub, "monitor_file", side_effect=GLibError("no monitor")):
+            self.assertFalse(source.watch(lambda: None))
+        self.path.write_text(json.dumps({"version": 1, "query": "Genoa"}))
+        self.assertEqual(source.read()["query"], "Genoa")
+        source.close()
+
+    def test_t1178_default_path_is_the_applet_cache(self):
+        self.assertEqual(self.module.status_path(),
+                         PRIVATE_CACHE / "chronos@geraldo-netto" / "weather-location-status.json")
 
 
 class TimezoneDataStandsAloneTest(unittest.TestCase):

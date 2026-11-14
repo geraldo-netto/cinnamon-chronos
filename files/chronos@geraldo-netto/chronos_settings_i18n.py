@@ -25,7 +25,7 @@ LOGGER = logging.getLogger("chronos@geraldo-netto.settings")
 _PENDING_WARNINGS: list[str] = []
 
 
-def load_translation():
+def load_catalog():
     domain = "chronos@geraldo-netto"
     for locale_dir in (
         str(Path.home() / ".local/share/locale"),
@@ -37,9 +37,9 @@ def load_translation():
             _PENDING_WARNINGS.append(locale_dir)
             continue
         if isinstance(translation, gettext.GNUTranslations):
-            return translation.gettext
+            return translation
 
-    return gettext.NullTranslations().gettext
+    return gettext.NullTranslations()
 
 
 def report_pending_warnings() -> int:
@@ -56,4 +56,6 @@ def report_pending_warnings() -> int:
     return reported
 
 
-_ = load_translation()
+_CATALOG = load_catalog()
+_ = _CATALOG.gettext
+ngettext = _CATALOG.ngettext

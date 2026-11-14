@@ -214,8 +214,9 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 CHECK.run_isolated(Path("/private"))
         load.assert_not_called()
 
+    @mock.patch.object(CHECK, "check_weather_runtime_status")
     @mock.patch.object(CHECK, "report_progress")
-    def test_fixture_dispatch_covers_unicode_weather_country_and_clock_neighbors(self, progress):
+    def test_fixture_dispatch_covers_unicode_weather_country_and_clock_neighbors(self, progress, runtime_status):
         import_lifetime = mock.Mock(return_value=1)
         option_lifetime = mock.Mock(return_value=1)
         with mock.patch.object(CHECK, "verify_isolation"), \
@@ -249,6 +250,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
         self.assertEqual(inline_layout.call_count, 2)
         suggestion.assert_called_once()
         weather_bounds.assert_called_once()
+        runtime_status.assert_called_once()
         self.assertEqual(weather.call_count, 22)
         self.assertEqual(country.call_count, 8)
         self.assertTrue(all(not call.args[2]["valid"] for call in country.call_args_list))

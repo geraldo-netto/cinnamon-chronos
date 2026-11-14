@@ -292,7 +292,10 @@ Loading and failure messages appear beside weather; retained readings are marked
 as last known. A service failure offers Try again, which asks the forecast
 service again instead of the retained reading and keeps the last good reading's
 age if it fails too; every failure offers Weather settings, which closes the
-popup and opens this page. Popup and tooltip descriptions
+popup and opens this page. Under the location field the page shows what the
+running applet resolved the saved location to — place, timezone and update age —
+or why it could not, read from the applet's cache directory and only while it
+answers the saved text; settings itself makes no network request. Popup and tooltip descriptions
 contain conditions and status without provider footers.
 
 | Setting | Default | What it does |
