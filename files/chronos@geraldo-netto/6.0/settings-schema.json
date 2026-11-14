@@ -2,40 +2,34 @@
     "layout": {
         "type": "layout",
         "pages": [
+            "appearance",
             "page1",
+            "world-clocks",
             "page3",
-            "page4",
-            "page5"
+            "page4"
         ],
         "page1": {
             "type": "page",
             "title": "Calendar",
             "sections": [
                 "section1",
-                "section4",
                 "section3"
             ]
         },
         "page3": {
             "type": "page",
-            "title": "Weather and Location Services",
+            "title": "Weather",
             "sections": [
                 "section5"
             ]
         },
         "page4": {
             "type": "page",
-            "title": "Public Holidays",
+            "title": "Calendars & holidays",
             "sections": [
                 "section2",
+                "section6",
                 "section-calendar-plugins"
-            ]
-        },
-        "page5": {
-            "type": "page",
-            "title": "Religious Observances",
-            "sections": [
-                "section6"
             ]
         },
         "section1": {
@@ -44,11 +38,7 @@
             "keys": [
                 "show-events",
                 "show-week-numbers",
-                "weekend-length",
-                "custom-format",
-                "custom-tooltip-format",
-                "panel-font-scale",
-                "format-button"
+                "weekend-length"
             ]
         },
         "section2": {
@@ -103,7 +93,7 @@
         },
         "section5": {
             "type": "section",
-            "title": "Weather and Location Services",
+            "title": "Weather",
             "keys": [
                 "show-weather",
                 "show-astronomy",
@@ -116,6 +106,38 @@
             "title": "Additional Calendars",
             "keys": [
                 "calendar-plugins"
+            ]
+        },
+        "appearance": {
+            "type": "page",
+            "title": "Appearance",
+            "sections": [
+                "section-appearance",
+                "section-about"
+            ]
+        },
+        "world-clocks": {
+            "type": "page",
+            "title": "World clocks",
+            "sections": [
+                "section4"
+            ]
+        },
+        "section-appearance": {
+            "type": "section",
+            "title": "Clock display",
+            "keys": [
+                "custom-format",
+                "custom-tooltip-format",
+                "panel-font-scale",
+                "format-button"
+            ]
+        },
+        "section-about": {
+            "type": "section",
+            "title": "Chronos",
+            "keys": [
+                "about-button"
             ]
         }
     },
@@ -239,7 +261,7 @@
     "religion-bahai": {
         "type": "custom",
         "default": false,
-        "description": "Bah\u00e1'\u00ed Faith",
+        "description": "Bahá'í Faith",
         "file": "settings_widgets.py",
         "widget": "AvailableReligionSwitch"
     },
@@ -411,7 +433,7 @@
         "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
-            "Baden-W\u00fcrttemberg": "bw",
+            "Baden-Württemberg": "bw",
             "Bayern": "by",
             "Berlin": "be",
             "Brandenburg": "bb",
@@ -426,7 +448,7 @@
             "Sachsen": "sn",
             "Sachsen-Anhalt": "st",
             "Schleswig-Holstein": "sh",
-            "Th\u00fcringen": "th"
+            "Thüringen": "th"
         },
         "dependency": "country=deu"
     },
@@ -439,14 +461,14 @@
         "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
-            "Andaluc\u00eda": "an",
-            "Arag\u00f3n": "ar",
+            "Andalucía": "an",
+            "Aragón": "ar",
             "Asturias": "as",
             "Canarias": "cn",
             "Cantabria": "cb",
-            "Castilla y Le\u00f3n": "cl",
+            "Castilla y León": "cl",
             "Castilla-La Mancha": "cm",
-            "Catalu\u00f1a": "ct",
+            "Cataluña": "ct",
             "Ceuta": "ce",
             "Extremadura": "ex",
             "Galicia": "ga",
@@ -456,7 +478,7 @@
             "Melilla": "ml",
             "Murcia": "mc",
             "Navarra": "nc",
-            "Pa\u00eds Vasco": "pv",
+            "País Vasco": "pv",
             "Valencia": "vc"
         },
         "dependency": "country=esp"
@@ -499,14 +521,14 @@
         "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
-            "Banskobystrick\u00fd kraj": "bc",
-            "Bratislavsk\u00fd kraj": "bl",
-            "Ko\u0161ick\u00fd kraj": "ki",
+            "Banskobystrický kraj": "bc",
+            "Bratislavský kraj": "bl",
+            "Košický kraj": "ki",
             "Nitriansky kraj": "ni",
-            "Pre\u0161ovsk\u00fd kraj": "pv",
-            "Trnavsk\u00fd kraj": "ta",
-            "Tren\u010diansky kraj": "tc",
-            "\u017dilinsk\u00fd kraj": "zi"
+            "Prešovský kraj": "pv",
+            "Trnavský kraj": "ta",
+            "Trenčiansky kraj": "tc",
+            "Žilinský kraj": "zi"
         },
         "dependency": "country=svk"
     },
@@ -531,7 +553,7 @@
             "Grisons": "gr",
             "Jura": "ju",
             "Luzern": "lu",
-            "Neuch\u00e2tel": "ne",
+            "Neuchâtel": "ne",
             "Nidwalden": "nw",
             "Obwalden": "ow",
             "St. Gallen": "sg",
@@ -544,7 +566,7 @@
             "Valais": "vs",
             "Vaud": "vd",
             "Zug": "zg",
-            "Z\u00fcrich": "zh"
+            "Zürich": "zh"
         },
         "dependency": "country=che"
     },
@@ -643,7 +665,7 @@
         "type": "custom",
         "description": "World Clocks",
         "dependency": "show-worldclocks",
-        "tooltip": "UTC and your local time are always shown in the calendar menu; add up to 8 timezones on top of them. Type a city name and pick it from the suggestions. With weather on, each clock\u2019s timezone names a city, and that city is sent to the same third-party services as the location above.",
+        "tooltip": "UTC and your local time are always shown in the calendar menu; add up to 8 timezones on top of them. Type a city name and pick it from the suggestions. With weather on, each clock’s timezone names a city, and that city is sent to the same third-party services as the location above.",
         "file": "settings_widgets.py",
         "widget": "ClocksList",
         "height": 288,
@@ -771,5 +793,10 @@
                 "default": "global"
             }
         ]
+    },
+    "about-button": {
+        "type": "button",
+        "description": "About and services",
+        "callback": "openAbout"
     }
 }

@@ -171,15 +171,16 @@ test("schema separates settings into the requested tabs", () => {
 
     assert.deepEqual(layout.section5, {
         type: "section",
-        title: "Weather and Location Services",
+        title: "Weather",
         keys: ["show-weather", "show-astronomy", "weather-location",
             "weather-units"]
     });
     assert.deepEqual(layout.pages.map((id) => layout[id]), [
-        { type: "page", title: "Calendar", sections: ["section1", "section4", "section3"] },
-        { type: "page", title: "Weather and Location Services", sections: ["section5"] },
-        { type: "page", title: "Public Holidays", sections: ["section2", "section-calendar-plugins"] },
-        { type: "page", title: "Religious Observances", sections: ["section6"] }
+        { type: "page", title: "Appearance", sections: ["section-appearance", "section-about"] },
+        { type: "page", title: "Calendar", sections: ["section1", "section3"] },
+        { type: "page", title: "World clocks", sections: ["section4"] },
+        { type: "page", title: "Weather", sections: ["section5"] },
+        { type: "page", title: "Calendars & holidays", sections: ["section2", "section6", "section-calendar-plugins"] }
     ]);
     const assignedSections = layout.pages.flatMap((id) => layout[id].sections);
     const definedSections = Object.keys(layout).filter((id) => layout[id].type === "section");
@@ -188,6 +189,8 @@ test("schema separates settings into the requested tabs", () => {
     assert.equal(layout.section1.keys.includes("show-weather"), false);
     // the clocks list lives with the switch that greys it out, not on another page
     assert.deepEqual(layout.section4.keys, ["show-worldclocks", "worldclocks"]);
+    assert.deepEqual(layout["section-about"].keys, ["about-button"]);
+    assert.equal(data["about-button"].callback, "openAbout");
 });
 
 test("date format controls are always visible", () => {
@@ -200,7 +203,7 @@ test("date format controls are always visible", () => {
     assert.equal(data["custom-format"].default, facade.DEFAULT_DATE_TIME_FORMAT);
     assert.equal(data["custom-tooltip-format"].default, facade.DEFAULT_DATE_TIME_FORMAT);
     for (const key of ["custom-format", "custom-tooltip-format", "format-button"]) {
-        assert.ok(data.layout.section1.keys.includes(key), `${key} is missing from the Calendar page`);
+        assert.ok(data.layout["section-appearance"].keys.includes(key), `${key} is missing from Appearance`);
         assert.equal(data[key].dependency, undefined, `${key} is still hidden behind a dependency`);
         assert.equal(data[key].indent, undefined, `${key} is still nested under a removed switch`);
     }

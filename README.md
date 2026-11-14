@@ -233,21 +233,16 @@ checkout.
 
 ### Configuration
 
-Right-click the applet → **Configure...**. Settings are grouped into the tabs
-below. Open **About** from the applet's right-click menu.
+Open **Chronos Settings** from the popup header. Settings use the five tabs
+below. Open **About and services** from Appearance, or **About** from the
+applet’s right-click menu.
 
-**Calendar page**
+**Appearance page**
 
 | Setting | Default | What it does |
 |---|---|---|
-| Show calendar events | on | Shows the event column beside the grid, from your Evolution/GNOME calendars. |
-| Show week numbers in calendar | off | Adds the week-number gutter. |
-| Mark as weekend days | two days | How many days a week are styled as non-working; which days come from your locale. |
 | Date formats | `%d %b %H:%M` | The always-visible **Date format** and **Date format for tooltip** fields control the panel label and each tooltip row; the **Show information on date format syntax** button opens the reference. |
 | Panel text size | 1.0 | Multiplies the theme's panel font size for this applet's label only, from 0.8 to 1.6 — the panel itself and its other applets are untouched. At 1.0 the applet sets no size of its own, so the theme and your font scaling stay in charge, exactly as before the setting existed. |
-| Show world clocks in the calendar menu (under **Show World Times**) | on | Shows the clock rows under the calendar, including the built-in UTC and local time. |
-| World Clocks (under **Show World Times**) | empty | Up to 8 timezones on top of the built-in rows. |
-| Show calendar (under **Keyboard shortcuts**) | `<Super>c` | Opens the calendar menu. |
 
 The panel label and world-clock rows use **Date format**. Every tooltip location
 row uses **Date format for tooltip**, followed by its temperature and weather
@@ -259,7 +254,23 @@ unpaired surrogates are rejected before native formatting. Invalid formats
 show a warning and use a readable default time in the panel, tooltip, and
 world clocks; correcting the format clears the warning.
 
-**Weather and Location Services page**
+**Calendar page**
+
+| Setting | Default | What it does |
+|---|---|---|
+| Show calendar events | on | Shows the event column beside the grid, from your Evolution/GNOME calendars. |
+| Show week numbers in calendar | off | Adds the week-number gutter. |
+| Mark as weekend days | two days | How many days a week are styled as non-working; which days come from your locale. |
+| Show calendar (under **Keyboard shortcuts**) | `<Super>c` | Opens the calendar menu. |
+
+**World clocks page**
+
+| Setting | Default | What it does |
+|---|---|---|
+| Show world clocks in the calendar menu | on | Shows the clock rows in the current-information column, including the built-in UTC and local time. |
+| World Clocks | empty | Up to 8 timezones on top of the built-in rows. |
+
+**Weather page**
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -290,7 +301,7 @@ The world clocks never appear on the panel. The panel is one line, which the dat
 and the weather readout already share; the clocks are a table, and they are shown
 in the two places with room for them — the panel's tooltip and the popup.
 
-**Public Holidays page**
+**Calendars & holidays page**
 
 The **Get Public Holidays for** section contains the primary and additional
 country settings. **Additional Calendars** contains personal calendar plugins.
@@ -311,7 +322,7 @@ marking off. Upgrades also preserve an existing country or **None** instead of
 reinterpreting it as a new default. An enabled holiday lookup sends the selected
 country and region to third-party holiday services.
 
-**Religious Observances page**
+**Religious Observances section**
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -434,7 +445,9 @@ and both trees call the same `_()`.
 The popup header places **Today** beside the date and **Chronos Settings** at
 the right. Today returns from a selected date to the current day; it remains
 visible but disabled when today is selected. **Chronos Settings** opens this
-applet's preferences. **System Date and Time Settings** opens Cinnamon's
+applet's preferences, organized into Appearance, Calendar, World clocks, Weather,
+and Calendars & holidays. **About and services** is available under Appearance.
+**System Date and Time Settings** opens Cinnamon's
 separate system clock settings. The calendar, agenda and current information
 use adjacent columns when they fit. Current information wraps below first;
 the calendar and agenda stack only when their combined width no longer fits.
@@ -450,20 +463,20 @@ current information from the selected calendar date. Long city labels wrap
 within the column rather than requiring hover. The event view works like the
 stock Cinnamon calendar.
 
-Choose the country and region under **Public Holidays → Get Public Holidays for**
+Choose the country and region under **Calendars & holidays → Get Public Holidays for**
 in Configure. For a new settings profile, the country defaults from the machine's
 IANA timezone when that timezone maps to a supported country; otherwise it stays
 **None (disable holidays)**. This is a one-time default, so later user choices are
 never overwritten. The world-clock list in the calendar menu always
 shows UTC, your local time, and the digital readouts for any configured
 timezones; uncheck **Show world clocks in the calendar menu** to hide the whole
-block. Add up to 8 extra timezones under **Calendar → Show World Times** in
+block. Add up to 8 extra timezones under **World clocks** in
 Configure. Type the city into the timezone field and
 pick it from the suggestions ("Buenos Aires (America / Argentina)"), or type an
 IANA timezone identifier (e.g. `America/Sao_Paulo`) or a bare city name (e.g.
 `tokyo`) yourself.
 
-No religions are selected by default. In **Religious Observances**, select
+No religions are selected by default. In **Calendars & holidays → Religious Observances**, select
 one or more of Christianity, Islam, Hinduism,
 Buddhism, Sikhism, Judaism, the Bahá'í Faith, Jainism, Shinto, Taoism, and Umbanda. The
 selected religions appear immediately; deselect all religions to hide their

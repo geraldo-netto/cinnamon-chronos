@@ -2024,3 +2024,27 @@ msgstr ""
 #: files/chronos@geraldo-netto/6.0/worldclocks.js:78
 msgid "World clocks · Now"
 msgstr ""
+
+#: 6.0/settings-schema.json
+msgid "Appearance"
+msgstr ""
+
+#: 6.0/settings-schema.json
+msgid "Calendars & holidays"
+msgstr ""
+
+#: 6.0/settings-schema.json
+msgid "Clock display"
+msgstr ""
+
+#: 6.0/settings-schema.json
+msgid "Chronos"
+msgstr ""
+
+#: 6.0/settings-schema.json
+msgid "About and services"
+msgstr ""
+
+#: 6.0/settings-schema.json
+msgid "Weather"
+msgstr ""
