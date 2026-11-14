@@ -110,6 +110,9 @@ class BindObject:
     def set_position(self, position):
         self.position = position
 
+    def grab_focus(self):
+        self.focused = True
+
     def connect(self, signal, callback):
         self.handlers.append((signal, callback))
 
@@ -419,6 +422,30 @@ class GtkFlowBox(GtkStub):
         wrapper = GtkStub()
         wrapper.add(child)
         super().add(wrapper)
+
+
+class GtkButton(GtkStub):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.handlers = []
+        self.visible = True
+
+    def connect(self, signal, callback):
+        self.handlers.append((signal, callback))
+
+    def set_no_show_all(self, value):
+        self.no_show_all = value
+
+    def set_visible(self, value):
+        self.visible = value
+
+    def get_visible(self):
+        return self.visible
+
+    def click(self):
+        for signal, callback in self.handlers:
+            if signal == "clicked":
+                callback(self)
 
 
 class GtkLabel(GtkStub):
@@ -995,6 +1022,7 @@ def install_stubs():
         ScrolledWindow=GtkStub,
         ListStore=GtkListStore,
         Entry=BindObject,
+        Button=GtkButton,
         EntryCompletion=GtkEntryCompletion,
         ComboBox=GtkComboBoxWithEntry,
     )

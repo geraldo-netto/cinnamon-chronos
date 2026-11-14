@@ -37,6 +37,61 @@ class WeatherLocationCompletionTest(unittest.TestCase):
         return (entry.get_style_context().classes,
                 entry.get_accessible().description)
 
+    def test_t1221_cancelled_construction_releases_widget(self):
+        failed = []
+
+        def cancel(owner):
+            failed.append(owner)
+            owner.ensure_completion()
+            raise KeyboardInterrupt()
+
+        with mock.patch.object(self.module.WeatherLocationEntry, "connect_widget_handlers", cancel):
+            with self.assertRaises(KeyboardInterrupt):
+                self.entry()
+        self.assertTrue(failed[0].destroyed)
+        self.assertIsNone(failed[0].completion)
+        self.assertEqual(failed[0].settings.listeners["weather-location"], [])
+
+    def test_t1221_close_disposes_completion_when_commit_raises(self):
+        widget, _settings = self.entry()
+        widget.ensure_completion()
+        completion = widget.completion
+        with mock.patch.object(widget, "commit_edit", side_effect=RuntimeError("write failed")):
+            with self.assertRaisesRegex(RuntimeError, "write failed"):
+                widget.finish_edit_lifetime()
+        self.assertTrue(widget._edit_closed)
+        self.assertIsNone(widget.completion)
+        self.assertIsNone(completion.model)
+
+    def test_t1221_completion_detaches_and_disposes_on_close(self):
+        widget, settings = self.entry()
+        widget.ensure_completion()
+        completion = widget.completion
+        widget.destroy()
+        widget.finish_edit_lifetime()
+        self.assertIsNone(widget.completion)
+        self.assertIsNone(completion.get_entry())
+        self.assertIsNone(completion.model)
+        self.assertEqual(completion.handlers, [])
+        self.assertEqual(settings.listeners["weather-location"], [])
+
+    def test_t1221_late_completion_return_is_disposed(self):
+        widget, _settings = self.entry()
+        attach = self.module.attach_city_completion
+        returned = []
+
+        def close_during_attach(*args, **kwargs):
+            completion = attach(*args, **kwargs)
+            returned.append(completion)
+            widget.destroy()
+            return completion
+
+        with mock.patch.object(self.module, "attach_city_completion", close_during_attach):
+            widget.ensure_completion()
+        self.assertIsNone(widget.completion)
+        self.assertIsNone(returned[0].get_entry())
+        self.assertIsNone(returned[0].model)
+
     def test_t1169_weather_reason_is_visible_and_clears_with_correction(self):
         raw = "x" * (self.module.MAX_WEATHER_LOCATION_LENGTH + 1)
         widget, settings = self.entry({"weather-location": raw})
@@ -825,6 +880,99 @@ class WeatherLocationSuggestionTest(unittest.TestCase):
         for case in fixture["cases"]:
             self.assertEqual(city(case["timezone"]), case["city"],
                              "%r must be %r" % (case["timezone"], case["city"]))
+
+    def test_t1222_reentrant_saved_change_supersedes_empty_refresh(self):
+        for target, method in (("location_status", "set_text"),
+                               ("content_widget", "set_placeholder_text")):
+            widget, settings = self.entry()
+            field = getattr(widget, target)
+            original = getattr(field, method)
+            changed = []
+
+            def replace(value):
+                original(value)
+                if not changed:
+                    changed.append(True)
+                    settings.set_value("weather-location", "Genoa")
+                    widget.on_setting_changed()
+
+            with mock.patch.object(field, method, replace):
+                widget.suggest_from_timezone()
+            self.assertEqual(widget.location_status.text, "Saved location: Genoa")
+            self.assertFalse(widget.use_suggested_button.get_visible())
+            self.assertEqual(widget.content_widget.placeholder, self.module.WEATHER_LOCATION_HINT)
+
+    def test_t1178_accepts_displayed_suggestion_exactly_once(self):
+        widget, settings = self.entry()
+        self.assertEqual(widget.location_status.text, "Suggested city: Rome")
+        self.assertTrue(widget.use_suggested_button.get_visible())
+        with mock.patch.object(self.module, "local_city_name", return_value="Lisbon"):
+            widget.use_suggested_button.click()
+            widget.use_suggested_button.click()
+        self.assertEqual(settings.writes, [("weather-location", "Rome")])
+        self.assertEqual(widget.location_status.text, "Saved location: Rome")
+        self.assertFalse(widget.use_suggested_button.get_visible())
+        self.assertTrue(widget.content_widget.focused)
+
+    def test_t1178_saved_and_draft_locations_protect_user_choice(self):
+        widget, settings = self.entry(saved="Genoa")
+        self.assertEqual(widget.location_status.text, "Saved location: Genoa")
+        widget.use_suggested_button.click()
+        self.assertEqual(settings.writes, [])
+        settings.set_value("weather-location", "")
+        widget.on_setting_changed()
+        widget.content_widget.set_text("Foxborough")
+        widget.on_entry_edited()
+        self.assertEqual(widget.location_status.text, "Not saved yet")
+        self.assertFalse(widget.use_suggested_button.get_visible())
+        widget.use_suggested_button.click()
+        self.assertEqual(settings.get_value("weather-location"), "")
+        widget.commit_edit()
+        self.assertEqual(widget.location_status.text, "Saved location: Foxborough")
+
+    def test_t1178_external_setting_updates_status(self):
+        widget, settings = self.entry()
+        settings.set_value("weather-location", "Graz")
+        widget.on_setting_changed()
+        self.assertEqual(widget.location_status.text, "Saved location: Graz")
+        self.assertFalse(widget.use_suggested_button.get_visible())
+        settings.set_value("weather-location", "x" * 257)
+        widget.on_setting_changed()
+        self.assertEqual(widget.location_status.text, "")
+        self.assertFalse(widget.use_suggested_button.get_visible())
+
+    def test_t1178_no_city_and_closed_callbacks_do_not_save(self):
+        widget, settings = self.entry(local_zone="UTC")
+        self.assertEqual(widget.location_status.text, "No saved location")
+        self.assertFalse(widget.use_suggested_button.get_visible())
+        widget.use_suggested_button.click()
+        widget.destroy()
+        with mock.patch.object(widget.location_status, "set_text") as update:
+            widget.use_suggested_button.click()
+            self.assertEqual(widget.suggest_from_timezone(), "")
+        update.assert_not_called()
+        self.assertEqual(settings.writes, [])
+
+    def test_t1178_close_from_status_notification_stops_later_updates(self):
+        widget, _settings = self.entry()
+        with mock.patch.object(widget.location_status, "set_text", side_effect=lambda *_: widget.destroy()), \
+                mock.patch.object(widget.content_widget, "set_placeholder_text") as placeholder:
+            widget.suggest_from_timezone()
+        placeholder.assert_not_called()
+
+    def test_t1178_close_from_placeholder_stops_button_update(self):
+        widget, _settings = self.entry()
+        with mock.patch.object(widget.content_widget, "set_placeholder_text", side_effect=lambda *_: widget.destroy()), \
+                mock.patch.object(widget.use_suggested_button, "set_visible") as visible:
+            widget.suggest_from_timezone()
+        visible.assert_not_called()
+
+    def test_t1178_close_from_acceptance_does_not_focus_dead_entry(self):
+        widget, _settings = self.entry()
+        with mock.patch.object(widget, "commit", side_effect=lambda *_: widget.destroy()), \
+                mock.patch.object(widget.content_widget, "grab_focus") as focus:
+            widget.use_suggested_button.click()
+        focus.assert_not_called()
 
     def test_an_empty_field_keeps_the_timezone_city_as_a_placeholder(self):
         widget, settings = self.entry(saved="")

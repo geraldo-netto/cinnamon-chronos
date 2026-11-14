@@ -192,8 +192,8 @@
         "tooltip": "Temperature scale used for the panel weather readout and for the temperature beside each world clock.",
         "dependency": "show-weather",
         "options": {
-            "SI (Celsius)": "si",
-            "Imperial (Fahrenheit)": "imperial"
+            "Celsius (°C)": "si",
+            "Fahrenheit (°F)": "imperial"
         }
     },
     "religion-christianity": {

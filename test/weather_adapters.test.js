@@ -596,7 +596,7 @@ test("supports selectable SI and imperial weather units", () => {
 
     const schema = JSON.parse(fs.readFileSync(schema52Path, "utf8"));
     assert.equal(schema["weather-units"].default, "si");
-    assert.deepEqual(Object.values(schema["weather-units"].options).sort(), ["imperial", "si"]);
+    assert.deepEqual(schema["weather-units"].options, {"Celsius (°C)": "si", "Fahrenheit (°F)": "imperial"});
 });
 
 test("T1150 provider timezone NUL cannot survive geocode or forecast admission", () => {

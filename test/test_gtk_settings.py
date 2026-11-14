@@ -30,6 +30,48 @@ def country_native_modules(widget, window_factory):
 
 
 class NativeSettingsHarnessTests(unittest.TestCase):
+    def test_t1223_button_completion_does_not_depend_on_successful_save(self):
+        button, context = mock.Mock(), mock.Mock()
+        callbacks = []
+        button.connect.side_effect = lambda _signal, callback: callbacks.append(callback) or 41
+        context.iteration.side_effect = lambda _block: callbacks[0](button)
+        glib = types.SimpleNamespace(MainContext=types.SimpleNamespace(default=lambda: context))
+        with mock.patch.dict(CHECK.sys.modules, {"gi.repository": types.SimpleNamespace(GLib=glib)}):
+            CHECK.activate_button(button)
+        context.iteration.assert_called_once_with(True)
+        button.disconnect.assert_called_once_with(41)
+
+    def test_t1223_button_cancellation_disconnects_owned_signal(self):
+        button, context = mock.Mock(), mock.Mock()
+        button.connect.return_value = 42
+        context.iteration.side_effect = KeyboardInterrupt()
+        glib = types.SimpleNamespace(MainContext=types.SimpleNamespace(default=lambda: context))
+        with mock.patch.dict(CHECK.sys.modules, {"gi.repository": types.SimpleNamespace(GLib=glib)}):
+            with self.assertRaises(KeyboardInterrupt):
+                CHECK.activate_button(button)
+        button.disconnect.assert_called_once_with(42)
+
+    def test_t1223_weather_window_failure_releases_widget(self):
+        widget = mock.Mock()
+        factory = mock.Mock(side_effect=RuntimeError("window failed"))
+        modules = country_native_modules(widget, factory)
+        modules["chronos_settings_widgets_weather"] = types.SimpleNamespace(local_city_name=mock.Mock())
+        with mock.patch.dict(CHECK.sys.modules, modules):
+            with self.assertRaisesRegex(RuntimeError, "window failed"):
+                CHECK.check_weather_suggestion(mock.Mock(return_value=widget), {"weather-location": {}})
+        widget.destroy.assert_called_once()
+
+    def test_t1223_weather_parent_failure_releases_widget_and_window(self):
+        widget, window = mock.Mock(), mock.Mock()
+        window.add.side_effect = RuntimeError("parent failed")
+        modules = country_native_modules(widget, mock.Mock(return_value=window))
+        modules["chronos_settings_widgets_weather"] = types.SimpleNamespace(local_city_name=mock.Mock())
+        with mock.patch.dict(CHECK.sys.modules, modules):
+            with self.assertRaisesRegex(RuntimeError, "parent failed"):
+                CHECK.check_weather_suggestion(mock.Mock(return_value=widget), {"weather-location": {}})
+        widget.destroy.assert_called_once()
+        window.destroy.assert_called_once()
+
     def test_t1213_unrelated_window_finalization_is_not_a_dialog_leak(self):
         window, stale, widget, field = (mock.Mock() for _index in range(4))
         window_factory = mock.Mock(return_value=window)
@@ -130,6 +172,8 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "load_widgets", return_value=("weather", "country", "clocks")), \
                 mock.patch.object(CHECK, "check_inline_layout") as inline_layout, \
                 mock.patch.object(CHECK, "check_weather") as weather, \
+                mock.patch.object(CHECK, "check_weather_suggestion") as suggestion, \
+                mock.patch.object(CHECK, "check_weather_status_bounds") as weather_bounds, \
                 mock.patch.object(CHECK, "check_country") as country, \
                 mock.patch.object(CHECK, "check_teardown") as teardown, \
                 mock.patch.object(CHECK, "check_plugin_filenames", return_value=6) as filenames, \
@@ -144,6 +188,8 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "check_clocks") as clocks, redirect_stdout(io.StringIO()):
             self.assertEqual(CHECK.run_isolated(Path("/private")), 0)
         self.assertEqual(inline_layout.call_count, 2)
+        suggestion.assert_called_once()
+        weather_bounds.assert_called_once()
         self.assertEqual(weather.call_count, 22)
         self.assertEqual(country.call_count, 8)
         self.assertTrue(all(not call.args[2]["valid"] for call in country.call_args_list))

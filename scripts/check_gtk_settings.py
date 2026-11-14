@@ -140,6 +140,76 @@ def check_weather(widget_type, schema, case):
         widget.destroy()
 
 
+def check_weather_suggestion(widget_type, schema):
+    from gi.repository import Gtk
+    import chronos_settings_widgets_weather as weather
+    settings = MemorySettings(schema, "weather-location", "")
+    with mock.patch.object(weather, "local_city_name", return_value="Rome"):
+        widget = widget_type(schema["weather-location"], "weather-location", settings)
+    window = None
+    try:
+        window = Gtk.Window()
+        window.add(widget)
+        window.show_all()
+        drain_events()
+        assert not settings.writes
+        assert widget.location_status.get_text() == "Suggested city: Rome"
+        button = widget.use_suggested_button
+        assert button.get_visible() and button.get_can_focus()
+        button.grab_focus()
+        assert window.get_focus() is button
+        activate_button(button)
+        assert settings.writes == [("weather-location", "Rome")]
+        assert window.get_focus() is widget.content_widget
+        window.show_all()
+        assert not button.get_visible()
+        assert widget.location_status.get_text() == "Saved location: Rome"
+        widget.ensure_completion()
+        completion = widget.completion
+        widget.destroy()
+        assert widget.completion is None and completion.get_entry() is None
+        assert widget.content_widget.get_completion() is None
+        button.emit("clicked")
+        assert settings.writes == [("weather-location", "Rome")]
+    finally:
+        widget.destroy()
+        if window is not None:
+            window.destroy()
+
+
+def activate_button(button):
+    from gi.repository import GLib
+    # Gtk.Button's keyboard activation uses its native release-animation source.
+    clicked = []
+    handler = button.connect("clicked", lambda *_args: clicked.append(True))
+    try:
+        button.emit("activate")
+        context = GLib.MainContext.default()
+        while not clicked:
+            context.iteration(True)
+    finally:
+        button.disconnect(handler)
+
+
+def check_weather_status_bounds(widget_type, schema):
+    from gi.repository import Gtk
+    settings = MemorySettings(schema, "weather-location", "W" * 256)
+    display = Gtk.Settings.get_default()
+    original = display.get_property("gtk-font-name")
+    widget = widget_type(schema["weather-location"], "weather-location", settings)
+    try:
+        for font in ("Sans 10", "Sans 20"):
+            display.set_property("gtk-font-name", font)
+            widget.show_all()
+            label = widget.location_status
+            assert not widget.use_suggested_button.get_visible()
+            assert label.get_preferred_height_for_width(320).natural_height <= 128
+            assert label.get_accessible().get_text(0, -1) == "Saved location: " + "W" * 256
+    finally:
+        widget.destroy()
+        display.set_property("gtk-font-name", original)
+
+
 def check_country(widget_type, schema, case):
     key, raw = "country", case["input"]
     settings = MemorySettings(schema, key, raw)
@@ -784,7 +854,9 @@ def run_isolated(directory):
     fixture = json.loads((ROOT / "test/fixtures/settings_unicode_cases.json").read_text())
     check_inline_layout(weather, schema, "weather-location", "Genoa")
     check_inline_layout(country, schema, "country", "ita")
-    checks = 2
+    check_weather_suggestion(weather, schema)
+    check_weather_status_bounds(weather, schema)
+    checks = 4
     for case in fixture["text"]:
         check_weather(weather, schema, case)
         checks += 1

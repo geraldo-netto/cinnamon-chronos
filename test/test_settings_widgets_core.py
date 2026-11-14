@@ -40,25 +40,25 @@ class SettingsWidgetsTest(unittest.TestCase):
             "tooltip": "Scale",
             "default": "si",
             "options": {
-                "SI (Celsius)": "si",
-                "Imperial (Fahrenheit)": "imperial",
+                "Celsius (°C)": "si",
+                "Fahrenheit (°F)": "imperial",
             },
         }, "weather-units", settings)
 
         accessible = widget.content_widget.get_accessible()
-        self.assertEqual(accessible.name, "SI (Celsius)")
+        self.assertEqual(accessible.name, "Celsius (°C)")
         self.assertEqual(widget.options, [
-            ("si", "SI (Celsius)"),
-            ("imperial", "Imperial (Fahrenheit)"),
+            ("si", "Celsius (°C)"),
+            ("imperial", "Fahrenheit (°F)"),
         ], "stored values and visible labels keep XApp's column contract")
 
         widget.content_widget.set_active_iter(widget.option_map["imperial"])
         self.assertEqual(settings.values["weather-units"], "imperial")
-        self.assertEqual(accessible.name, "Imperial (Fahrenheit)")
+        self.assertEqual(accessible.name, "Fahrenheit (°F)")
 
         settings.set_value("weather-units", "unknown")
         self.assertEqual(settings.values["weather-units"], "si")
-        self.assertEqual(accessible.name, "SI (Celsius)",
+        self.assertEqual(accessible.name, "Celsius (°C)",
                          "an invalid external value recovers visibly to its default")
 
         no_default_settings = FakeSettings({"unit": "unknown"})

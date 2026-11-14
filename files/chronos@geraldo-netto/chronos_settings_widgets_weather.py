@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from JsonSettingsWidgets import JSONSettingsBackend
 from xapp.SettingsWidgets import SettingsLabel, SettingsWidget
-from gi.repository import Gtk
+from gi.repository import Gtk, Pango
 from typing import Optional
 
 # the shared halves: one folded-substring matcher and one process-wide
@@ -108,7 +108,7 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
     after a network round trip — that nothing matched. Suggesting the names the
     machine already knows turns the common case into a pick.
 
-    The timezone's city is a placeholder in an empty field. It stays unsaved:
+    The timezone's city is an explicit suggestion in an empty field. It stays unsaved:
     the timezone may name Rome while the user lives in Genoa. The user chooses
     the actual location by typing a city or selecting a completion.
 
@@ -132,14 +132,17 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         self.backend = "json"
         self.key = key
         self.settings = settings
+        self._location_revision = 0
+        self._suggested_city = ""
+        self.completion = None
+        self._completion_loaded = False
 
         SettingsWidget.__init__(self)
         try:
             self.start_edit_lifetime()
             self._build_field(info)
             self.attach()
-            self.suggest_from_timezone()
-        except Exception:
+        except BaseException:
             self.abort_edit_lifetime()
             raise
 
@@ -148,6 +151,7 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         self.content_widget = Gtk.Entry()
         self.bind_object = self.content_widget
         self.error_label = common.build_inline_field(self, self.label, self.content_widget, expand=True)
+        self._build_location_info()
         self.set_tooltip_text(info.get("tooltip", ""))
 
         if hasattr(self.content_widget, "set_placeholder_text"):
@@ -155,8 +159,59 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         if hasattr(self.content_widget, "set_max_length"):
             self.content_widget.set_max_length(MAX_WEATHER_LOCATION_LENGTH)
 
-        self.completion = None
-        self._completion_loaded = False
+    def _build_location_info(self):
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        self.pack_start(row, False, False, 0)
+        self.location_status = Gtk.Label(xalign=0)
+        row.pack_start(self.location_status, True, True, 0)
+        self.location_status.set_line_wrap(True)
+        self.location_status.set_single_line_mode(True)
+        self.location_status.set_max_width_chars(52)
+        self.location_status.set_lines(2)
+        self.location_status.set_ellipsize(Pango.EllipsizeMode.END)
+        self.use_suggested_button = Gtk.Button(label=_("Use suggested city"))
+        row.pack_start(self.use_suggested_button, False, False, 0)
+        self.use_suggested_button.set_no_show_all(True)
+        self.use_suggested_button.connect("clicked", self._use_suggested_city)
+
+    def _refresh_location_info(self):
+        if self._edit_closed or self._edit_closing:
+            return
+        self._location_revision += 1
+        revision = self._location_revision
+        stored = self.get_value()
+        draft = self.content_widget.get_text()
+        city = normalize_weather_location(local_city_name()) if not stored and not draft else ""
+        self._suggested_city = city
+        self.location_status.set_text(self._location_info_text(stored, draft, city))
+        if not self._location_info_current(revision):
+            return
+        self.content_widget.set_placeholder_text(city or WEATHER_LOCATION_HINT)
+        if self._location_info_current(revision):
+            self.use_suggested_button.set_visible(bool(city))
+
+    def _location_info_current(self, revision):
+        return not self._edit_closed and revision == self._location_revision
+
+    def _location_info_text(self, stored, draft, city):
+        if city:
+            return _("Suggested city: %s") % city
+        if refuses_weather_location(stored):
+            return ""
+        saved = normalize_weather_location(stored)
+        if saved:
+            return _("Saved location: %s") % saved
+        return _("Not saved yet") if draft else _("No saved location")
+
+    def _use_suggested_city(self, *_args):
+        if self._edit_closed or self._edit_closing:
+            return
+        city = self._suggested_city
+        if not city or self.get_value() or self.content_widget.get_text():
+            return
+        self.commit(city)
+        if not self._edit_closed:
+            self.content_widget.grab_focus()
 
 
     def mark_refused(self, text):
@@ -184,12 +239,14 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         # after that signal so the empty normalization above cannot clear the
         # reason the key itself was refused.
         self.mark_refused(stored)
+        self._refresh_location_info()
 
     def on_entry_edited(self, *args):
         # This changes only the field state. Saving still belongs to commit(), so
         # typing a replacement neither writes the key nor starts geocoding it.
         if not self._edit_closed:
             self.mark_refused(self.content_widget.get_text())
+            self._refresh_location_info()
 
     def connect_widget_handlers(self, *args):
         self.content_widget.connect("focus-in-event", self.ensure_completion)
@@ -198,13 +255,29 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         self.connect_edit_end_handlers(self.content_widget)
 
     def ensure_completion(self, *args) -> bool:  # NOSONAR [S3516] -- False propagates the GTK focus event
-        if self._edit_closed or self._completion_loaded:
+        if self._edit_closed or self._edit_closing or self._completion_loaded:
             return False
 
         self._completion_loaded = True
-        self.completion = attach_city_completion(
+        completion = attach_city_completion(
             self.content_widget, weather_cities(), on_selected=self.on_suggestion_picked)
+        self.completion = completion
+        if self._edit_closed or self._edit_closing:
+            self._close_completion()
         return False
+
+    def finish_edit_lifetime(self, *args):
+        try:
+            super().finish_edit_lifetime(*args)
+        finally:
+            self._close_completion()
+
+    def _close_completion(self):
+        completion = self.completion
+        self.completion = None
+        if completion is not None:
+            self.content_widget.set_completion(None)
+            completion.run_dispose()
 
     def on_suggestion_picked(self, completion, model, tree_iter) -> bool:
         # a picked suggestion is a finished edit: save it without waiting for the
@@ -261,15 +334,9 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         if self._edit_closed or location == (self.get_value() or ""):
             return ""
         self.set_value(location)
+        self._refresh_location_info()
         return location
 
     def suggest_from_timezone(self) -> str:
-        if self.get_value():
-            return ""
-
-        city = local_city_name()
-        if not city:
-            return ""
-
-        self.content_widget.set_placeholder_text(city)
-        return city
+        self._refresh_location_info()
+        return "" if self._edit_closed else self._suggested_city

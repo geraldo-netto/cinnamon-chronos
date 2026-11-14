@@ -2500,3 +2500,24 @@ msgstr ""
 
 msgid "%"
 msgstr ""
+
+msgid "Celsius (°C)"
+msgstr ""
+
+msgid "Fahrenheit (°F)"
+msgstr ""
+
+msgid "Use suggested city"
+msgstr ""
+
+msgid "Suggested city: %s"
+msgstr ""
+
+msgid "Saved location: %s"
+msgstr ""
+
+msgid "Not saved yet"
+msgstr ""
+
+msgid "No saved location"
+msgstr ""
