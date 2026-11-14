@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
-const { test } = require("node:test");
+const { test, mock } = require("node:test");
+const { syncBuiltinESMExports } = require("node:module");
 const { execFile } = require("node:child_process");
 const fs = require("node:fs/promises");
 const os = require("node:os");
@@ -739,4 +740,56 @@ test("the release CLI dispatch rejects unknown commands and missing versions", a
         (error) => /unknown release command: frobnicate/.test(error.stderr));
     await assert.rejects(run(["bump"]),
         (error) => /usage: npm run release:bump/.test(error.stderr));
+});
+
+for (const failingRead of [1, 2]) {
+    test(`T1255: release acquisition settles owned lock after housekeeping failure ${failingRead}`, async (t) => {
+        const root = await makeReleaseFixture(t);
+        const { checkRelease } = await import(pathToFileURL(path.join(ROOT, "scripts/release.mjs")).href);
+        const original = fs.readdir;
+        const failure = Object.assign(new Error("housekeeping denied"), { code: "EACCES" });
+        let reads = 0;
+        const patched = mock.method(fs, "readdir", async (directory, ...args) => {
+            if (directory === root && ++reads === failingRead) throw failure;
+            return original(directory, ...args);
+        });
+        syncBuiltinESMExports();
+        try {
+            await assert.rejects(checkRelease(root), error => error === failure);
+        } finally {
+            patched.mock.restore();
+            syncBuiltinESMExports();
+        }
+        assert.deepEqual((await fs.readdir(root)).filter(name => name.startsWith(".chronos-release-lock")), []);
+        assert.equal(await checkRelease(root), "0.0.1", "same live process can retry after recovery");
+    });
+}
+
+test("T1255: a failed lock settlement still reports the housekeeping failure", async (t) => {
+    const root = await makeReleaseFixture(t);
+    const { checkRelease } = await import(pathToFileURL(path.join(ROOT, "scripts/release.mjs")).href);
+    const failure = Object.assign(new Error("housekeeping denied"), { code: "EACCES" });
+    const settlement = Object.assign(new Error("settlement denied"), { code: "EACCES" });
+    const originalRead = fs.readdir;
+    const originalRename = fs.rename;
+    let deny = true;
+    const reads = mock.method(fs, "readdir", async (directory, ...args) => {
+        if (deny && directory === root) throw failure;
+        return originalRead(directory, ...args);
+    });
+    const renames = mock.method(fs, "rename", async (...args) => {
+        if (deny) throw settlement;
+        return originalRename(...args);
+    });
+    syncBuiltinESMExports();
+    try {
+        await assert.rejects(checkRelease(root), error => error === failure);
+    } finally {
+        deny = false;
+        reads.mock.restore();
+        renames.mock.restore();
+        syncBuiltinESMExports();
+    }
+    assert.ok((await fs.readdir(root)).includes(".chronos-release-lock"),
+        "an unsettled lock stays for the stale-owner check, not silently dropped");
 });

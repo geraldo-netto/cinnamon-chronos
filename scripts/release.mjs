@@ -261,6 +261,21 @@ export async function retireStaleLock(
     }, "stale");
 }
 
+// Housekeeping runs while this process already holds the public lock. If it
+// fails, no caller ever receives the lock to release, so settle it here by exact
+// identity -- an unrelated owner's lock is left alone -- and report the original
+// failure. A failed settlement leaves a lock that the stale-owner check retires
+// once this process exits; it must not replace the error that caused it.
+async function finishLockAcquisition(lock) {
+    try {
+        await cleanupLockClaims(lock.lockPath);
+        await cleanupLockCandidates(lock.lockPath);
+    } catch (error) {
+        await removeOwnedLock(lock, "release").catch(() => false);
+        throw error;
+    }
+}
+
 async function acquireReleaseLock(root) {
     const lockPath = path.join(root, LOCK_FILE);
     const token = randomUUID();
@@ -280,15 +295,15 @@ async function acquireReleaseLock(root) {
             try {
                 await link(candidate, lockPath);
                 acquired = true;
-                await cleanupLockClaims(lockPath);
-                await cleanupLockCandidates(lockPath);
-                return lock;
             } catch (error) {
                 if (!error || error.code !== "EEXIST") { // NOSONAR [S6582] -- accepted compatible form
                     throw error;
                 }
                 await retireStaleLock(lockPath);
+                continue;
             }
+            await finishLockAcquisition(lock);
+            return lock;
         }
         throw new Error("could not acquire the release lock after concurrent recovery");
     } finally {
