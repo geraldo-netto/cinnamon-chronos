@@ -181,6 +181,35 @@ def check_teardown(widget_type, schema, key, case):
             window.destroy()
 
 
+def check_delete_response(widget, action, response):
+    from gi.repository import GLib, Gtk
+    pending, errors = [0], []
+
+    def respond():
+        pending[0] = 0
+        dialog = widget._confirmation
+        try:
+            assert isinstance(dialog, Gtk.MessageDialog), type(dialog)
+            assert dialog.get_allocated_width() <= 960, dialog.get_allocated_width()
+            assert dialog.get_default_widget().get_label() == "Cancel", dialog.get_default_widget().get_label()
+            assert ".json" in dialog.get_property("secondary-text"), dialog.get_property("secondary-text")
+            assert dialog.get_transient_for() == widget.get_toplevel(), (dialog.get_transient_for(), widget.get_toplevel())
+        except Exception as error:
+            errors.append(error)
+        finally:
+            dialog.response(response)
+        return False
+
+    pending[0] = GLib.idle_add(respond)
+    try:
+        action()
+        assert not errors, errors
+        assert pending[0] == 0 and widget._confirmation is None
+    finally:
+        if pending[0]:
+            GLib.source_remove(pending[0])
+
+
 def check_filename_removal(widget, directory, case, remaining):
     row = next(row for row in widget.unavailable_list.get_children()
                if row.calendar_filename == case["filename"])
@@ -188,7 +217,8 @@ def check_filename_removal(widget, directory, case, remaining):
     assert label.get_text() == case["display"] + " · Invalid calendar file"
     label.get_text().encode("utf-8")
     assert label.get_max_width_chars() == 60
-    row.remove_button.emit("clicked")
+    from gi.repository import Gtk
+    check_delete_response(widget, lambda: row.remove_button.emit("clicked"), Gtk.ResponseType.ACCEPT)
     remaining.remove(case["filename"])
     assert not (directory / case["filename"]).exists()
     assert all((directory / name).exists() for name in remaining)
@@ -211,6 +241,19 @@ def prepare_filename_plugins(directory):
     return installed, cases, neighbor
 
 
+def check_delete_cancellation(widget, installed, filename):
+    from gi.repository import Gtk
+    row = widget.listbox.get_children()[0]
+    widget.listbox.select_row(row)
+    before = list(widget.get_value())
+    check_delete_response(widget, widget._on_remove, Gtk.ResponseType.CANCEL)
+    assert (installed / (row.calendar_id + ".json")).exists()
+    unavailable = next(row for row in widget.unavailable_list.get_children()
+                       if row.calendar_filename == filename)
+    check_delete_response(widget, lambda: unavailable.remove_button.emit("clicked"), Gtk.ResponseType.CANCEL)
+    assert (installed / filename).exists() and widget.get_value() == before
+
+
 def check_plugin_filenames(directory, schema):
     from gi.repository import Gtk
     import chronos_settings_widgets_calendars as calendars
@@ -220,23 +263,27 @@ def check_plugin_filenames(directory, schema):
     settings.values["calendar-plugins-revision"] = 0
     with mock.patch.object(calendars.LOGGER, "warning"):
         widget = calendars.CalendarPluginChoices(schema[key], key, settings)
-        window = Gtk.Window()
-        window.set_default_size(640, 480)
-        window.add(widget)
+        window = None
         try:
+            window = Gtk.Window()
+            window.set_default_size(640, 480)
+            window.add(widget)
             expander = next(child for child in widget.get_children() if isinstance(child, Gtk.Expander))
             expander.set_expanded(True)
             window.show_all()
             drain_events()
             assert window.get_allocated_width() <= 960, window.get_allocated_width()
             remaining = {case["filename"] for case in cases}
+            check_delete_cancellation(widget, installed, cases[0]["filename"])
             for case in cases:
                 check_filename_removal(widget, installed, case, remaining)
             assert neighbor.exists()
             assert settings.get_value(key) == ["example.native"]
         finally:
-            window.destroy()
-    return len(cases)
+            widget.destroy()
+            if window is not None:
+                window.destroy()
+    return len(cases) + 2
 
 
 def check_import_status_width(directory, schema, font):

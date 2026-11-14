@@ -30,6 +30,19 @@ def country_native_modules(widget, window_factory):
 
 
 class NativeSettingsHarnessTests(unittest.TestCase):
+    def test_t1207_plugin_window_failure_releases_widget(self):
+        widget = mock.Mock()
+        factory = mock.Mock(side_effect=RuntimeError("window failed"))
+        modules = country_native_modules(widget, factory)
+        calendar_module = modules["chronos_settings_widgets_calendars"]
+        calendar_module.CalendarPluginChoices = mock.Mock(return_value=widget)
+        calendar_module.LOGGER = mock.Mock()
+        with mock.patch.dict(CHECK.sys.modules, modules), \
+                mock.patch.object(CHECK, "prepare_filename_plugins", return_value=(Path("/private"), [], None)):
+            with self.assertRaisesRegex(RuntimeError, "window failed"):
+                CHECK.check_plugin_filenames(Path("/private"), {"calendar-plugins": {}})
+        widget.destroy.assert_called_once()
+
     def test_t1200_window_construction_failure_releases_widget(self):
         widget = mock.Mock()
         factory = mock.Mock(side_effect=RuntimeError("window failed"))

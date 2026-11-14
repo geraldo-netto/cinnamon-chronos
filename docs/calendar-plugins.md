@@ -45,14 +45,16 @@ same effective calendar selection.
 **Installed calendars** lists personal JSON plugins. **Import JSON** validates
 and copies a file into the user's calendar directory. Importing does not enable
 it: tick the calendar to show its entries. **Refresh** reloads file changes
-without restarting Cinnamon. **Remove selected** removes that personal plugin
-and its selection. Plugins do not execute code or make network requests, and
+without restarting Cinnamon. **Delete imported file** names the calendar and file
+in a confirmation that defaults to **Cancel**. Confirming deletes that installed
+copy and removes its selection; cancelling keeps both. Turn off its checkbox to
+hide events while retaining the file. Plugins do not execute code or make network requests, and
 selections remain in the local applet profile.
 
 **Unavailable calendars** is a separate management area for expired or invalid
 files and selections that are no longer loaded. **Clear selection** releases a
-selection slot while keeping the file. **Remove file** deletes that file and its
-selection, including an invalid JSON file. These actions reclaim the 32 file or
+selection slot while keeping the file. **Delete imported file** uses the same
+confirmation before deleting a file and its selection, including invalid JSON. These actions reclaim the 32 file or
 selection slots without adding unavailable calendars to the choices. Updating a
 retained calendar's coverage and refreshing restores its selected choice.
 Displayed filenames replace malformed Unicode and line or directional controls,

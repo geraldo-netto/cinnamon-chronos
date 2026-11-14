@@ -2479,3 +2479,18 @@ msgstr ""
 
 msgid "Show public holidays from additional countries alongside the primary country. Choose a named region or Nationwide only. Each enabled country may be sent to the holiday services."
 msgstr ""
+
+msgid "Delete imported file"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Delete file"
+msgstr ""
+
+msgid "Delete imported calendar “%s”?"
+msgstr ""
+
+msgid "This deletes %s from Chronos and removes its selection. To hide events without deleting the file, cancel and turn off the calendar."
+msgstr ""

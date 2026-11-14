@@ -469,7 +469,7 @@ class WidgetNode:
 
     set_orientation = set_spacing = configure
     set_policy = set_min_content_height = set_max_content_height = configure
-    set_line_wrap = show_all = configure
+    set_line_wrap = set_line_wrap_mode = show_all = configure
 
     def set_max_width_chars(self, value):
         self.properties["max_width_chars"] = value
@@ -555,6 +555,28 @@ class FakeChooser(WidgetNode):
 
     def get_filename(self):
         return self.filename
+
+
+class FakeDeleteDialog(FakeChooser):
+    response = 1
+    on_run = None
+
+    def get_message_area(self):
+        area = WidgetNode()
+        area.add(WidgetNode())
+        area.add(WidgetNode())
+        return area
+
+    def format_secondary_text(self, text):
+        self.secondary_text = text
+
+    def set_default_response(self, response):
+        self.default_response = response
+
+    def run(self):
+        if type(self).on_run is not None:
+            type(self).on_run(self)
+        return self.response
 
 
 class FakeCountryList(WidgetNode, FakeBackend):
@@ -709,7 +731,8 @@ def widget_modules(data):
         ListBox=WidgetNode, ListBoxRow=WidgetNode, Box=WidgetNode,
         ScrolledWindow=WidgetNode, Label=WidgetNode, Button=WidgetNode, Expander=WidgetNode,
         CheckButton=FakeCheckButton, FileChooserDialog=FakeChooser,
-        Dialog=FakeCountryDialog,
+        Dialog=FakeCountryDialog, MessageDialog=FakeDeleteDialog,
+        MessageType=types.SimpleNamespace(QUESTION=0),
         FileFilter=lambda: types.SimpleNamespace(set_name=lambda *_args: None,
                                                 add_pattern=lambda *_args: None),
         Orientation=types.SimpleNamespace(VERTICAL=1, HORIZONTAL=0),
@@ -729,7 +752,8 @@ def widget_modules(data):
         "gi": types.ModuleType("gi"),
         "gi.repository": types.SimpleNamespace(
             Gtk=gtk, Atk=types.SimpleNamespace(),
-            Pango=types.SimpleNamespace(EllipsizeMode=types.SimpleNamespace(END=3))),
+            Pango=types.SimpleNamespace(EllipsizeMode=types.SimpleNamespace(END=3),
+                                        WrapMode=types.SimpleNamespace(WORD_CHAR=2))),
         "xapp": types.ModuleType("xapp"),
         "xapp.SettingsWidgets": types.SimpleNamespace(
             SettingsWidget=WidgetNode, Entry=CountryEntryWidget,
@@ -1167,6 +1191,9 @@ class CalendarChoicesTests(unittest.TestCase):
         write_manifest(self.installed, manifest("example.expired", self.current - 2, self.current - 1))
         write_manifest(self.installed, manifest("example.current", self.current, self.current + 1))
         self.widget = self.widget_module.CalendarPluginChoices({}, "calendar-plugins", self.settings)
+        FakeDeleteDialog.response = 1
+        FakeDeleteDialog.on_run = None
+        self.addCleanup(self.widget.destroy)
 
     def test_T1153_available_labels_are_bounded_without_losing_identity(self):
         for name in ("W" * 100, "界" * 100, "\U0001f600" * 50):
@@ -1371,6 +1398,135 @@ process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(s
         self.assertIn("could not be imported", self.widget.status.text)
         self.assertEqual(self.settings.values["calendar-plugins"], ["example.expired"])
         self.assertEqual(self.settings.values["calendar-plugins-revision"], 0)
+
+    def delete_calendar(self, available):
+        if available:
+            self.widget.listbox.select_row(self.widget.listbox.get_children()[0])
+            self.widget._on_remove()
+        else:
+            self.widget.unavailable_list.get_children()[0].remove_button.emit("clicked")
+
+    def test_t1170_cancelling_deletion_preserves_files_and_selection(self):
+        FakeDeleteDialog.response = 0
+        before = dict(self.settings.values)
+        for available in (True, False):
+            with self.subTest(available=available):
+                self.delete_calendar(available)
+                self.assertEqual(self.settings.values, before)
+                self.assertTrue((self.installed / "example.current.json").exists())
+                self.assertTrue((self.installed / "example.expired.json").exists())
+
+    def test_t1170_confirmation_names_file_and_defaults_to_cancel(self):
+        FakeDeleteDialog.response = 0
+        self.delete_calendar(True)
+        dialog = FakeChooser.latest
+        self.assertIn("example.current.json", dialog.secondary_text)
+        self.assertIn("Community calendar", dialog.properties["text"])
+        self.assertEqual(dialog.default_response, 0)
+        self.assertTrue(dialog.destroyed)
+
+    def test_t1205_destroy_cancels_pending_deletion_and_detaches_listener(self):
+        FakeDeleteDialog.on_run = lambda _dialog: self.widget.destroy()
+        self.delete_calendar(True)
+        self.assertTrue((self.installed / "example.current.json").exists())
+        self.assertTrue(FakeChooser.latest.destroyed)
+        self.assertEqual(self.settings.listeners["calendar-plugins"], [])
+        self.assertIsNone(self.widget._confirmation)
+
+    def test_t1205_destroy_preserves_other_settings_listeners(self):
+        other = mock.Mock()
+        self.settings.listen("calendar-plugins", other)
+        self.widget.destroy()
+        self.assertEqual(self.settings.listeners["calendar-plugins"], [other])
+        self.settings.set_value("calendar-plugins", [])
+        other.assert_called_once()
+
+    def test_t1170_confirmation_preserves_full_unambiguous_filename(self):
+        FakeDeleteDialog.response = 0
+        names = ["a" * 240 + ".json", "bad-\udcff.json", "bad-\udcfe.json", "line\nbreak.json", "Plzeň 🏙.json"]
+        rendered = []
+        for filename in names:
+            self.assertFalse(self.widget._confirm_deletion("Calendar", filename))
+            text = FakeChooser.latest.secondary_text
+            self.assertIn(repr(filename), text)
+            text.encode("utf-8")
+            rendered.append(text)
+        self.assertEqual(len(set(rendered)), len(names))
+
+    def test_t1205_destroyed_selection_callback_does_not_touch_controls(self):
+        self.widget.destroy()
+        with mock.patch.object(self.widget.remove_button, "set_sensitive") as update:
+            self.widget._on_row_selected(None, None)
+        update.assert_not_called()
+
+    def test_t1205_container_failure_leaves_no_unparented_subscriber(self):
+        controls = []
+
+        def listbox(**properties):
+            control = WidgetNode(**properties)
+            controls.append(control)
+            return control
+
+        with mock.patch.object(self.widget_module.Gtk, "ListBox", listbox), \
+                mock.patch.object(self.widget_module.Gtk, "ScrolledWindow", side_effect=RuntimeError("scroll failed")):
+            with self.assertRaisesRegex(RuntimeError, "scroll failed"):
+                self.widget_module.CalendarPluginChoices({}, "calendar-plugins", self.settings)
+        self.assertTrue(all(control.destroyed for control in controls))
+
+    def test_t1205_constructor_attachment_failure_releases_widget(self):
+        failed = []
+
+        def fail(owner):
+            failed.append(owner)
+            raise RuntimeError("attach failed")
+
+        with mock.patch.object(self.widget_module.CalendarPluginChoices, "connect_widget_handlers", fail):
+            with self.assertRaisesRegex(RuntimeError, "attach failed"):
+                self.widget_module.CalendarPluginChoices({}, "calendar-plugins", self.settings)
+        self.assertTrue(failed[0].destroyed)
+        self.assertEqual(self.settings.listeners["calendar-plugins"], [self.widget._settings_changed_callback])
+
+    def test_t1205_close_during_confirmation_setup_never_runs_dialog(self):
+        with mock.patch.object(FakeDeleteDialog, "format_secondary_text", side_effect=lambda *_args: self.widget.destroy()), \
+                mock.patch.object(FakeDeleteDialog, "run") as run:
+            self.delete_calendar(True)
+        run.assert_not_called()
+        self.assertTrue(FakeChooser.latest.destroyed)
+
+    def test_t1205_close_during_removal_failure_never_writes_status(self):
+        def fail():
+            self.widget.destroy()
+            raise OSError("deleted owner")
+
+        with mock.patch.object(self.widget.status, "set_text") as display:
+            self.widget._remove_calendar(fail, "example.current")
+        display.assert_not_called()
+
+    def test_t1170_refresh_during_confirmation_keeps_named_target(self):
+        FakeDeleteDialog.on_run = lambda _dialog: self.widget.on_setting_changed()
+        self.delete_calendar(True)
+        self.assertFalse((self.installed / "example.current.json").exists())
+        self.assertTrue((self.installed / "example.expired.json").exists())
+
+    def test_t1170_confirmation_failure_destroys_dialog(self):
+        with mock.patch.object(FakeDeleteDialog, "format_secondary_text", side_effect=RuntimeError("setup failed")):
+            with self.assertRaisesRegex(RuntimeError, "setup failed"):
+                self.delete_calendar(True)
+        self.assertTrue(FakeChooser.latest.destroyed)
+        self.assertIsNone(self.widget._confirmation)
+        self.assertTrue((self.installed / "example.current.json").exists())
+
+    def test_t1170_nested_confirmation_is_rejected(self):
+        results = []
+        FakeDeleteDialog.on_run = lambda _dialog: results.append(self.widget._confirm_deletion("Other", "other.json"))
+        self.delete_calendar(True)
+        self.assertEqual(results, [False])
+        self.widget.destroy()
+        self.assertFalse(self.widget._confirm_deletion("Other", "other.json"))
+        self.widget._on_remove()
+        remove = mock.Mock()
+        self.widget._remove_calendar(remove, "example.current")
+        remove.assert_not_called()
 
     def test_removal_affects_only_selected_installed_calendar(self):
         self.widget._on_remove()

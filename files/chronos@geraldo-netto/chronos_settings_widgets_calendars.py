@@ -352,79 +352,88 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         self.key = key
         self.settings = settings
         self._destroyed = False
+        self._confirmation = None
         SettingsWidget.__init__(self)
+        try:
+            self.connect("destroy", self._on_destroy)
+            self._build_controls(info)
+            self.attach()
+        except Exception:
+            self._on_destroy()
+            self.destroy()
+            raise
+
+    def _build_controls(self, info):
         self.set_orientation(Gtk.Orientation.VERTICAL)
         self.set_spacing(8)
         self.set_tooltip_text(info.get("tooltip", ""))
-        self.listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
-        self.content_widget = self.listbox
-        self.listbox.connect("row-selected", self._on_row_selected)
         scroll = Gtk.ScrolledWindow()
+        self.pack_start(scroll, True, True, 0)
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_min_content_height(160)
         scroll.set_max_content_height(280)
+        self.listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
         scroll.add(self.listbox)
-        self.pack_start(scroll, True, True, 0)
+        self.content_widget = self.listbox
+        self.listbox.connect("row-selected", self._on_row_selected)
         self._build_actions()
         self._build_unavailable()
         self.status = Gtk.Label(xalign=0)
+        self.pack_start(self.status, False, False, 0)
         self.status.set_line_wrap(True)
         self.status.set_max_width_chars(60)
         self.status.set_ellipsize(Pango.EllipsizeMode.END)
-        self.pack_start(self.status, False, False, 0)
-        self.connect("destroy", self._on_destroy)
-        self.attach()
 
     def _build_actions(self):
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.pack_start(actions, False, False, 0)
         buttons = (
             ("Import JSON", self._on_import),
-            ("Remove selected", self._on_remove),
+            (_("Delete imported file"), self._on_remove),
             ("Refresh", self._on_refresh),
         )
         for label, callback in buttons:
             button = Gtk.Button(label=label)
-            button.connect("clicked", callback)
             actions.pack_start(button, False, False, 0)
-            if label == "Remove selected":
+            button.connect("clicked", callback)
+            if callback == self._on_remove:
                 self.remove_button = button
         self.remove_button.set_sensitive(False)
-        self.pack_start(actions, False, False, 0)
 
     def connect_widget_handlers(self, *args):
         pass
 
     def _build_unavailable(self):
         expander = Gtk.Expander(label="Unavailable calendars")
-        self.unavailable_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.pack_start(expander, False, False, 0)
         scroll = Gtk.ScrolledWindow()
+        expander.add(scroll)
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_min_content_height(100)
         scroll.set_max_content_height(240)
+        self.unavailable_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         scroll.add(self.unavailable_list)
-        expander.add(scroll)
-        self.pack_start(expander, False, False, 0)
 
     def _add_unavailable(self, identifier, filename, name, detail, chosen):
         row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        row.calendar_id, row.calendar_filename = identifier, filename
+        self.unavailable_list.pack_start(row, False, False, 0)
+        row.calendar_id, row.calendar_filename, row.calendar_name = identifier, filename, name
         label = Gtk.Label(label=f"{name} · {detail}", xalign=0)
+        row.pack_start(label, False, False, 0)
         label.set_line_wrap(True)
         label.set_max_width_chars(60)
         label.set_ellipsize(Pango.EllipsizeMode.END)
-        row.pack_start(label, False, False, 0)
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        row.pack_start(actions, False, False, 0)
         row.remove_button = row.clear_button = None
         if filename is not None:
-            row.remove_button = Gtk.Button(label="Remove file")
-            row.remove_button.connect("clicked", self._on_unavailable_remove, row)
+            row.remove_button = Gtk.Button(label=_("Delete imported file"))
             actions.pack_start(row.remove_button, False, False, 0)
+            row.remove_button.connect("clicked", self._on_unavailable_remove, row)
         if identifier in chosen:
             row.clear_button = Gtk.Button(label="Clear selection")
-            row.clear_button.connect("clicked", self._on_clear_selection, identifier)
             actions.pack_start(row.clear_button, False, False, 0)
-        row.pack_start(actions, False, False, 0)
-        self.unavailable_list.pack_start(row, False, False, 0)
+            row.clear_button.connect("clicked", self._on_clear_selection, identifier)
 
     def _unavailable_file(self, entry, chosen):
         path, manifest = entry["path"], entry["manifest"]
@@ -458,13 +467,24 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         self.set_value([value for value in selected_ids(self.get_value()) if value != identifier])
 
     def _on_unavailable_remove(self, _button, row):
-        self._remove_calendar(lambda: plugin_data.remove_plugin_file(row.calendar_filename), row.calendar_id)
+        identifier, filename, name = row.calendar_id, row.calendar_filename, row.calendar_name
+        if self._confirm_deletion(name, filename):
+            self._remove_calendar(lambda: plugin_data.remove_plugin_file(filename), identifier)
 
     def _on_destroy(self, *_args):
+        if self._destroyed:
+            return
         self._destroyed = True
+        listeners = self.settings.listeners.get(self.key, [])
+        if self._settings_changed_callback in listeners:
+            listeners.remove(self._settings_changed_callback)
+        dialog, self._confirmation = self._confirmation, None
+        if dialog is not None:
+            dialog.destroy()
 
     def _on_row_selected(self, _listbox, row):
-        self.remove_button.set_sensitive(row is not None)
+        if not self._destroyed:
+            self.remove_button.set_sensitive(row is not None)
 
     def _on_toggled(self, checkbox, row):
         self.listbox.select_row(row)
@@ -482,16 +502,16 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
 
     def _add_choice(self, manifest, chosen):
         row = Gtk.ListBoxRow()
-        row.calendar_id = manifest["id"]
+        row.calendar_id, row.calendar_name = manifest["id"], manifest["name"]
+        self.listbox.add(row)
         checkbox = Gtk.CheckButton(label=manifest["name"])
+        row.add(checkbox)
         label = checkbox.get_child()
         label.set_max_width_chars(40)
         label.set_ellipsize(Pango.EllipsizeMode.END)
         checkbox.set_active(manifest["id"] in chosen)
         checkbox.set_tooltip_text(f'{manifest["name"]}\n{manifest["category"]} · {manifest["source"]["name"]}')
         checkbox.connect("toggled", self._on_toggled, row)
-        row.add(checkbox)
-        self.listbox.add(row)
 
     def _load_choices(self):
         try:
@@ -565,17 +585,57 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         self.status.set_text(f'Imported {manifest["name"]}. Calendars without coverage for this year stay hidden.')
 
     def _on_remove(self, *_args):
+        if self._destroyed:
+            return
         row = self.listbox.get_selected_row()
         if row is None:
             return
-        self._remove_calendar(lambda: plugin_data.remove_plugin(row.calendar_id), row.calendar_id)
+        identifier, name = row.calendar_id, row.calendar_name
+        if self._confirm_deletion(name, identifier + ".json"):
+            self._remove_calendar(lambda: plugin_data.remove_plugin(identifier), identifier)
+
+    def _confirm_deletion(self, name, filename):
+        if self._destroyed or self._confirmation is not None:
+            return False
+        dialog = Gtk.MessageDialog(transient_for=self.get_toplevel(), modal=True,
+                                   destroy_with_parent=True, message_type=Gtk.MessageType.QUESTION,
+                                   text=_("Delete imported calendar “%s”?") % name)
+        self._confirmation = dialog
+        try:
+            self._configure_deletion(dialog, filename)
+            if self._destroyed:
+                return False
+            response = dialog.run()
+            return not self._destroyed and response == Gtk.ResponseType.ACCEPT
+        finally:
+            self._confirmation = None
+            dialog.destroy()
+
+    def _configure_deletion(self, dialog, filename):
+        dialog.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL,
+                           _("Delete file"), Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        dialog.format_secondary_text(
+            _("This deletes %s from Chronos and removes its selection. To hide events without deleting the file, cancel and turn off the calendar.")
+            % repr(filename))
+        if self._destroyed:
+            return
+        for label in dialog.get_message_area().get_children():
+            if isinstance(label, Gtk.Label):
+                label.set_line_wrap(True)
+                label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+                label.set_max_width_chars(60)
 
     def _remove_calendar(self, remove, identifier):
+        if self._destroyed:
+            return
         try:
             remove()
         except (OSError, ValueError, UnicodeError) as error:
             LOGGER.warning("Calendar removal failed: %s", error)
-            self.status.set_text("The calendar could not be removed. Refresh the choices and try again.")
+            if not self._destroyed:
+                self.status.set_text("The calendar could not be removed. Refresh the choices and try again.")
             return
         self._forget_selection(identifier)
-        self._on_refresh()
+        if not self._destroyed:
+            self._on_refresh()
