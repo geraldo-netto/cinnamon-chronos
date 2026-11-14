@@ -367,7 +367,7 @@ var CityWeatherProvider = class CityWeatherProvider extends WeatherConsumer.Weat
         }
     }
 
-    _cityDone(generation, round, settings, callback, ok) {
+    _cityDone(generation, round, callback, ok) {
         if (!this._isCurrent(generation)) {
             return;
         }
@@ -382,26 +382,29 @@ var CityWeatherProvider = class CityWeatherProvider extends WeatherConsumer.Weat
         // a synchronous resolver (a test double, a cache hit) drains the queue
         // inside one _cityDone call, so several stack frames can see outstanding
         // reach zero — finish the round exactly once
-        if (round.outstanding > 0 || round.completed) {
+        if (!this._isCurrent(generation) || round.outstanding > 0 || round.completed) {
             return;
         }
         round.completed = true;
+        this._finishRound(generation, round, callback);
+    }
 
+    _finishRound(generation, round, callback) {
+        // Settle the owned round before notifying its consumer. Notification
+        // can replace or close it, or throw; no old settlement may run afterward.
+        if (round.failed > 0) {
+            this._retry(round.settings, callback);
+        } else {
+            this._scheduler.succeeded();
+        }
         // The round is what produces a new set of readings, and the callback
         // rebuilds the whole panel label and tooltip (padding every tooltip
         // column to its widest cell). Firing it per city meant eight rebuilds
         // where the readings are only worth looking at once — and this is the
         // place that knows the round is over.
-        if (round.changed) {
+        if (round.changed && this._isCurrent(generation)) {
             callback(this);
         }
-
-        if (round.failed > 0) {
-            this._retry(settings, callback);
-            return;
-        }
-
-        this._scheduler.succeeded();
     }
 
     _active(settings) {
@@ -482,7 +485,7 @@ var CityWeatherProvider = class CityWeatherProvider extends WeatherConsumer.Weat
             // retry the panel deliberately does not arm — and offline already
             // has its own round above, which arms none either.
             const ok = !this._shouldRetry(cityError);
-            this._cityDone(generation, round, round.settings, callback, ok);
+            this._cityDone(generation, round, callback, ok);
             return;
         }
 
@@ -491,7 +494,7 @@ var CityWeatherProvider = class CityWeatherProvider extends WeatherConsumer.Weat
             locationCacheKey(city.query, city.hint), reading, provider, readingAt);
         // the panel is repainted once, when the round finishes
         round.changed = true;
-        this._cityDone(generation, round, round.settings, callback, true);
+        this._cityDone(generation, round, callback, true);
     }
 };
 

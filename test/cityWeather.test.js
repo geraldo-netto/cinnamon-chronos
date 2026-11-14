@@ -1247,3 +1247,130 @@ test("a spent retry budget hands the cities back to the periodic timer", () => {
         global.log = originalLog;
     }
 });
+
+function cityRoundOwnershipFixture() {
+    const { CityWeatherProvider } = loadCityWeather();
+    const timers = new Map();
+    const requests = [];
+    const successful = new Set();
+    let serial = 0;
+    const provider = new CityWeatherProvider({
+        readingRepository: {
+            refresh(city, current, callback) {
+                assert.equal(current(), true);
+                requests.push(city);
+                const reading = successful.has(city) ? R("☀ 16°C") : null;
+                callback(reading, reading ? "" : "Weather service unavailable", "", null, 1000);
+            }
+        },
+        random: () => 0,
+        scheduleTimer(seconds, callback) {
+            const id = ++serial;
+            timers.set(id, { seconds, callback });
+            return id;
+        },
+        removeTimer(id) {
+            assert.equal(timers.delete(id), true, "release each live source exactly once");
+        }
+    });
+    return { provider, timers, requests, successful };
+}
+
+function currentCityRetry(timers) {
+    assert.equal(timers.size, 2, "one periodic source and one current retry");
+    const entry = [...timers.entries()].find(([, timer]) => timer.seconds < 1800);
+    assert.ok(entry, "latest failed round owns a retry source");
+    assert.equal(entry[1].seconds, 30, "obsolete rounds cannot spend the latest retry budget");
+    return entry;
+}
+
+function dispatchCityRetry(timers) {
+    const [id, timer] = currentCityRetry(timers);
+    timers.delete(id);
+    timer.callback();
+}
+
+for (const outcome of ["failure", "success"]) {
+    for (const cities of [["Genoa"], ["Genoa", "Lisbon", "Graz"]]) {
+        test(`T1239: ${outcome} from ${cities.length} cities cannot replace the latest retry`, () => {
+            const { provider, timers, requests, successful } = cityRoundOwnershipFixture();
+            if (outcome === "success") cities.forEach(city => successful.add(city));
+            let notifications = 0;
+            try {
+                provider.schedule({ showWeather: true, cities }, () => {
+                    notifications++;
+                    provider.schedule({ showWeather: true, cities: ["Tokyo"] }, () => {});
+                });
+                assert.equal(notifications, 1, "synchronous pump completes the old round once");
+                assert.deepEqual(requests, [...cities, "Tokyo"]);
+                dispatchCityRetry(timers);
+                assert.deepEqual(requests, [...cities, "Tokyo", "Tokyo"]);
+                assert.equal(provider.errorFor("Genoa"), "");
+            } finally {
+                provider.destroy();
+            }
+            assert.equal(timers.size, 0);
+        });
+    }
+}
+
+for (const operation of ["stop", "destroy"]) {
+    test(`T1239: round notification ${operation} leaves no retry or periodic source`, () => {
+        const { provider, timers, requests } = cityRoundOwnershipFixture();
+        try {
+            provider.schedule({ showWeather: true, cities: ["Genoa"] }, () => provider[operation]());
+            assert.equal(timers.size, 0);
+            assert.deepEqual(requests, ["Genoa"]);
+        } finally {
+            provider.destroy();
+        }
+        assert.equal(timers.size, 0);
+    });
+}
+
+test("T1239: failure notification exception preserves both error identity and retry", () => {
+    const { provider, timers, requests } = cityRoundOwnershipFixture();
+    const failure = new Error("city presentation failed");
+    try {
+        assert.throws(() => provider.schedule({ showWeather: true, cities: ["Genoa"] },
+            () => { throw failure; }), error => error === failure);
+        dispatchCityRetry(timers);
+        assert.deepEqual(requests, ["Genoa", "Genoa"]);
+    } finally {
+        provider.destroy();
+    }
+    assert.equal(timers.size, 0);
+});
+
+test("T1239: success notification exception still cancels the previous retry", () => {
+    const { provider, timers, successful } = cityRoundOwnershipFixture();
+    const failure = new Error("city presentation failed");
+    const settings = { showWeather: true, cities: ["Genoa"] };
+    try {
+        provider.schedule(settings, () => {});
+        currentCityRetry(timers);
+        successful.add("Genoa");
+        assert.throws(() => provider.refresh(settings, () => { throw failure; }), error => error === failure);
+        assert.equal(timers.size, 1);
+        assert.equal([...timers.values()][0].seconds, 1800);
+    } finally {
+        provider.destroy();
+    }
+    assert.equal(timers.size, 0);
+});
+
+test("T1239: throwing obsolete notification leaves its replacement retry intact", () => {
+    const { provider, timers, requests } = cityRoundOwnershipFixture();
+    const failure = new Error("obsolete city presentation failed");
+    try {
+        assert.throws(() => provider.schedule({ showWeather: true, cities: ["Genoa"] }, () => {
+            provider.schedule({ showWeather: true, cities: ["Tokyo"] }, () => {});
+            throw failure;
+        }), error => error === failure);
+        dispatchCityRetry(timers);
+        assert.deepEqual(requests, ["Genoa", "Tokyo", "Tokyo"]);
+    } finally {
+        provider.destroy();
+    }
+    assert.equal(timers.size, 0);
+});
