@@ -104,6 +104,14 @@ HOLIDAY_SERVICES = (
 )
 
 
+CALENDAR_REFERENCES = (
+    ("FUCESP", "FUCESP", "https://www.fucesp.com.br/",
+     _("Umbanda observance dates."), None),
+    ("TUCTVC", "TUCTVC", "https://tuctvc.com/AUmbanda_OXALA.php",
+     _("Oxalá observance date."), None),
+)
+
+
 def read_metadata():
     return json.loads((APPLET_DIR / "metadata.json").read_text(encoding="utf-8"))
 
@@ -195,12 +203,13 @@ class AboutPage(SettingsPage):
             WEATHER_SERVICES,
         )
         self._add_services(
-            _("Holiday services"),
+            _("Calendar and holiday sources"),
             _(
                 "Used only when holidays are enabled. The selected country, "
-                "region, and requested year may be sent to these providers."
+                "region, and requested year may be sent to public-holiday providers. "
+                "Built-in religious calendars are stored locally and make no network requests."
             ),
-            HOLIDAY_SERVICES,
+            HOLIDAY_SERVICES + CALENDAR_REFERENCES,
         )
 
     def _add_identity(self, metadata):

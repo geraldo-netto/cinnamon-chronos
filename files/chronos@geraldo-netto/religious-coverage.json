@@ -8,5 +8,6 @@
     "bahai": { "from": 1844, "through": 2064 },
     "jainism": { "from": 2025, "through": 2027 },
     "shinto": { "from": 1, "through": 9999 },
-    "taoism": { "from": 2025, "through": 2027 }
+    "taoism": { "from": 2025, "through": 2027 },
+    "umbanda": { "from": 1, "through": 9999 }
 }

@@ -50,7 +50,7 @@ class AboutPageTests(unittest.TestCase):
             [
                 "About Chronos",
                 "Weather and location services",
-                "Holiday services",
+                "Calendar and holiday sources",
             ],
         )
 
@@ -90,6 +90,8 @@ class AboutPageTests(unittest.TestCase):
                 "Enrico": "https://kayaposoft.com/enrico/",
                 "OpenHolidays API": "https://www.openholidaysapi.org/",
                 "Nager.Date": "https://date.nager.at/",
+                "FUCESP": "https://www.fucesp.com.br/",
+                "TUCTVC": "https://tuctvc.com/AUmbanda_OXALA.php",
             },
         )
         self.assertTrue(all(button.halign == 0 for button in GtkLinkButton.instances))
@@ -150,7 +152,7 @@ class AboutPageTests(unittest.TestCase):
         page, _metadata = self.page_and_metadata()
         for section, services in (
             (page.sections[1], self.module.WEATHER_SERVICES),
-            (page.sections[2], self.module.HOLIDAY_SERVICES),
+            (page.sections[2], self.module.HOLIDAY_SERVICES + self.module.CALENDAR_REFERENCES),
         ):
             rows = iter(section.rows)
             disclosure = next(rows).content_widget.children[0]
@@ -275,7 +277,7 @@ class AboutPageTests(unittest.TestCase):
             [
                 "About Chronos",
                 "Weather and location services",
-                "Holiday services",
+                "Calendar and holiday sources",
             ],
         )
         self.assertIs(dict(window.handlers)["destroy"], self.module.Gtk.main_quit)

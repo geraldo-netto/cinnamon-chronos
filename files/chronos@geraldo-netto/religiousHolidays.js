@@ -227,6 +227,27 @@ const OBSERVANCES = {
         { name: _("Chinese New Year"), table: "chinese-new-year" },
         { name: _("Qingming"), table: "qingming" },
         { name: _("Ghost Festival"), table: "ghost-festival" }
+    ],
+    // Source mapping and regional alternatives: docs/umbanda-calendar.md.
+    umbanda: [
+        { name: _("Oxóssi"), fixed: [1, 20] },
+        { name: _("Iemanjá"), fixed: [2, 2] },
+        { name: _("Ogum — São Paulo"), fixed: [4, 23] },
+        { name: _("Exu"), fixed: [6, 13] },
+        { name: _("Ogum — Bahia"), fixed: [6, 13] },
+        { name: _("Xangô"), fixed: [6, 24] },
+        { name: _("Xangô"), fixed: [6, 29] },
+        { name: _("Nanã"), fixed: [7, 26] },
+        { name: _("Obaluaê"), fixed: [8, 16] },
+        { name: _("Ibeji / Erês"), fixed: [9, 27] },
+        { name: _("Xangô"), fixed: [9, 30] },
+        { name: _("Ossain"), fixed: [10, 5] },
+        { name: _("Oxum"), fixed: [10, 12] },
+        { name: _("Obaluaê"), fixed: [11, 2] },
+        { name: _("Iansã"), fixed: [12, 4] },
+        { name: _("Oxum"), fixed: [12, 8] },
+        { name: _("Obaluaê"), fixed: [12, 17] },
+        { name: _("Oxalá"), fixed: [12, 25] }
     ]
 };
 

@@ -89,7 +89,8 @@
                 "religion-bahai",
                 "religion-jainism",
                 "religion-shinto",
-                "religion-taoism"
+                "religion-taoism",
+                "religion-umbanda"
             ]
         },
         "section4": {
@@ -260,6 +261,13 @@
         "type": "custom",
         "default": false,
         "description": "Taoism",
+        "file": "settings_widgets.py",
+        "widget": "AvailableReligionSwitch"
+    },
+    "religion-umbanda": {
+        "type": "custom",
+        "default": false,
+        "description": "Umbanda",
         "file": "settings_widgets.py",
         "widget": "AvailableReligionSwitch"
     },

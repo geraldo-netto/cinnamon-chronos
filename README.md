@@ -453,7 +453,7 @@ IANA timezone identifier (e.g. `America/Sao_Paulo`) or a bare city name (e.g.
 
 No religions are selected by default. In **Religious Observances**, select
 one or more of Christianity, Islam, Hinduism,
-Buddhism, Sikhism, Judaism, the Bahá'í Faith, Jainism, Shinto, and Taoism. The
+Buddhism, Sikhism, Judaism, the Bahá'í Faith, Jainism, Shinto, Taoism, and Umbanda. The
 selected religions appear immediately; deselect all religions to hide their
 observances. The catalogue and every religion selection stay on this computer: enabling them
 makes no network request and writes no religious preference outside Cinnamon's
@@ -465,7 +465,10 @@ as JSON plugins in **Installed calendars**. They remain user-local and are
 independently selectable. See [Calendar plugins](https://github.com/geraldo-netto/cinnamon-chronos/blob/develop/docs/calendar-plugins.md) for
 installation, supported rules, provenance, and the extension contract.
 
-Christian, Hebrew, and Shinto calendars are computed from rules. Other religious
+Christian, Hebrew, and Shinto calendars are computed from rules.
+[Umbanda](https://github.com/geraldo-netto/cinnamon-chronos/blob/develop/docs/umbanda-calendar.md) repeats the documented FUCESP Orixá dates
+annually, with Oxalá on 25 December credited to TUCTVC. It includes regional
+and alternative dates, without marking them as non-working public holidays. Other religious
 calendars use bounded published dates: **2025–2027** for the current Islamic,
 Hindu, Buddhist, Sikh, Jain, and Taoist selections, and **1844–2064** for the
 implemented Baha'i observances. A calendar without complete coverage is hidden

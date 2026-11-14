@@ -13,7 +13,7 @@
 // are translated only when an observance is expanded for display.
 const _ = (text) => text;
 
-// Ordered by number of adherents. The ids identify religions in settings and
+// The ids identify religions in settings and
 // the catalog. Observance rows carry only religious_holiday; their display
 // names identify the religion.
 var RELIGIONS = [ // NOSONAR [S3504] -- GJS importer export
@@ -26,7 +26,8 @@ var RELIGIONS = [ // NOSONAR [S3504] -- GJS importer export
     { id: "bahai", label: _("Bahá'í Faith") },
     { id: "jainism", label: _("Jainism") },
     { id: "shinto", label: _("Shinto") },
-    { id: "taoism", label: _("Taoism") }
+    { id: "taoism", label: _("Taoism") },
+    { id: "umbanda", label: _("Umbanda") }
 ];
 
 for (const religion of RELIGIONS) {

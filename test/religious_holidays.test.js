@@ -8,12 +8,12 @@ const modulePath = path.join(__dirname, "..", "files", "chronos@geraldo-netto",
 const ReligiousHolidays = require(modulePath);
 const coverage = require("../files/chronos@geraldo-netto/religious-coverage.json");
 
-test("catalogue exposes ten stable religion ids in adherent order", () => {
+test("catalogue exposes stable religion ids including optional Umbanda", () => {
     assert.deepEqual(ReligiousHolidays.religionIds(), [
         "christianity", "islam", "hinduism", "buddhism", "sikhism",
-        "judaism", "bahai", "jainism", "shinto", "taoism"
+        "judaism", "bahai", "jainism", "shinto", "taoism", "umbanda"
     ]);
-    assert.equal(new Set(ReligiousHolidays.religionIds()).size, 10);
+    assert.equal(new Set(ReligiousHolidays.religionIds()).size, 11);
 });
 
 // written against surviving mutants: the century terms (b, d, f, g) only

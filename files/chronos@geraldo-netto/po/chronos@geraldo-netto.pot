@@ -1867,3 +1867,132 @@ msgstr ""
 #: 6.0/settings-schema.json
 msgid "Show public holidays from additional countries alongside the primary country. Leave the region code as global for nationwide holidays. For regional holidays, use the code from the matching country region setting (for example by for Bavaria or ma for Massachusetts). Each enabled country may be sent to the holiday services."
 msgstr ""
+
+#. 6.0->settings-schema.json->religion-umbanda->description
+#: religiousCatalog.js:30
+msgid "Umbanda"
+msgstr ""
+
+#: religiousHolidays.js:233
+msgid "Oxóssi"
+msgstr ""
+
+#: religiousHolidays.js:234
+msgid "Iemanjá"
+msgstr ""
+
+#: religiousHolidays.js:235
+msgid "Ogum — São Paulo"
+msgstr ""
+
+#: religiousHolidays.js:236
+msgid "Exu"
+msgstr ""
+
+#: religiousHolidays.js:237
+msgid "Ogum — Bahia"
+msgstr ""
+
+#: religiousHolidays.js:238 religiousHolidays.js:239 religiousHolidays.js:243
+msgid "Xangô"
+msgstr ""
+
+#: religiousHolidays.js:240
+msgid "Nanã"
+msgstr ""
+
+#: religiousHolidays.js:241 religiousHolidays.js:246 religiousHolidays.js:249
+msgid "Obaluaê"
+msgstr ""
+
+#: religiousHolidays.js:242
+msgid "Ibeji / Erês"
+msgstr ""
+
+#: religiousHolidays.js:244
+msgid "Ossain"
+msgstr ""
+
+#: religiousHolidays.js:245 religiousHolidays.js:248
+msgid "Oxum"
+msgstr ""
+
+#: religiousHolidays.js:247
+msgid "Iansã"
+msgstr ""
+
+#: religiousHolidays.js:250
+msgid "Oxalá"
+msgstr ""
+
+#: chronos_settings_widgets_weather.py:33
+msgid "This location contains invalid Unicode; enter a replacement"
+msgstr ""
+
+#: chronos_settings_widgets_weather.py:34
+msgid "This location contains a null character; enter a replacement"
+msgstr ""
+
+#: 6.0/settings_about.py:109
+msgid "Umbanda observance dates."
+msgstr ""
+
+#: 6.0/settings_about.py:111
+msgid "Oxalá observance date."
+msgstr ""
+
+#: 6.0/settings_about.py:206
+msgid "Calendar and holiday sources"
+msgstr ""
+
+#: 6.0/settings_about.py:208
+msgid ""
+"Used only when holidays are enabled. The selected country, region, and "
+"requested year may be sent to public-holiday providers. Built-in religious "
+"calendars are stored locally and make no network requests."
+msgstr ""
+
+#: 6.0/settings_about.py:219
+msgid "Chronos author and maintainer"
+msgstr ""
+
+#: 6.0/settings_about.py:223
+msgid "Based on"
+msgstr ""
+
+#. 6.0->settings-schema.json->page3->title
+#. 6.0->settings-schema.json->section5->title
+msgid "Weather and Location Services"
+msgstr ""
+
+#. 6.0->settings-schema.json->page4->title
+msgid "Public Holidays"
+msgstr ""
+
+#. 6.0->settings-schema.json->section-calendar-plugins->title
+msgid "Additional Calendars"
+msgstr ""
+
+#. 6.0->settings-schema.json->calendar-plugins->tooltip
+msgid ""
+"Import local calendar JSON files, then enable the calendars to show. Only "
+"calendars covering this year are offered. Your selections stay on this "
+"computer."
+msgstr ""
+
+#. 6.0->settings-schema.json->extra-country-calendars->tooltip
+msgid ""
+"Show public holidays from additional countries alongside the primary "
+"country. Leave the region code as global for nationwide holidays. For "
+"regional holidays, use the code from the matching country region setting "
+"(for example by for Bavaria or ma for Massachusetts). Each enabled country "
+"may be sent to the holiday services."
+msgstr ""
+
+#. 6.0->settings-schema.json->extra-country-calendars->columns->title
+msgid "Enabled"
+msgstr ""
+
+#. 6.0->settings-schema.json->extra-country-calendars->columns->title
+msgid "Region code (optional)"
+msgstr ""
