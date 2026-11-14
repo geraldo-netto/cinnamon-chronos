@@ -40,11 +40,17 @@ function enabledAdapter(adapter) {
     }
 }
 
-function validateAdapter(adapter) {
-    if (!adapter || typeof adapter.id !== "string" || adapter.id.length > 128 ||
-        !/^[a-z][a-z0-9]*(?:[.:-][a-z0-9]+(?:-[a-z0-9]+)*)+$/.test(adapter.id)) {
+function validatedAdapterId(adapter) {
+    const id = adapter?.id;
+    if (typeof id !== "string" || id.length > 128 ||
+        !/^[a-z][a-z0-9]*(?:[.:-][a-z0-9]+(?:-[a-z0-9]+)*)+$/.test(id)) {
         throw new Error("Calendar adapter requires a namespaced identifier");
     }
+    return id;
+}
+
+function validateAdapter(adapter) {
+    const id = validatedAdapterId(adapter);
     for (const field of ["name", "category"]) {
         if (!HolidayRecord.nonBlankText(adapter[field]) || adapter[field].length > 160) {
             throw new Error(`Calendar adapter requires bounded ${field} text`);
@@ -57,6 +63,7 @@ function validateAdapter(adapter) {
     if (adapter.destroy !== undefined && typeof adapter.destroy !== "function") {
         throw new Error("Calendar adapter destroy must be a function");
     }
+    return id;
 }
 
 function availableAdapter(adapter, year) {
@@ -148,14 +155,18 @@ var CalendarRegistry = class CalendarRegistry { // NOSONAR [S3504] -- GJS import
         if (this._destroyed) {
             throw new Error("Calendar registry has been destroyed");
         }
-        validateAdapter(adapter);
-        if (this._adapters.has(adapter.id)) {
+        const generation = this._generation;
+        const id = validateAdapter(adapter);
+        if (this._destroyed || generation !== this._generation) {
+            throw new Error("Calendar registry changed during registration");
+        }
+        if (this._adapters.has(id)) {
             throw new Error("Calendar adapter identifier is already registered");
         }
         if (this._adapters.size >= 64) {
             throw new Error("Calendar registry supports at most 64 adapters");
         }
-        this._adapters.set(adapter.id, adapter);
+        this._adapters.set(id, adapter);
         this._generation++;
     }
 
@@ -179,11 +190,11 @@ var CalendarRegistry = class CalendarRegistry { // NOSONAR [S3504] -- GJS import
         const removed = [...new Set(previous.map((id) => next.get(id)).filter(Boolean))];
         previous.forEach((id) => next.delete(id));
         for (const adapter of adapters) {
-            validateAdapter(adapter);
-            if (next.has(adapter.id)) {
+            const id = validateAdapter(adapter);
+            if (next.has(id)) {
                 throw new Error("Calendar adapter identifier is already registered");
             }
-            next.set(adapter.id, adapter);
+            next.set(id, adapter);
         }
         if (next.size > 64) {
             throw new Error("Calendar registry supports at most 64 adapters");

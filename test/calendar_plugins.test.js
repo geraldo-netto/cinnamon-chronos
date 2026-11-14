@@ -352,6 +352,50 @@ test("registry lists covered disabled sources, tracks live enabled getters and r
     assert.throws(() => registry.register(live), /destroyed/);
 });
 
+test("T1248 registration rejects destruction during validation and leaves cleanup to its caller", () => {
+    const registry = new CalendarRegistry();
+    let releases = 0;
+    const source = adapter("custom:pending", { destroy() { releases++; } });
+    Object.defineProperty(source, "enabled", { get() { registry.destroy(); return true; } });
+    assert.throws(() => registry.register(source), /changed during registration/);
+    assert.deepEqual(registry.list(2026), []);
+    assert.equal(releases, 0);
+    source.destroy();
+    registry.destroy();
+    assert.equal(releases, 1);
+});
+
+test("T1248 registration preserves a nested replacement and rejects the superseded admission", () => {
+    const registry = new CalendarRegistry();
+    const replacement = adapter("custom:replacement");
+    let releases = 0;
+    const source = adapter("custom:pending", { destroy() { releases++; } });
+    Object.defineProperty(source, "enabled", { get() { registry.register(replacement); return true; } });
+    assert.throws(() => registry.register(source), /changed during registration/);
+    assert.deepEqual(registry.list(2026), [replacement]);
+    registry.destroy();
+    assert.equal(releases, 0);
+    source.destroy();
+    assert.equal(releases, 1);
+});
+
+for (const method of ["register", "replace"]) {
+    test(`T1248 ${method} uses validated identity without another foreign read at transfer`, () => {
+        const registry = new CalendarRegistry();
+        let validating = true;
+        const source = adapter("custom:stable");
+        Object.defineProperty(source, "id", { get() {
+            assert.equal(validating, true, "metadata read after validation finished");
+            return "custom:stable";
+        } });
+        Object.defineProperty(source, "enabled", { get() { validating = false; return true; } });
+        if (method === "register") registry.register(source);
+        else assert.deepEqual(registry.replace([], [source]), []);
+        assert.equal(registry.unregister("custom:stable"), true);
+        registry.destroy();
+    });
+}
+
 test("registry bounds and validates its adapter contract", () => {
     const registry = new CalendarRegistry();
     const invalid = [null, {}, adapter("bad"), adapter("private:" + "a".repeat(128)),
