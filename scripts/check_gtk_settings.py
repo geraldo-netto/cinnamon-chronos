@@ -37,7 +37,7 @@ class MemorySettings:
         self.writes = []
 
     def get_value(self, key):
-        return self.values[key]
+        return self.values[key] if key in self.values else self.schema[key]["default"]
 
     def set_value(self, key, value):
         self.values[key] = value
@@ -349,7 +349,45 @@ def inspect_new_clock(dialog, widgets, presenter):
     widgets["timezone"].set_widget_value("Asia/Tokyo")
     assert widgets["label"].get_widget_value() == "Family"
     assert dialog.get_widget_for_response(Gtk.ResponseType.OK).get_label() == "Add clock"
+    inspect_clock_time(widgets, presenter)
     return Gtk.ResponseType.OK
+
+
+def inspect_clock_time(widgets, presenter):
+    from gi.repository import GLib
+    preview = presenter.time_preview
+    assert preview.renderer.zone_id == "Asia/Tokyo"
+    assert GLib.MainContext.default().find_source_by_id(preview._tick_id) is not None
+    fixed = GLib.DateTime.new_from_iso8601("2026-11-14T23:30:45Z", None)
+    preview.renderer.now = lambda: fixed
+    preview.settings.set_value("clock-formats", {"panel": "%Y-%m-%d %H:%M", "tooltip": "%A"})
+    assert preview.label.get_text() == "Current time: 2026-11-15 08:30"
+    preview.renderer.now = lambda: fixed.add_minutes(1)
+    preview._tick()
+    assert preview.label.get_text() == "Current time: 2026-11-15 08:31"
+    widgets["timezone"].set_widget_value("America/Sao_Paulo")
+    assert preview.label.get_text() == "Current time: 2026-11-14 20:31"
+    widgets["timezone"].set_widget_value("Asia/Tokyo")
+    inspect_clock_preview_bounds(preview)
+
+
+def inspect_clock_preview_bounds(preview):
+    from gi.repository import Gtk
+    settings = Gtk.Settings.get_default()
+    original_font = settings.get_property("gtk-font-name")
+    original_format = preview.settings.get_value("clock-formats")
+    try:
+        preview.settings.set_value("clock-formats", {"panel": "%nX" * 80})
+        for font in ("Sans 10", "Sans 20"):
+            settings.set_property("gtk-font-name", font)
+            drain_events()
+            height = preview.label.get_preferred_height_for_width(320).natural_height
+            assert height <= 128, (font, height)
+            assert preview.label.get_accessible().get_text(0, -1) == preview.label.get_text()
+            assert preview.label.get_text().count("X") == 80
+    finally:
+        settings.set_property("gtk-font-name", original_font)
+        preview.settings.set_value("clock-formats", original_format)
 
 
 def inspect_edit_clock(dialog, widgets, _presenter):
@@ -368,6 +406,7 @@ def run_clock_editor(widget, info, inspect):
     pending = 0
     failures = []
     original = widget._build_dialog_content
+    previews = []
 
     def act(dialog, widgets, presenter):
         nonlocal pending
@@ -383,6 +422,7 @@ def run_clock_editor(widget, info, inspect):
     def build(dialog, data):
         nonlocal pending
         widgets, presenter = original(dialog, data)
+        previews.append((presenter.time_preview, presenter.time_preview._tick_id))
         pending = GLib.idle_add(act, dialog, widgets, presenter)
         return widgets, presenter
 
@@ -390,6 +430,9 @@ def run_clock_editor(widget, info, inspect):
         with mock.patch.object(widget, "_build_dialog_content", build):
             result = widget.open_add_edit_dialog(info)
         assert not failures, failures
+        for preview, source in previews:
+            assert preview.closed and preview.renderer is None
+            assert GLib.MainContext.default().find_source_by_id(source) is None
         return result
     finally:
         if pending:
@@ -409,7 +452,7 @@ def check_clock_editor(widget_type, schema):
         assert run_clock_editor(widget, None, inspect_new_clock) == ["Family", "Asia/Tokyo"]
         assert run_clock_editor(widget, ["Family", "Asia/Tokyo"], inspect_edit_clock) is None
         check_clock_editor_fault(widget)
-        assert settings.writes == [], "T1177: dialog changed settings before caller accepted its row"
+        assert all(key != "worldclocks" for key, _value in settings.writes), "T1177: dialog saved its own row"
     finally:
         widget.destroy()
         if window is not None:
@@ -425,6 +468,24 @@ def check_clock_editor_fault(widget):
         assert "T1177 inspection failed" in str(error)
     else:
         raise AssertionError("T1177: callback failure was swallowed")
+
+
+def check_clock_preview_formats():
+    from gi.repository import GLib
+    from chronos_format_native import NativeWorldClockRenderer
+    fixture = json.loads((ROOT / "test/fixtures/world_clock_preview.json").read_text())
+    renderer = NativeWorldClockRenderer()
+    try:
+        instant = GLib.DateTime.new_from_iso8601(fixture["instant"], None)
+        renderer.now = lambda: instant
+        for case in fixture["cases"]:
+            renderer.configure(case["input"], case["use24h"])
+            renderer.select_zone(case["zone"])
+            assert renderer.format == case["format"], case["name"]
+            assert renderer.render() == case["expected"], case["name"]
+    finally:
+        renderer.close()
+    return len(fixture["cases"])
 
 
 def check_teardown(widget_type, schema, key, case):
@@ -738,6 +799,7 @@ def run_isolated(directory):
     checks += 3
     checks += check_clock_lifetime(clocks, schema)
     checks += check_clock_editor(clocks, schema)
+    checks += check_clock_preview_formats()
     for case in fixture["weatherNul"]:
         check_weather(weather, schema, case)
         checks += 1

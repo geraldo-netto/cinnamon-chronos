@@ -1451,6 +1451,22 @@ test("a rejected panel format does not become the world-clock format", () => {
     assert.equal(written.at(-1), "%broken");
 });
 
+test("T1214 panel format admission agrees with shared preview examples", () => {
+    const fixture = require("./fixtures/world_clock_preview.json");
+    for (const item of fixture.cases) {
+        const written = [];
+        const view = {
+            customFormat: item.input, desktopSettings: { use24h: item.use24h },
+            worldclocksEnabled: true,
+            setClockFormatString: format => format !== "%Q",
+            setWorldclockFormat: format => written.push(format),
+            setWorldclocksVisible() {}
+        };
+        new PanelStatusModule.AppletPanelStatusPresenter(panelPort(view)).updateFormatString();
+        assert.equal(written.at(-1) || "%H:%M", item.format, item.name);
+    }
+});
+
 // T608: _tooltipFormatIssue was cleared only inside tooltipClockStamp, on a
 // successfully rendered stamp. With world clocks off no stamp ever rendered, so
 // a user who set a bad custom-tooltip-format, disabled clocks, then fixed the

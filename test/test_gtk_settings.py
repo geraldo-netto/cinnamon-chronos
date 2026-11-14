@@ -140,6 +140,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "check_clock_field_failure") as field_failure, \
                 mock.patch.object(CHECK, "check_clock_lifetime", return_value=2) as clock_lifetime, \
                 mock.patch.object(CHECK, "check_clock_editor", return_value=2) as clock_editor, \
+                mock.patch.object(CHECK, "check_clock_preview_formats", return_value=16) as clock_formats, \
                 mock.patch.object(CHECK, "check_clocks") as clocks, redirect_stdout(io.StringIO()):
             self.assertEqual(CHECK.run_isolated(Path("/private")), 0)
         self.assertEqual(inline_layout.call_count, 2)
@@ -158,6 +159,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
         field_failure.assert_called_once()
         clock_lifetime.assert_called_once()
         clock_editor.assert_called_once()
+        clock_formats.assert_called_once()
 
     def test_missing_native_tools_fail_instead_of_skipping(self):
         with mock.patch.object(CHECK.shutil, "which", return_value=None), \

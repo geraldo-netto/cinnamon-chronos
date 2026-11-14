@@ -23,9 +23,10 @@ from JsonSettingsWidgets import JSONSettingsList
 from xapp.SettingsWidgets import Entry
 import logging
 from typing import Optional
-from gi.repository import GLib, Gtk
+from gi.repository import GLib, Gtk, Pango
 
 import chronos_settings_widgets_common as common
+from chronos_settings_clock_preview import ClockTimePreview
 from chronos_text import (
     TEXT_WHITESPACE, sanitize_control_characters, trim_text, valid_native_text, valid_unicode,
 )
@@ -362,10 +363,13 @@ class ClockDialogStatePresenter:
         self.closed = False
         self.suggest_name = suggest_name
         self.setting_name = False
+        self.time_preview = None
         dialog.connect("destroy", self.close)
 
     def close(self, *_args):
         self.closed = True
+        if self.time_preview is not None:
+            self.time_preview.close()
 
     def available(self):
         return not self.closed and not self.clocks_list._closed
@@ -404,6 +408,10 @@ class ClockDialogStatePresenter:
         if not self.available():
             return
         has_label = self._has_label(widgets)
+        self._show_choice(widgets, values, choice, has_label)
+        self._update_controls(choice, has_label)
+
+    def _show_choice(self, widgets, values, choice, has_label):
 
         # OK stays insensitive until both fields are right, and the preview only
         # ever spoke about the timezone: someone with a valid timezone and an
@@ -428,10 +436,13 @@ class ClockDialogStatePresenter:
                          self.clocks_list.format_timezone_preview(values, choice),
                          invalid="timezone" if choice["typed_invalid"] else None)
 
+    def _update_controls(self, choice, has_label):
         if self.available():
             self.dialog.set_response_sensitive(
                 Gtk.ResponseType.OK,
                 has_label and bool(choice["timezone"]))
+        if self.available() and self.time_preview is not None:
+            self.time_preview.select_timezone(choice["timezone"])
 
     def _report(self, widgets, text, invalid=None):
         if not self.available():
@@ -484,10 +495,22 @@ class ClockDialogBuilder:
         self._add_field_rows(content, columns, data, widgets, presenter.available)
         if presenter.available():
             self._add_footer(content, preview_label, bool(widgets))
+            self._add_time_preview(content, dialog, presenter)
             self._connect_fields(widgets, on_widget_changed, presenter.available)
             presenter.update(widgets)
 
         return widgets, presenter
+
+    def _add_time_preview(self, content, dialog, presenter):
+        label = self._build_preview_label()
+        content.pack_start(label, False, False, 0)
+        label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        label.set_single_line_mode(True)
+        label.set_lines(2)
+        label.set_ellipsize(Pango.EllipsizeMode.END)
+        presenter.time_preview = ClockTimePreview(dialog, label, self.clocks_list.settings)
+        if not presenter.available():
+            presenter.time_preview.close()
 
     def _connect_fields(self, widgets, on_widget_changed, is_current):
         for widget in widgets.values():

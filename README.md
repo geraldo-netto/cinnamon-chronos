@@ -279,6 +279,9 @@ existing applet warning and readable fallback behavior.
 name. A manually edited name stays unchanged when the timezone changes.
 **Edit clock** preserves the saved name and uses **Save changes** to accept edits.
 The list shows the two built-in clocks and the number of additional clocks used.
+The live **Current time** preview uses the saved panel format in the selected
+timezone. Long previews show an ellipsis after two lines; assistive technology
+retains the full rendered text.
 
 **Weather page**
 

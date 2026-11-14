@@ -14,6 +14,8 @@ import json
 import logging
 
 from chronos_format_draft import validate_text
+from chronos_clock_format import clock_stamp, select_format
+from chronos_text import valid_native_text
 from chronos_settings_i18n import _
 
 
@@ -42,6 +44,49 @@ class NativeFormatRenderer:
         if self.clock is not None:
             self.clock.run_dispose()
             self.clock = None
+
+
+class NativeWorldClockRenderer:
+    """One dialog owns this native clock and at most one selected timezone."""
+
+    def __init__(self):
+        import gi
+        gi.require_version("CinnamonDesktop", "3.0")
+        from gi.repository import CinnamonDesktop, GLib
+        self.now = GLib.DateTime.new_now_utc
+        self.make_zone = GLib.TimeZone.new_identifier
+        self.zone = None
+        self.zone_id = None
+        self.format = "%H:%M"
+        self.clock = CinnamonDesktop.WallClock()
+
+    def configure(self, text, use_24h):
+        if self.clock is not None:
+            self.format = select_format(text, use_24h, self.clock.set_format_string)
+
+    def select_zone(self, identifier):
+        if self.clock is None or identifier == self.zone_id:
+            return
+        self.zone, self.zone_id = None, None
+        if identifier is None:
+            return
+        if not valid_native_text(identifier) or len(identifier) > 256:
+            raise ValueError("Invalid timezone")
+        zone = self.make_zone(identifier)
+        if zone is None:
+            raise ValueError("Invalid timezone")
+        self.zone, self.zone_id = zone, identifier
+
+    def render(self):
+        if self.clock is None or self.zone is None:
+            return ""
+        return clock_stamp(self.now().to_timezone(self.zone).format(self.format))
+
+    def close(self):
+        clock, self.clock = self.clock, None
+        self.zone, self.zone_id = None, None
+        if clock is not None:
+            clock.run_dispose()
 
 
 class NativeSettingsFile:

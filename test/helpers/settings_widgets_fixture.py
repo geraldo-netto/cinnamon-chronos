@@ -453,6 +453,15 @@ class GtkLabel(GtkStub):
     def set_line_wrap_mode(self, mode):
         self.wrap_mode = mode
 
+    def set_lines(self, lines):
+        self.lines = lines
+
+    def set_single_line_mode(self, mode):
+        self.single_line_mode = mode
+
+    def set_ellipsize(self, mode):
+        self.ellipsize = mode
+
     def set_selectable(self, selectable):
         self.selectable = selectable
         # Gtk.Label makes selectable text keyboard-focusable. Mirror that
@@ -902,7 +911,23 @@ class GtkComboBoxWithEntry:
         self.entry.destroy()
 
 
-STUBBED_MODULES = ("JsonSettingsWidgets", "TreeListWidgets", "xapp", "xapp.SettingsWidgets", "gi", "gi.repository") # NOSONAR [S1192] -- deliberate test seam
+class ClockPreview:
+    """Clock-list tests borrow this preview port; native preview has its own suite."""
+
+    def __init__(self, dialog, _label, _settings):
+        self.closed = False
+        self.timezone = None
+        dialog.connect("destroy", self.close)
+
+    def select_timezone(self, identifier):
+        if not self.closed:
+            self.timezone = identifier
+
+    def close(self, *_args):
+        self.closed = True
+
+
+STUBBED_MODULES = ("JsonSettingsWidgets", "TreeListWidgets", "xapp", "xapp.SettingsWidgets", "gi", "gi.repository", "chronos_settings_clock_preview") # NOSONAR [S1192] -- deliberate test seam
 _original_modules = {}
 
 
@@ -914,6 +939,9 @@ def install_stubs():
             _original_modules[stub_name] = sys.modules.get(stub_name)
 
     json_settings = types.ModuleType("JsonSettingsWidgets")
+    preview = types.ModuleType("chronos_settings_clock_preview")
+    preview.ClockTimePreview = ClockPreview
+    sys.modules["chronos_settings_clock_preview"] = preview
     json_settings.JSONSettingsList = JSONSettingsList
     tree_list = types.ModuleType("TreeListWidgets")
     tree_list.list_edit_factory = lambda _column: GtkStub()
