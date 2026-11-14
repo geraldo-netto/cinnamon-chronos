@@ -84,17 +84,19 @@ class AppletMenuBuilder {
         body.addActor(this._viewport.actor);
         context.menu.addMenuItem(body);
 
-        const eventList = this._buildEventList(box, reportIssue);
-
-        let calbox = new St.BoxLayout(
-            {
-                vertical: true
-            }
-        );
-
+        const primary = new St.BoxLayout({ style_class: "calendar-primary-columns" });
+        const calbox = new St.BoxLayout({ vertical: true });
+        primary.add_actor(calbox);
+        box.add_actor(primary);
+        const eventList = this._buildEventList(primary, reportIssue);
         const calendar = this._buildCalendar(calbox, reportIssue);
-
-        box.add_actor(calbox);
+        const contextBox = new St.BoxLayout({
+            vertical: true,
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.START,
+            style_class: "calendar-current-context"
+        });
+        box.add_actor(contextBox);
 
         // the heading has no writer until a selection changes, so seed it from
         // the calendar's own selection rather than leaving it blank until one does
@@ -104,11 +106,11 @@ class AppletMenuBuilder {
         // recorded as owned for the same reason the reporter above is, and in
         // the same place: _addSettingsMenuItems can throw, and a component this
         // class constructed but never handed back has no other owner
-        const worldclocks = new Worldclocks.Worldclocks(calbox, {
+        const worldclocks = new Worldclocks.Worldclocks(contextBox, {
             onTimezoneChanged: this.context.onTimezoneChanged
         });
         this._worldclocks = worldclocks;
-        const astronomy = new AstronomyView.AstronomyView(calbox);
+        const astronomy = new AstronomyView.AstronomyView(contextBox);
         this._astronomy = astronomy;
         this._addSettingsMenuItems(issueReporter.label);
 
@@ -118,6 +120,10 @@ class AppletMenuBuilder {
         // monitors-changed, and this class is finished the moment it returns.
         this._layoutController = new MenuLayoutController({
             mainBox: box,
+            primaryBox: primary,
+            contextBox,
+            clocksActor: worldclocks.actor,
+            detailsActor: astronomy.actor,
             calbox,
             viewport: this._viewport,
             eventListActor: eventList && eventList.actor

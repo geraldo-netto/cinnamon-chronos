@@ -149,7 +149,13 @@ def import_script(directory, names):
 def check_focus(evaluate, cinnamon):
     script = PROJECT_ROOT / "test" / "helpers" / "cinnamonFocus.js"
     evaluate(script.read_text(encoding="utf-8"))
-    return wait_for(evaluate, "global.chronosFocusRegression", cinnamon)
+    focus = wait_for(evaluate, "global.chronosFocusRegression", cinnamon)
+    layout_script = PROJECT_ROOT / "test" / "helpers" / "cinnamonLayout.js"
+    evaluate(layout_script.read_text(encoding="utf-8"))
+    layout = wait_for(evaluate, "global.chronosLayoutRegression", cinnamon)
+    return {"checks": focus["checks"] + layout["checks"],
+            "failures": focus["failures"] + layout["failures"],
+            "allocations": layout["allocations"]}
 
 
 def run_isolated(directory):

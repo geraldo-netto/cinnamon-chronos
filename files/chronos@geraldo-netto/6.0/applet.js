@@ -474,8 +474,10 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
     }
 
     _onShowEventsChanged() {
-        this._guarded("events-settings", () =>
-            this._eventListCoordinator.apply(this.show_events));
+        this._guarded("events-settings", () => {
+            this._eventListCoordinator.apply(this.show_events);
+            this._reflowMenu();
+        });
     }
 
     _onPanelFormatChanged() {
@@ -513,7 +515,10 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
     }
 
     _onShowAstronomyChanged() {
-        this._guarded("astronomy-visibility-settings", () => this._updateAstronomy());
+        this._guarded("astronomy-visibility-settings", () => {
+            this._updateAstronomy();
+            this._reflowMenu();
+        });
     }
 
     _onWeatherSettingsChanged() {
@@ -600,6 +605,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         // column follows that, from here, rather than from inside it.
         if (this._panelStatus().updateClockAndDate(forceMenuUpdate)) {
             this._eventListCoordinator.tick();
+            this._reflowMenu();
         }
     }
 

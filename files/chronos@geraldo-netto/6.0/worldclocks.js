@@ -53,7 +53,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
             style_class: "calendar calendar-world-list",
             reactive: true,
             can_focus: false,
-            x_expand: true });
+            x_expand: false });
         box.add_actor(this.actor);
     }
 
@@ -95,7 +95,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
                 text: visibleLabel,
                 reactive: true,
                 can_focus: false,
-                x_expand: true,
+                x_expand: false,
                 x_align: Clutter.ActorAlign.START,
                 style_class: "calendar-world-label"
             });
@@ -108,6 +108,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
                 x_align: Clutter.ActorAlign.END,
                 style_class: tz ? "calendar-world-time" : "calendar-world-time calendar-world-time-invalid"
             });
+            display.get_clutter_text().ellipsize = Pango.EllipsizeMode.END;
             this.layout.attach(display, 1, i, 1, 1);
 
             // The temperature the settings dialog promises "beside each world

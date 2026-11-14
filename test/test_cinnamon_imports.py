@@ -129,6 +129,22 @@ class NativeImportHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "stop_process"), redirect_stdout(io.StringIO()):
             self.assertEqual(CHECK.run_isolated(self.directory), 0)
 
+    def test_native_focus_and_layout_reports_preserve_every_failure(self):
+        focus = {"checks": ["focus"], "failures": ["focus failure"]}
+        layout = {"checks": ["layout"], "failures": ["layout failure"],
+                  "allocations": [{"workAreaWidth": 700}]}
+        evaluate = mock.Mock()
+        process = mock.Mock()
+        with mock.patch.object(CHECK, "wait_for", side_effect=[focus, layout]) as wait:
+            result = CHECK.check_focus(evaluate, process)
+        self.assertEqual(result, {"checks": ["focus", "layout"],
+                                 "failures": ["focus failure", "layout failure"],
+                                 "allocations": layout["allocations"]})
+        self.assertEqual(wait.call_args_list, [
+            mock.call(evaluate, "global.chronosFocusRegression", process),
+            mock.call(evaluate, "global.chronosLayoutRegression", process)])
+        self.assertEqual(evaluate.call_count, 2)
+
     def test_T1161_T1162_native_popup_preserves_focus_on_arrival_and_hiding(self):
         result = subprocess.run(["/usr/bin/python3", str(SCRIPT)],
                                 capture_output=True, text=True, timeout=120)
@@ -140,7 +156,8 @@ class NativeImportHarnessTests(unittest.TestCase):
             "T1161 external focus", "T1162 focused event", "T1162 focused heading",
             "T1162 focused empty button", "T1162 external focus",
             "T1172 header order", "T1172 Today Enter", "T1172 Today Space",
-            "T1172 Chronos settings routing"])
+            "T1172 Chronos settings routing", "T1173 native responsive columns",
+            "T1173 compact natural width"])
 
     def test_timeout_terminates_the_whole_private_session_group(self):
         process = mock.Mock(pid=987654)

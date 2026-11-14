@@ -13,6 +13,32 @@ const MenuLayout = require(
 const HORIZONTAL = MenuLayout.MENU_LAYOUT_HORIZONTAL;
 const STACKED = MenuLayout.MENU_LAYOUT_STACKED;
 
+test("T1173: context wraps before calendar and agenda lose their horizontal layout", () => {
+    const context = { clocksWidth: 240, detailsWidth: 220, primaryGap: 12,
+        contextGap: 12, outerGap: 12 };
+    assert.equal(MenuLayout.menuLayoutFor(metrics({ ...context, workAreaWidth: 1200 })), HORIZONTAL);
+    assert.equal(MenuLayout.menuLayoutFor(metrics({ ...context, workAreaWidth: 900 })), "wrapped");
+    assert.equal(MenuLayout.menuLayoutFor(metrics({ ...context, workAreaWidth: 600 })), STACKED);
+    assert.equal(MenuLayout.menuContextHorizontal(metrics(context), HORIZONTAL), false);
+    assert.equal(MenuLayout.menuContextHorizontal(metrics(context), "wrapped"), true);
+    assert.equal(MenuLayout.menuContextHorizontal(metrics({ ...context, workAreaWidth: 400 }), STACKED), false);
+});
+
+test("T1173: hidden columns consume neither width nor their adjacent gap", () => {
+    const hidden = { eventsWidth: 0, clocksWidth: 0, detailsWidth: 0,
+        primaryGap: 100, outerGap: 100, contextGap: 100, workAreaWidth: 400 };
+    assert.equal(MenuLayout.menuLayoutFor(metrics(hidden)), HORIZONTAL);
+    assert.equal(MenuLayout.menuLayoutFor(metrics({ ...hidden, detailsWidth: 200 })), "wrapped");
+});
+
+test("T1173: popup chrome is reserved before choosing side-by-side columns", () => {
+    const input = metrics({ workAreaWidth: 1000, clocksWidth: 240 });
+    assert.equal(MenuLayout.menuLayoutFor(input), HORIZONTAL);
+    assert.equal(MenuLayout.menuLayoutFor({ ...input, chromeWidth: 20 }), "wrapped");
+    assert.equal(MenuLayout.menuContextHorizontal({ ...input, detailsWidth: 650,
+        chromeWidth: 20 }, "wrapped"), false);
+});
+
 // A roomy desktop and the popup as it actually measures: Cinnamon's theme puts
 // a 350 px floor under the event column and the month grid asks for about 300.
 function metrics(overrides) {
@@ -105,7 +131,13 @@ test("every number the desktop hands over is normalized before it is used", () =
             calendarWidth: hostile,
             calendarHeight: hostile,
             eventsWidth: hostile,
-            eventsHeight: hostile
+            eventsHeight: hostile,
+            clocksWidth: hostile,
+            detailsWidth: hostile,
+            chromeWidth: hostile,
+            primaryGap: hostile,
+            outerGap: hostile,
+            contextGap: hostile
         });
         // a scale of zero would divide the work area away; a size of zero is
         // simply an unmeasured actor
@@ -113,6 +145,12 @@ test("every number the desktop hands over is normalized before it is used", () =
         assert.equal(normalized.textScale, 1);
         assert.equal(normalized.workAreaWidth, 0);
         assert.equal(normalized.eventsHeight, 0);
+        assert.equal(normalized.clocksWidth, 0);
+        assert.equal(normalized.detailsWidth, 0);
+        assert.equal(normalized.chromeWidth, 0);
+        assert.equal(normalized.primaryGap, 0);
+        assert.equal(normalized.outerGap, 0);
+        assert.equal(normalized.contextGap, 0);
     }
 
     // numeric strings are what a settings read hands back, and they are numbers

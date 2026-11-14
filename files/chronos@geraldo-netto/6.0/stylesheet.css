@@ -36,6 +36,7 @@
 
 .calendar-world-time {
     padding-left: 1em;
+    max-width: 14em;
     text-align: right;
 }
 
@@ -56,7 +57,7 @@
 
 .calendar-astronomy-zone,
 .calendar-astronomy-status {
-    max-width: 30em;
+    max-width: 22em;
     text-align: left;
 }
 
@@ -185,8 +186,27 @@
  * Horizontally the two columns are separated by their own padding; one above
  * the other they meet, so the join is given a gap of its own.
  */
-.calendar-main-box-stacked {
+.calendar-main-box,
+.calendar-main-box-stacked,
+.calendar-main-box-wrapped,
+.calendar-primary-columns,
+.calendar-current-context {
     spacing: 0.5em;
+}
+
+.calendar-main-box .calendar-events-main-box {
+    min-width: 16em;
+    max-width: 22em;
+}
+
+.calendar-main-box {
+    margin: 0;
+    padding: 0.5em;
+}
+
+.calendar-current-context .calendar-world-list,
+.calendar-current-context .calendar-astronomy {
+    padding: 0.25em;
 }
 
 .calendar-header {

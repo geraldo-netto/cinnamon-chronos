@@ -119,12 +119,16 @@ class MenuViewport {
             `max-height: ${Math.floor(height / metrics.uiScale)}px;`);
     }
 
+    horizontalChrome(bodyActor = null) {
+        return [this._menu.actor, this._menu.box, this._bodySection, bodyActor]
+            .filter(Boolean).reduce((total, actor) => total + horizontalInset(actor), 0);
+    }
+
     _bodyBudget(budget) {
         // Resolve PopupMenu's shared column widths before measuring its rows.
         this._menu.actor.get_preferred_width(-1);
         const parents = [this._menu.actor, this._menu.box, this._bodySection];
-        const width = Math.max(1, budget.width - parents.reduce(
-            (total, actor) => total + horizontalInset(actor), 0));
+        const width = Math.max(1, budget.width - this.horizontalChrome());
         const rows = this._menu.box.get_children().filter(
             (actor) => actor.visible && actor !== this._bodySection);
         const rowHeight = rows.reduce(

@@ -2159,7 +2159,8 @@ test("the clock tick drives the event column from the applet, not the presenter"
 // tests are about the seam: what the builder measures, and what it does with
 // the answer.
 function reflowBuilder(sizes) {
-    const measured = (width, height) => ({
+    const measured = (width = 0, height = 0) => ({
+        visible: true,
         get_preferred_width: () => [0, width],
         get_preferred_height: () => [0, height]
     });
@@ -2173,6 +2174,10 @@ function reflowBuilder(sizes) {
             style_class: "calendar-main-box",
             set_style_class_name(name) { this.style_class = name; }
         },
+        primaryBox: { vertical: false },
+        contextBox: { vertical: true },
+        clocksActor: measured(sizes.clocksWidth, sizes.clocksHeight),
+        detailsActor: measured(sizes.detailsWidth, sizes.detailsHeight),
         calbox: measured(sizes.calendarWidth, sizes.calendarHeight),
         eventListActor: measured(sizes.eventsWidth, sizes.eventsHeight)
     });
@@ -2181,6 +2186,37 @@ function reflowBuilder(sizes) {
 const ROOMY_COLUMNS = {
     calendarWidth: 300, calendarHeight: 420, eventsWidth: 350, eventsHeight: 400
 };
+
+test("T1173: three-column reflow preserves primary columns until they cannot fit", () => {
+    const controller = reflowBuilder({ ...ROOMY_COLUMNS, clocksWidth: 240, detailsWidth: 220 });
+    const environment = { workAreaWidth: 1200, workAreaHeight: 800 };
+    assert.equal(controller.reflow(environment), "horizontal");
+    assert.equal(controller._contextBox.vertical, true);
+    assert.equal(controller.reflow({ ...environment, workAreaWidth: 900 }), "wrapped");
+    assert.equal(controller._mainBox.vertical, true);
+    assert.equal(controller._primaryBox.vertical, false);
+    assert.equal(controller._contextBox.vertical, false);
+    assert.equal(controller.reflow({ ...environment, workAreaWidth: 400 }), "stacked");
+    assert.equal(controller._primaryBox.vertical, true);
+    assert.equal(controller._contextBox.vertical, true);
+    controller._clocksActor.visible = false;
+    controller._detailsActor.visible = false;
+    assert.equal(controller.reflow({ ...environment, workAreaWidth: 900 }), "horizontal");
+    assert.equal(controller._contextBox.visible, false);
+});
+
+test("T1173: actual theme spacing participates in the fit budget", () => {
+    const controller = reflowBuilder({ ...ROOMY_COLUMNS, clocksWidth: 240, detailsWidth: 220 });
+    const node = { get_length: () => 30 };
+    controller._primaryBox.get_theme_node = () => node;
+    controller._mainBox.get_theme_node = () => node;
+    controller._contextBox.get_theme_node = () => node;
+    const metrics = controller.layoutMetrics({ workAreaWidth: 1920, workAreaHeight: 1080, textScale: 1.5 });
+    assert.equal(metrics.primaryGap, 20);
+    assert.equal(metrics.outerGap, 20);
+    assert.equal(metrics.contextGap, 20);
+    assert.equal(controller.reflow({ workAreaWidth: 1000, workAreaHeight: 800 }), "wrapped");
+});
 
 test("the popup stacks when its two columns will not fit the work area", () => {
     const builder = reflowBuilder(ROOMY_COLUMNS);

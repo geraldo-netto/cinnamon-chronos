@@ -1,0 +1,84 @@
+// Runs only in the disposable native Cinnamon profile.
+(() => {
+    const GLib = imports.gi.GLib;
+    const applet = imports.ui.appletManager.get_object_for_uuid(
+        "chronos@geraldo-netto", "chronos@geraldo-netto");
+    const layout = applet._menuLayout;
+    const checks = [];
+    const allocations = [];
+
+    function assert(condition, message) {
+        if (!condition) throw new Error(message);
+    }
+
+    function settle() {
+        return new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 80, () => {
+            resolve();
+            return GLib.SOURCE_REMOVE;
+        }));
+    }
+
+    async function prepare() {
+        applet.menu.open(false);
+        applet.event_list.actor.show();
+        applet._worldclocks.setVisible(true);
+        applet._astronomy.update({ visible: true, use24h: true,
+            place: { latitude: 44.4056, longitude: 8.9463, timezone: "Europe/Rome" } });
+        applet._calendar.focusSelectedDay();
+        await settle();
+        assert(layout._primaryBox.get_children()[0] === layout._calbox,
+            "T1173: calendar occupies first primary column");
+        assert(layout._primaryBox.get_children()[1] === applet.event_list.actor,
+            "T1173: agenda occupies second primary column");
+    }
+
+    async function checkWidths() {
+        const focus = global.stage.get_key_focus();
+        const modes = new Set();
+        for (const width of [1600, 1200, 1000, 900, 800, 700, 500, 320]) {
+            const mode = layout.reflow({ workAreaWidth: width, workAreaHeight: 720 });
+            await settle();
+            modes.add(mode);
+            assert(global.stage.get_key_focus() === focus, "T1173: reflow preserves focused day");
+            assert(applet.menu.isOpen, "T1173: reflow preserves open popup");
+            assert(layout._viewport.actor.width <= width * 0.9 + 1,
+                "T1173: viewport respects work-area width");
+            allocations.push({ workAreaWidth: width, mode,
+                body: layout._mainBox.width, context: layout._contextBox.width,
+                viewport: layout._viewport.actor.width });
+        }
+        assert(modes.has("horizontal"), "T1173: wide mode exercised");
+        assert(modes.has("wrapped"), "T1173: wrapped mode exercised");
+        assert(modes.has("stacked"), "T1173: stacked mode exercised");
+        checks.push("T1173 native responsive columns");
+    }
+
+    async function checkNaturalWidth() {
+        layout.reflow({ workAreaWidth: 1920, workAreaHeight: 1080 });
+        await settle();
+        const width = layout._contextBox.width;
+        layout.reflow({ workAreaWidth: 2560, workAreaHeight: 1440 });
+        await settle();
+        assert(layout._contextBox.width === width,
+            "T1173: wider work area does not spread current-context columns");
+        applet._worldclocks.setVisible(false);
+        applet._astronomy.actor.hide();
+        layout.reflow({ workAreaWidth: 1920, workAreaHeight: 1080 });
+        await settle();
+        assert(!layout._contextBox.visible, "T1173: disabled context leaves no empty column");
+        checks.push("T1173 compact natural width");
+    }
+
+    async function run() {
+        await prepare();
+        await checkWidths();
+        await checkNaturalWidth();
+        applet.menu.close(false);
+        return { checks, allocations, failures: [] };
+    }
+
+    global.chronosLayoutRegression = null;
+    run().then(result => { global.chronosLayoutRegression = result; })
+        .catch(error => { global.chronosLayoutRegression = { checks, allocations, failures: [String(error)] }; });
+    return true;
+})()

@@ -23,6 +23,7 @@
 // the monitor once and hands the numbers over.
 
 var MENU_LAYOUT_HORIZONTAL = "horizontal"; // NOSONAR [S3504] -- GJS importer export
+var MENU_LAYOUT_WRAPPED = "wrapped"; // NOSONAR [S3504] -- GJS importer export
 var MENU_LAYOUT_STACKED = "stacked"; // NOSONAR [S3504] -- GJS importer export
 
 // A menu is not a window. It floats over the desktop it belongs to, so it may
@@ -66,7 +67,13 @@ function menuLayoutMetrics(input) { // NOSONAR [S3504] -- GJS importer export
         calendarWidth: measuredSize(source.calendarWidth),
         calendarHeight: measuredSize(source.calendarHeight),
         eventsWidth: measuredSize(source.eventsWidth),
-        eventsHeight: measuredSize(source.eventsHeight)
+        eventsHeight: measuredSize(source.eventsHeight),
+        clocksWidth: measuredSize(source.clocksWidth),
+        detailsWidth: measuredSize(source.detailsWidth),
+        chromeWidth: measuredSize(source.chromeWidth),
+        primaryGap: measuredSize(source.primaryGap),
+        outerGap: measuredSize(source.outerGap),
+        contextGap: measuredSize(source.contextGap)
     };
 }
 
@@ -88,8 +95,19 @@ function menuLayoutMeasured(metrics) { // NOSONAR [S3504] -- GJS importer export
         (metrics.calendarWidth > 0 || metrics.eventsWidth > 0);
 }
 
-// Stacking reduces horizontal travel. The body viewport absorbs excess height
-// while the agenda keeps its minimum usable size, even on short monitors.
+function columnSpan(first, second, gap) {
+    return first + second + (first > 0 && second > 0 ? gap : 0);
+}
+
+function menuContextHorizontal(input, layout) {
+    const metrics = menuLayoutMetrics(input);
+    const width = columnSpan(metrics.clocksWidth, metrics.detailsWidth, metrics.contextGap);
+    return layout !== MENU_LAYOUT_HORIZONTAL &&
+        width * metrics.textScale + metrics.chromeWidth <= menuLayoutBudget(metrics).width;
+}
+
+// Wrap current context first, retaining a horizontal calendar/agenda until
+// those two columns also exceed the work-area budget.
 function menuLayoutFor(input) { // NOSONAR [S3504] -- GJS importer export
     const metrics = menuLayoutMetrics(input);
     if (!menuLayoutMeasured(metrics)) {
@@ -97,11 +115,14 @@ function menuLayoutFor(input) { // NOSONAR [S3504] -- GJS importer export
     }
 
     const budget = menuLayoutBudget(metrics);
-    const sideBySide = (metrics.calendarWidth + metrics.eventsWidth) * metrics.textScale;
+    const primary = columnSpan(metrics.calendarWidth, metrics.eventsWidth, metrics.primaryGap);
+    const context = Math.max(metrics.clocksWidth, metrics.detailsWidth);
+    const sideBySide = columnSpan(primary, context, metrics.outerGap) * metrics.textScale + metrics.chromeWidth;
     if (sideBySide <= budget.width) {
         return MENU_LAYOUT_HORIZONTAL;
     }
-    return MENU_LAYOUT_STACKED;
+    return primary * metrics.textScale + metrics.chromeWidth <= budget.width ?
+        MENU_LAYOUT_WRAPPED : MENU_LAYOUT_STACKED;
 }
 
 function isStackedLayout(layout) { // NOSONAR [S3504] -- GJS importer export
@@ -111,11 +132,13 @@ function isStackedLayout(layout) { // NOSONAR [S3504] -- GJS importer export
 if (typeof module !== "undefined") {
     module.exports = {
         MENU_LAYOUT_HORIZONTAL,
+        MENU_LAYOUT_WRAPPED,
         MENU_LAYOUT_STACKED,
         MENU_STACKED_AGENDA_MIN_HEIGHT,
         MENU_WORK_AREA_HEIGHT_FRACTION,
         MENU_WORK_AREA_WIDTH_FRACTION,
         isStackedLayout,
+        menuContextHorizontal,
         menuLayoutBudget,
         menuLayoutFor,
         menuLayoutMeasured,
