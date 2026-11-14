@@ -13,6 +13,8 @@ const Clutter = imports.gi.Clutter;
 const Pango = imports.gi.Pango;
 const { weatherCardModel } = require("./weatherCardModel");
 const WorldclockData = require("./worldclockData");
+const LocaleText = require("./localeText");
+const _ = LocaleText.translate;
 
 function resolvedTimezoneName(candidate) {
     if (!candidate) return "";
@@ -26,11 +28,17 @@ class WeatherCardView {
         this._resolveTimezone = params.resolveTimezone || resolvedTimezoneName;
         this._timezoneCandidate = null;
         this._timezoneLabel = "";
+        this._onRetry = params.onRetry || null;
+        this._onSettings = params.onSettings || null;
+        this._focusFallback = params.focusFallback || null;
+        this._focusStage = params.focusStage || global.stage;
         this.actor = new St.BoxLayout({ vertical: true, visible: false,
             x_expand: false, x_align: Clutter.ActorAlign.START,
             style_class: "calendar-weather-card" });
         // The menu owns actors, including partial construction. This view owns
-        // only synchronous presentation and installs no external callbacks.
+        // synchronous presentation and its own buttons' click handlers, which
+        // go inert on destroy — the actors die with the menu, so disconnecting
+        // could touch a disposed object. It installs no external callbacks.
         box.add_actor(this.actor);
         this._build();
     }
@@ -51,9 +59,49 @@ class WeatherCardView {
         this.temperature = this._label(heading, "calendar-weather-temperature", false);
         this.details = this._label(this.actor, "calendar-weather-details");
         this.status = this._label(this.actor, "calendar-weather-status");
+        this.actions = new St.BoxLayout({ style_class: "calendar-weather-actions", visible: false });
+        this.actor.add_actor(this.actions);
+        this.retryButton = this._action(_("Try again"), () => this._onRetry?.());
+        this.settingsButton = this._action(_("Weather settings"), () => this._onSettings?.());
         this.astronomyBox = new St.BoxLayout({ vertical: true });
         this.actor.add_actor(this.astronomyBox);
         this.timezone = this._label(this.actor, "calendar-weather-zone");
+    }
+
+    _action(label, activate) {
+        const button = new St.Button({ label, style_class: "calendar-weather-action",
+            can_focus: true, reactive: true, track_hover: true, visible: false });
+        this.actions.add_actor(button);
+        button.connect("clicked", () => {
+            if (!this._destroyed) activate();
+        });
+        return button;
+    }
+
+    // Buttons that appear are shown before focus moves and buttons that go
+    // are hidden after: Clutter drops the key focus of a hidden actor to the
+    // stage, and a keyboard user would land nowhere.
+    _updateActions(model) {
+        const wanted = new Map([[this.retryButton, model.retry], [this.settingsButton, model.settings]]);
+        const focused = this._focusStage.get_key_focus();
+        this._showActions(wanted, true);
+        if (wanted.get(focused) === false) this._moveFocus(model);
+        if (!this._destroyed) this._showActions(wanted, false);
+    }
+
+    _showActions(wanted, visible) {
+        const any = Array.from(wanted.values()).some(Boolean);
+        if (visible && any) this.actions.visible = true;
+        for (const [button, show] of wanted) {
+            if (show === visible) button.visible = visible;
+        }
+        if (!visible) this.actions.visible = any;
+    }
+
+    _moveFocus(model) {
+        if (model.settings) this.settingsButton.grab_key_focus();
+        else if (model.retry) this.retryButton.grab_key_focus();
+        else this._focusFallback?.();
     }
 
     _write(label, text) {
@@ -85,12 +133,16 @@ class WeatherCardView {
         this._write(this.temperature, model.temperature);
         this._write(this.details, model.details);
         this._write(this.status, model.status);
+        if (!this._destroyed) this._updateActions(model);
         if (!this._destroyed) this._write(this.timezone, this._timezoneText(model.timezone));
         if (!this._destroyed) this.actor.visible = model.visible;
     }
 
     destroy() {
         this._destroyed = true;
+        this._onRetry = null;
+        this._onSettings = null;
+        this._focusFallback = null;
         this._timezoneCandidate = null;
         this._timezoneLabel = "";
         this._resolveTimezone = null;

@@ -1744,7 +1744,9 @@ test("the menu builder owns and tears down the world clocks and the sky view", (
         holidayProvider: null,
         onSelectedDateChanged() {},
         onGoHome() {},
-        onLaunchSettings() {}
+        onLaunchSettings() {},
+        onRetryWeather: () => destroyed.push("retry action"),
+        onLaunchWeatherSettings: () => destroyed.push("settings action")
     });
 
     const Calendar52 = require(path.join(APPLET_DIR, "6.0", "calendar.js"));
@@ -1763,6 +1765,7 @@ test("the menu builder owns and tears down the world clocks and the sky view", (
         disconnect() {}
         getSelectedDate() { return null; }
         holidayForDate() { return null; }
+        focusSelectedDay() { destroyed.push("calendar focus"); }
         destroy() {}
     };
     EventView.EventList = class {
@@ -1788,6 +1791,11 @@ test("the menu builder owns and tears down the world clocks and the sky view", (
             "issues are a separate scrollable row, not a PopupMenuItem width column");
         assert.deepEqual(builder._viewport._footer.extraActors, [],
             "the settings action keeps only its own standard label and ornament");
+        ui.weatherCard.retryButton.fire("clicked");
+        ui.weatherCard.settingsButton.fire("clicked");
+        ui.weatherCard._focusFallback();
+        assert.deepEqual(destroyed.splice(0), ["retry action", "settings action", "calendar focus"],
+            "T1231: card actions route through the applet and fall back to the calendar");
 
         builder.destroy();
 

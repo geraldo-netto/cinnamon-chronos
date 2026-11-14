@@ -2544,3 +2544,9 @@ msgid "Updated %s day ago"
 msgid_plural "Updated %s days ago"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Try again"
+msgstr ""
+
+msgid "Weather settings"
+msgstr ""

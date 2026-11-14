@@ -712,6 +712,16 @@ var WeatherReadingRepository = class WeatherReadingRepository { // NOSONAR [S350
         this.locationResolver.forget(location, hint);
     }
 
+    // An explicit Try again asks the forecast service, not the retained answer.
+    // The geocode stays: it is not what failed, and dropping it would spend a
+    // rate-limited geocoder request on a place that is already known.
+    forgetReading(location, hint = null) {
+        const key = locationCacheKey(WeatherFormat.normalizeWeatherLocation(location), hint);
+        if (key) {
+            this._cache.delete(key);
+        }
+    }
+
     placeFor(location, hint = null) {
         const normalized = WeatherFormat.normalizeWeatherLocation(location);
         const key = locationCacheKey(normalized, hint);

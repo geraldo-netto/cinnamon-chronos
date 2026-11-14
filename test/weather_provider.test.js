@@ -3215,3 +3215,85 @@ for (const [label, failure] of [["undefined", undefined], ["null", null], ["fals
         });
     }
 }
+
+function retryProvider(Weather, overrides = {}) {
+    const calls = { geocode: 0, forecast: 0, pending: [] };
+    const state = { fail: false, async: false, now: 1000000 };
+    const provider = new Weather.WeatherProvider({
+        cacheSeconds: 1800,
+        freshnessNow: () => state.now,
+        httpGetJson(url, callback) {
+            if (url.includes("geocoding-api")) {
+                calls.geocode++;
+                callback({ results: [{ latitude: 44.4, longitude: 8.9, population: 560000 }] });
+                return;
+            }
+            calls.forecast++;
+            const answer = () => callback(state.fail ? null :
+                { current_weather: { weathercode: 2, temperature: 16 } });
+            if (state.async) calls.pending.push(answer);
+            else answer();
+        },
+        ...overrides
+    });
+    return { provider, calls, state };
+}
+
+test("T1231: Try again bypasses the retained reading but keeps the geocode", () => {
+    const Weather = loadWeather();
+    const { provider, calls } = retryProvider(Weather);
+    const settings = { showWeather: true, location: "Genoa", units: "si" };
+    const reports = [];
+    const report = (reading, error) => reports.push({ reading, error });
+    provider.schedule(settings, report);
+    provider.schedule(settings, report);
+    assert.equal(calls.forecast, 1, "an ordinary schedule answers from the retained reading");
+    assert.equal(provider.retryNow(settings, report), true);
+    assert.equal(calls.forecast, 2, "T1231: Try again reaches the forecast service");
+    assert.equal(calls.geocode, 1, "T1231: the known place is not geocoded again");
+    assert.equal(reports.at(-1).error, "");
+    provider.stop();
+});
+
+test("T1231: a failed Try again keeps the last good reading and its original age", () => {
+    const Weather = loadWeather();
+    const { provider, state } = retryProvider(Weather);
+    const settings = { showWeather: true, location: "Genoa", units: "si" };
+    const reports = [];
+    provider.schedule(settings, (reading, error) => reports.push({ reading, error }));
+    const good = reports.at(-1).reading;
+    const freshAt = provider.readingTimeFor("Genoa", good);
+    state.now += 600000;
+    state.fail = true;
+    provider.retryNow(settings, (reading, error) => reports.push({ reading, error }));
+    assert.equal(reports.at(-1).reading, good, "T1231: the retained reading is re-shown");
+    assert.ok(reports.at(-1).error);
+    assert.equal(provider.readingTimeFor("Genoa", good), freshAt,
+        "T1231: a failed retry does not refresh the displayed age");
+    provider.stop();
+});
+
+test("T1231: repeated Try again joins one request and stops after owner loss", () => {
+    const Weather = loadWeather();
+    const { provider, calls, state } = retryProvider(Weather);
+    const settings = { showWeather: true, location: "Genoa", units: "si" };
+    state.async = true;
+    const reports = [];
+    provider.retryNow(settings, (...args) => reports.push(args));
+    provider.retryNow(settings, (...args) => reports.push(args));
+    assert.equal(calls.forecast, 1, "T1231: a second retry joins the in-flight request");
+    provider.destroy();
+    for (const answer of calls.pending) answer();
+    assert.equal(reports.filter(([reading]) => reading).length, 0, "no answer after owner loss");
+    assert.equal(provider.retryNow(settings, () => assert.fail("destroyed provider reported")), false);
+});
+
+test("T1231: Try again refuses when weather is off or has no place", () => {
+    const Weather = loadWeather();
+    const { provider, calls } = retryProvider(Weather);
+    const never = () => assert.fail("refused retry reported");
+    assert.equal(provider.retryNow({ showWeather: false, location: "Genoa" }, never), false);
+    assert.equal(provider.retryNow({ showWeather: true, location: "  " }, never), false);
+    assert.equal(calls.forecast + calls.geocode, 0);
+    provider.destroy();
+});

@@ -23,6 +23,9 @@ class AppletWeatherCoordinator {
         this.reading = null;
         this.pending = false;
         this.error = "";
+        // an explicit Try again still waiting for its answer; a second click
+        // while it is would only join the same request
+        this.retrying = false;
         // undefined, not false: the first applyShowWorldclocks must schedule
         // whichever way the setting reads, the way the event coordinator does
         this._appliedShowWorldclocks = undefined;
@@ -45,6 +48,22 @@ class AppletWeatherCoordinator {
     queue() {
         this.weatherProvider.queue(this._request(), this.setStatus.bind(this));
         this.scheduleCities();
+    }
+
+    // Answers whether a retry started. Refused while one is pending, and by a
+    // provider that is gone or has nothing to fetch.
+    retry() {
+        if (this.retrying || this.pending) {
+            return false;
+        }
+        this.retrying = true;
+        let started = false;
+        try {
+            started = this.weatherProvider.retryNow(this._request(), this.setStatus.bind(this));
+        } finally {
+            if (!started) this.retrying = false;
+        }
+        return started;
     }
 
     // The city weather exists to put a temperature beside each world clock,
@@ -83,6 +102,7 @@ class AppletWeatherCoordinator {
             this.reading = reading || null;
             this.pending = pending;
             this.error = error;
+            if (!pending) this.retrying = false;
             this.onChanged();
         });
     }
@@ -103,6 +123,7 @@ class AppletWeatherCoordinator {
             units: settings.units,
             reading: this.reading,
             pending: this.pending,
+            retrying: this.retrying,
             error: this.error,
             place: this.currentPlace(),
             freshAt: this.weatherProvider.readingTimeFor(settings.location, this.reading)

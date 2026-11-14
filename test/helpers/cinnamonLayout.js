@@ -94,6 +94,73 @@
         checks.push("T1229 native weather timezone validation");
     }
 
+    function failedWeather(overrides = {}) {
+        return { ...weatherFixture(), error: "Weather service unavailable", ...overrides };
+    }
+
+    async function checkWeatherActionFocus(card) {
+        card.update(failedWeather());
+        await settle();
+        assert(card.retryButton.mapped, "T1231: Try again is shown beside the failure");
+        assert(card.settingsButton.mapped, "T1231: Weather settings is shown beside the failure");
+        card.retryButton.grab_key_focus();
+        card.update(failedWeather({ retrying: true }));
+        await settle();
+        assert(!card.retryButton.visible, "T1231: a pending retry offers no second click");
+        assert(global.stage.get_key_focus() === card.settingsButton,
+            "T1231: focus leaving the hidden retry lands on Weather settings");
+        card.update(weatherFixture());
+        await settle();
+        const focused = global.stage.get_key_focus();
+        assert(applet._calendar._gridView.dayCells.some(cell => cell.button === focused),
+            "T1231: focus returns to the calendar when no action remains");
+    }
+
+    async function checkWeatherActionActivation(card) {
+        const coordinator = applet._weatherCoordinator;
+        const provider = coordinator.weatherProvider;
+        const retryNow = provider.retryNow;
+        const configure = applet.configureApplet;
+        const requests = [];
+        provider.retryNow = () => {
+            requests.push("retry");
+            return true;
+        };
+        applet.configureApplet = tab => requests.push(["settings", tab]);
+        try {
+            card.update(failedWeather());
+            card.retryButton.emit("clicked", 1);
+            card.retryButton.emit("clicked", 1);
+            assert(requests.length === 1, "T1231: native Try again rejects the duplicate click");
+            assert(coordinator.retrying, "T1231: native Try again starts the retry");
+            card.update(failedWeather());
+            card.settingsButton.emit("clicked", 1);
+            await settle();
+            assert(!applet.menu.isOpen, "T1231: Weather settings closes the popup");
+            assert(JSON.stringify(requests[1]) === JSON.stringify(["settings", 3]),
+                "T1231: Weather settings opens the Weather page");
+        } finally {
+            provider.retryNow = retryNow;
+            applet.configureApplet = configure;
+            coordinator.retrying = false;
+            applet.menu.open(false);
+            await settle();
+        }
+    }
+
+    async function checkWeatherActions() {
+        const card = applet._weatherCard;
+        try {
+            await checkWeatherActionFocus(card);
+            await checkWeatherActionActivation(card);
+        } finally {
+            card.update(weatherFixture());
+            applet._calendar.focusSelectedDay();
+            await settle();
+        }
+        checks.push("T1231 native weather recovery actions");
+    }
+
     async function checkWidths() {
         const focus = global.stage.get_key_focus();
         const modes = new Set();
@@ -216,6 +283,7 @@
             checkWeatherCard();
             await checkWeatherCardBounds();
             checkWeatherTimezone();
+            await checkWeatherActions();
             await checkWidths();
             await checkAstronomyPairs();
             await checkNaturalWidth();

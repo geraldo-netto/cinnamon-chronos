@@ -289,7 +289,10 @@ Weather-service credits and links are in About. The popup groups the local
 location, temperature, condition, update age, sun/moon pairs and timezone in one
 compact card. Update age uses the original fetch time, including cached readings.
 Loading and failure messages appear beside weather; retained readings are marked
-as last known. Recovery actions remain planned. Popup and tooltip descriptions
+as last known. A service failure offers Try again, which asks the forecast
+service again instead of the retained reading and keeps the last good reading's
+age if it fails too; every failure offers Weather settings, which closes the
+popup and opens this page. Popup and tooltip descriptions
 contain conditions and status without provider footers.
 
 | Setting | Default | What it does |

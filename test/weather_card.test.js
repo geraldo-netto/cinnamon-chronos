@@ -1,5 +1,5 @@
 const { assert, test, path, APPLET_DIR, CoordinatorModule, WeatherText } = require("./helpers/appletFixture");
-const { weatherAgeText, weatherCardModel } = require(path.join(APPLET_DIR, "6.0", "weatherCardModel.js"));
+const { weatherAgeText, weatherCardActions, weatherCardModel } = require(path.join(APPLET_DIR, "6.0", "weatherCardModel.js"));
 const { WeatherCardView } = require(path.join(APPLET_DIR, "6.0", "weatherCardView.js"));
 
 function cardState(overrides = {}) {
@@ -29,7 +29,8 @@ test("T1226: absent, invalid, future and overflowing ages are not fabricated", (
 test("T1226: local weather combines location, condition, temperature and timezone", () => {
     assert.deepEqual(weatherCardModel(cardState(), 301000), {
         visible: true, title: "Genoa · Today", temperature: "16°C",
-        details: "Partly cloudy · Updated 5 min ago", status: "", timezone: "Europe/Rome"
+        details: "Partly cloudy · Updated 5 min ago", status: "", timezone: "Europe/Rome",
+        retry: false, settings: false
     });
     const model = weatherCardModel(cardState({ units: "imperial" }), 301000);
     assert.equal(model.temperature, "61°F");
@@ -117,7 +118,7 @@ test("T1226: coordinator borrows the timestamp for the exact displayed reading",
         }
     });
     coordinator.reading = reading;
-    assert.deepEqual(coordinator.presentation(), cardState());
+    assert.deepEqual(coordinator.presentation(), cardState({ retrying: false }));
 });
 
 
@@ -210,4 +211,134 @@ test("T1230: malformed condition objects cannot run property-key coercion", () =
         const model = weatherCardModel(cardState({ reading: { temperatureC: 16, condition } }), 301000);
         assert.equal(model.details, "Updated 5 min ago");
     }
+});
+
+
+test("T1231: recovery actions follow the failure they recover from", () => {
+    const cases = [
+        [{}, { retry: false, settings: false }],
+        [{ error: "Weather service unavailable" }, { retry: true, settings: true }],
+        [{ error: "Weather service unavailable", reading: null }, { retry: true, settings: true }],
+        [{ error: "Location not found" }, { retry: false, settings: true }],
+        [{ error: "Set a weather location" }, { retry: false, settings: true }],
+        [{ error: "No network connection" }, { retry: false, settings: true }],
+        [{ error: "Weather service unavailable", retrying: true }, { retry: false, settings: true }],
+        [{ reading: null, pending: true }, { retry: false, settings: false }],
+        [{ error: "Weather service unavailable", visible: false }, { retry: false, settings: false }]
+    ];
+    for (const [overrides, expected] of cases) {
+        assert.deepEqual(weatherCardActions(cardState(overrides)), expected, JSON.stringify(overrides));
+    }
+});
+
+test("T1231: a pending retry says loading and keeps the last good age", () => {
+    const retrying = weatherCardModel(cardState({ error: "Weather service unavailable", retrying: true }), 301000);
+    assert.equal(retrying.status, "Last known reading · Loading weather");
+    assert.equal(retrying.details, "Partly cloudy · Updated 5 min ago");
+    assert.equal(weatherCardModel(cardState({ reading: null, retrying: true }), 301000).status,
+        "Loading weather");
+});
+
+function actionCard(focused = null) {
+    const calls = [];
+    const stage = { focus: focused, get_key_focus() { return this.focus; } };
+    const view = new WeatherCardView({ add_actor() {} }, {
+        now: () => 301000, focusStage: stage,
+        onRetry: () => calls.push("retry"), onSettings: () => calls.push("settings"),
+        focusFallback: () => calls.push("fallback")
+    });
+    for (const button of [view.retryButton, view.settingsButton]) {
+        button.grab_key_focus = () => {
+            calls.push(["focus", button.label, button.visible]);
+            stage.focus = button;
+        };
+    }
+    return { view, calls, stage };
+}
+
+test("T1231: card actions are labelled buttons that route their activation", () => {
+    const { view, calls } = actionCard();
+    assert.equal(view.retryButton.label, "Try again");
+    assert.equal(view.settingsButton.label, "Weather settings");
+    assert.ok(view.retryButton.can_focus && view.settingsButton.can_focus);
+    assert.equal(view.actions.visible, false);
+    view.update(cardState({ error: "Weather service unavailable" }));
+    assert.ok(view.actions.visible && view.retryButton.visible && view.settingsButton.visible);
+    view.retryButton.fire("clicked");
+    view.settingsButton.fire("clicked");
+    assert.deepEqual(calls, ["retry", "settings"]);
+    view.update(cardState());
+    assert.equal(view.actions.visible, false);
+    assert.equal(view.retryButton.visible, false);
+});
+
+test("T1231: hiding a focused action keeps a keyboard target", () => {
+    const { view, calls, stage } = actionCard();
+    view.update(cardState({ error: "Weather service unavailable" }));
+    stage.focus = view.retryButton;
+    view.update(cardState({ error: "Weather service unavailable", retrying: true }));
+    assert.deepEqual(calls, [["focus", "Weather settings", true]], "focus lands on a visible neighbour");
+    assert.equal(view.retryButton.visible, false);
+    view.update(cardState());
+    assert.deepEqual(calls.at(-1), "fallback", "no action left: focus returns to the calendar");
+    assert.equal(view.settingsButton.visible, false);
+});
+
+test("T1231: destroyed card actions are inert and released", () => {
+    const { view, calls } = actionCard();
+    view.update(cardState({ error: "Weather service unavailable" }));
+    view.destroy();
+    view.retryButton.fire("clicked");
+    view.settingsButton.fire("clicked");
+    assert.deepEqual(calls, []);
+    assert.equal(view._onRetry, null);
+    assert.equal(view._onSettings, null);
+    assert.equal(view._focusFallback, null);
+});
+
+test("T1231: focus fallback that closes the card stops the remaining writes", () => {
+    const { view, stage } = actionCard();
+    view.update(cardState({ error: "Weather service unavailable" }));
+    stage.focus = view.settingsButton;
+    view._focusFallback = () => view.destroy();
+    view.update(cardState());
+    assert.equal(view.settingsButton.visible, true, "a closed card is not written");
+});
+
+function retryCoordinator(retryNow) {
+    const changes = [];
+    const coordinator = new CoordinatorModule.AppletWeatherCoordinator({
+        settings: () => ({ showWeather: true, location: "Genoa", units: "si" }),
+        weatherProvider: { retryNow, placeFor: () => null, readingTimeFor: () => null },
+        onChanged: () => changes.push("changed"),
+        guard: (_name, action) => action()
+    });
+    return { coordinator, changes };
+}
+
+test("T1231: the coordinator refuses duplicate clicks until the retry settles", () => {
+    const reports = [];
+    const { coordinator } = retryCoordinator((settings, report) => {
+        reports.push([settings.location, report]);
+        return true;
+    });
+    assert.equal(coordinator.retry(), true);
+    assert.equal(coordinator.presentation().retrying, true);
+    assert.equal(coordinator.retry(), false, "T1231: duplicate pending click is rejected");
+    assert.equal(reports.length, 1);
+    reports[0][1](null, "", "", true);
+    assert.equal(coordinator.retrying, true, "a pending notice is not the answer");
+    reports[0][1]({ temperatureC: 16 }, "", "Open-Meteo", false);
+    assert.equal(coordinator.retrying, false);
+    coordinator.pending = true;
+    assert.equal(coordinator.retry(), false, "no retry beside a first fetch still loading");
+});
+
+test("T1231: a refused or raising retry does not leave the card waiting", () => {
+    assert.equal(retryCoordinator(() => false).coordinator.retry(), false);
+    const { coordinator } = retryCoordinator(() => {
+        throw new Error("provider failed");
+    });
+    assert.throws(() => coordinator.retry(), /provider failed/);
+    assert.equal(coordinator.retrying, false);
 });

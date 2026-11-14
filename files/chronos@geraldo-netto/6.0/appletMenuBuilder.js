@@ -112,7 +112,11 @@ class AppletMenuBuilder {
             onTimezoneChanged: this.context.onTimezoneChanged
         });
         this._worldclocks = worldclocks;
-        const weatherCard = new WeatherCardView.WeatherCardView(contextBox);
+        const weatherCard = new WeatherCardView.WeatherCardView(contextBox, {
+            onRetry: () => this.context.onRetryWeather(),
+            onSettings: () => this.context.onLaunchWeatherSettings(),
+            focusFallback: () => calendar.focusSelectedDay()
+        });
         this._weatherCard = weatherCard;
         const astronomy = new AstronomyView.AstronomyView(weatherCard.astronomyBox);
         this._astronomy = astronomy;

@@ -34,6 +34,8 @@ const runTeardownSteps = AppletTeardown.runTeardownSteps;
 const AppletWeatherCoordinator = AppletCoordinators.AppletWeatherCoordinator;
 const AppletEventListCoordinator = AppletCoordinators.AppletEventListCoordinator;
 const _ = LocaleText.translate;
+// xlet-settings -t indexes settings-schema.json layout.pages; "page3" is Weather
+const WEATHER_SETTINGS_TAB = 3;
 const RUNTIME_ERROR_TEXT =
     _("Calendar applet encountered an error. Check the system log.");
 
@@ -250,7 +252,9 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
                 "selected-date", () => this._updateClockAndDate(true)),
             onTimezoneChanged: () => this._onTimezoneChanged(),
             onLaunchSettings: () => this._onLaunchSettings(),
-            onLaunchChronosSettings: () => this._onLaunchChronosSettings()
+            onLaunchChronosSettings: () => this._onLaunchChronosSettings(),
+            onRetryWeather: () => this._onRetryWeather(),
+            onLaunchWeatherSettings: () => this._onLaunchWeatherSettings()
         });
 
         const ui = this._menuBuilder.build();
@@ -547,6 +551,21 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         this._guarded("chronos-settings", () => {
             this.menu.close();
             this.configureApplet(0);
+        });
+    }
+
+    // Try again repaints at once: the card trades the button for its pending
+    // state before the answer arrives, which is what refuses a second click.
+    _onRetryWeather() {
+        this._guarded("weather-retry", () => {
+            if (this._weatherCoordinator.retry()) this._updateWeatherDetails(true);
+        });
+    }
+
+    _onLaunchWeatherSettings() {
+        this._guarded("weather-settings-page", () => {
+            this.menu.close();
+            this.configureApplet(WEATHER_SETTINGS_TAB);
         });
     }
 

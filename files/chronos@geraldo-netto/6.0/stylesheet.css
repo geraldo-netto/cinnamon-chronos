@@ -168,6 +168,7 @@
  */
 .calendar-event-button:focus,
 .calendar-settings-button:focus,
+.calendar-weather-action:focus,
 .calendar-today-home-button:focus,
 .calendar-today-home-button-enabled:focus,
 .calendar-events-no-events-button:focus,
@@ -233,13 +234,20 @@
     font-weight: normal;
 }
 
-.calendar-settings-button {
+.calendar-settings-button,
+.calendar-weather-action {
     padding: 0.35em 0.6em;
     border-radius: 4px;
 }
 
-.calendar-settings-button:hover {
+.calendar-settings-button:hover,
+.calendar-weather-action:hover {
     background-color: rgba(128, 128, 128, 0.15);
+}
+
+.calendar-weather-actions {
+    spacing: 0.5em;
+    padding-top: 0.25em;
 }
 
 .calendar-weather-card {

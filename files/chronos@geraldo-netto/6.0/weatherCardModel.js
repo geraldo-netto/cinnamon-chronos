@@ -12,6 +12,10 @@ const WeatherText = require("./weatherText");
 const LocaleText = require("./localeText");
 const TextUtils = require("./textUtils");
 const _ = LocaleText.translate;
+const ERRORS = WeatherFormat.WEATHER_ERRORS;
+// Try again cannot help these: a name the geocoders could not resolve or a
+// missing one needs settings, and offline recovers on the network monitor.
+const NOT_RETRYABLE = new Set([ERRORS.LOCATION_NOT_FOUND, ERRORS.NO_LOCATION, ERRORS.OFFLINE]);
 
 // Synchronous borrowed snapshot; no timers, requests or retained mutable state.
 // Display strings are bounded by the weather-location admission contract.
@@ -35,12 +39,28 @@ function displayWeatherText(value) {
 
 function weatherCardStatus(state, reading) {
     const error = displayWeatherText(state.error);
+    if (state.retrying) {
+        return reading ? _("Last known reading") + " · " + _("Loading weather") : _("Loading weather");
+    }
     if (error) {
         const message = WeatherText.translateWeatherError(error);
         return reading ? _("Last known reading") + " · " + message : message;
     }
     if (state.pending) return _("Loading weather");
     return reading ? "" : _("Weather unavailable");
+}
+
+// Recovery belongs beside the failure it recovers from, and only while it is
+// one: a pending retry offers no second click, a reading with no error none.
+// Weather settings stays through a pending retry, so the keyboard focus that
+// leaves a hidden Try again has somewhere beside it to land.
+function weatherCardActions(state) {
+    const error = displayWeatherText(state.error);
+    const failed = Boolean(state.visible && error && !state.pending);
+    return {
+        retry: failed && !state.retrying && !NOT_RETRYABLE.has(error),
+        settings: failed || Boolean(state.visible && state.retrying)
+    };
 }
 
 function weatherCardModel(state, now) {
@@ -55,10 +75,11 @@ function weatherCardModel(state, now) {
         temperature: reading ? WeatherFormat.formatTemperature(reading.temperatureC, state.units) : "",
         details,
         status: weatherCardStatus(state, reading),
-        timezone: displayWeatherText(state.place?.timezone)
+        timezone: displayWeatherText(state.place?.timezone),
+        ...weatherCardActions(state)
     };
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { weatherAgeText, weatherCardStatus, weatherCardModel };
+    module.exports = { weatherAgeText, weatherCardStatus, weatherCardActions, weatherCardModel };
 }

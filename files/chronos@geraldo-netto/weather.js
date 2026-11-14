@@ -228,6 +228,20 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
         this._admitSchedule(settings, callback, generation);
     }
 
+    // Try again: the same bounded schedule() path — one periodic timer, the
+    // backoff ladder and the shared in-flight request — without the retained
+    // reading. The last good reading stays in the display state, so a failed
+    // retry still re-shows it with its original age.
+    retryNow(settings, callback) {
+        const location = WeatherFormat.normalizeWeatherLocation(settings.location);
+        if (this._destroyed || !settings.showWeather || !location) {
+            return false;
+        }
+        this._reading_repository.forgetReading(location);
+        this.schedule(settings, callback);
+        return true;
+    }
+
     _admitSchedule(settings, callback, generation) {
         let delivered = false;
         const report = (...args) => {
