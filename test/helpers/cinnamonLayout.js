@@ -18,18 +18,80 @@
         }));
     }
 
+    function weatherFixture() {
+        return { visible: true, location: "Genoa", units: "si",
+            reading: { temperatureC: 16, condition: "⛅" }, freshAt: Date.now() - 300000,
+            place: { name: "Genoa", timezone: "Europe/Rome", latitude: 44.4056, longitude: 8.9463 } };
+    }
+
     async function prepare() {
         applet.menu.open(false);
         applet.event_list.actor.show();
         applet._worldclocks.setVisible(true);
+        applet._weatherCard.update(weatherFixture());
         applet._astronomy.update({ visible: true, use24h: true,
-            place: { latitude: 44.4056, longitude: 8.9463, timezone: "Europe/Rome" } });
+            place: weatherFixture().place });
         applet._calendar.focusSelectedDay();
         await settle();
         assert(layout._primaryBox.get_children()[0] === layout._calbox,
             "T1173: calendar occupies first primary column");
         assert(layout._primaryBox.get_children()[1] === applet.event_list.actor,
             "T1173: agenda occupies second primary column");
+    }
+
+    function checkWeatherCard() {
+        const card = applet._weatherCard;
+        assert(card.actor.visible, "T1226: local weather card is visible");
+        assert(card.title.text === "Genoa · Today", "T1226: card uses resolved city");
+        assert(card.temperature.text === "16°C", "T1226: card shows local temperature");
+        assert(card.details.text === "Partly cloudy · Updated 5 min ago",
+            "T1226: card shows original-fetch age without a period");
+        assert(card.timezone.text === "Europe/Rome", "T1226: timezone stays beside weather");
+        assert(!card.status.visible, "T1226: successful reading has no error row");
+        assert(applet._astronomy.actor.get_parent() === card.astronomyBox,
+            "T1226: sky rows belong to the local weather card");
+        checks.push("T1226 compact local weather card");
+    }
+
+    async function checkWeatherCardBounds() {
+        const card = applet._weatherCard;
+        const style = card.actor.get_style();
+        try {
+            const name = "Genoa\n" + "X\n".repeat(80);
+            card.actor.set_style("font-size: 20pt;");
+            card.update({ ...weatherFixture(), reading: null, error: name,
+                place: { name, timezone: "Europe/Rome" } });
+            layout.reflow({ workAreaWidth: 1920, workAreaHeight: 1080 });
+            await settle();
+            assert(!card.title.text.includes("\n"), "T1228: title has one display paragraph");
+            assert(!card.status.text.includes("\n"), "T1228: status has one display paragraph");
+            assert(card.status.get_preferred_height(320)[1] <= 400,
+                "T1228: multiline source cannot create eighty display lines");
+            assert(card.actor.width <= layout._contextBox.width,
+                "T1228: large text stays within context width");
+        } finally {
+            card.actor.set_style(style);
+            card.update(weatherFixture());
+        }
+        checks.push("T1228 bounded multiline weather card");
+    }
+
+    function checkWeatherTimezone() {
+        const card = applet._weatherCard;
+        const invalid = weatherFixture();
+        invalid.place.timezone = "Broken/Zone";
+        try {
+            card.update(invalid);
+            applet._astronomy.update({ visible: true, use24h: true, place: invalid.place });
+            assert(card.timezone.text === "" && !card.timezone.visible,
+                "T1229: unrecognized provider timezone is not displayed as valid");
+            assert(applet._astronomy.zoneLabel.visible,
+                "T1229: astronomy explicitly names its computer-zone fallback");
+        } finally {
+            card.update(weatherFixture());
+            applet._astronomy.update({ visible: true, use24h: true, place: weatherFixture().place });
+        }
+        checks.push("T1229 native weather timezone validation");
     }
 
     async function checkWidths() {
@@ -93,7 +155,7 @@
         assert(layout._contextBox.width === width,
             "T1173: wider work area does not spread current-context columns");
         applet._worldclocks.setVisible(false);
-        applet._astronomy.actor.hide();
+        applet._weatherCard.actor.hide();
         layout.reflow({ workAreaWidth: 1920, workAreaHeight: 1080 });
         await settle();
         assert(!layout._contextBox.visible, "T1173: disabled context leaves no empty column");
@@ -138,6 +200,9 @@
 
     async function run() {
         await prepare();
+        checkWeatherCard();
+        await checkWeatherCardBounds();
+        checkWeatherTimezone();
         await checkWidths();
         await checkAstronomyPairs();
         await checkNaturalWidth();

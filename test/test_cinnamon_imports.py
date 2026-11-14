@@ -156,7 +156,10 @@ class NativeImportHarnessTests(unittest.TestCase):
             "T1161 external focus", "T1162 focused event", "T1162 focused heading",
             "T1162 focused empty button", "T1162 external focus",
             "T1172 header order", "T1172 Today Enter", "T1172 Today Space",
-            "T1172 Chronos settings routing", "T1173 native responsive columns",
+            "T1172 Chronos settings routing", "T1226 compact local weather card",
+            "T1228 bounded multiline weather card",
+            "T1229 native weather timezone validation",
+            "T1173 native responsive columns",
             "T1224 paired astronomy at two font sizes",
             "T1173 compact natural width", "T1174 shared time and day columns"])
 

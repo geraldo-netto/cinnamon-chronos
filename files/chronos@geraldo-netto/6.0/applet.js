@@ -259,6 +259,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         this._calendar = ui.calendar;
         this._worldclocks = ui.worldclocks;
         this._astronomy = ui.astronomy;
+        this._weatherCard = ui.weatherCard;
         this._issueReporter = ui.issueReporter;
         this.go_home_button = ui.goHomeButton;
         this._headerDate = ui.headerDate;
@@ -356,11 +357,12 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
     // resolved place carries none of its own, and that fallback is memoised
     // against a zone that has just been replaced.
     _reconcileAstronomyTimezone() {
-        if (!this._astronomy) {
+        if (!this._astronomy || !this._weatherCard) {
             return;
         }
         this._astronomy.refreshTimezone();
-        this._updateAstronomy();
+        this._weatherCard.refreshTimezone();
+        this._updateWeatherDetails();
     }
 
     // The grid matches event dots by absolute day keys, and both sides of that
@@ -506,7 +508,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
 
     _onShowAstronomyChanged() {
         this._guarded("astronomy-visibility-settings", () => {
-            this._updateAstronomy();
+            this._updateWeatherDetails();
             this._reflowMenu();
         });
     }
@@ -583,7 +585,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
     }
 
     _updateClockAndDate(forceMenuUpdate = false) {
-        this._updateAstronomy(forceMenuUpdate);
+        this._updateWeatherDetails(forceMenuUpdate);
         // The panel presenter reports whether it drew the menu; the event
         // column follows that, from here, rather than from inside it.
         if (this._panelStatus().updateClockAndDate(forceMenuUpdate)) {
@@ -592,13 +594,15 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         }
     }
 
-    _updateAstronomy(forceMenuUpdate = false) {
-        if (!this._astronomy || (!forceMenuUpdate && !this.menu.isOpen)) {
+    _updateWeatherDetails(forceMenuUpdate = false) {
+        if (!this._weatherCard || !this._astronomy || (!forceMenuUpdate && !this.menu.isOpen)) {
             return;
         }
+        const weather = this._weatherCoordinator.presentation();
+        this._weatherCard.update(weather);
         this._astronomy.update({
-            visible: this.show_weather && this.show_astronomy,
-            place: this._weatherCoordinator.currentPlace(),
+            visible: weather.visible && this.show_astronomy,
+            place: weather.place,
             use24h: this.desktop_settings.use24h
         });
     }

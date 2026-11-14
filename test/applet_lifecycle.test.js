@@ -1,6 +1,6 @@
 const {
     assert, test, path, APPLET_DIR, rootModules,
-    AppletModule, CoordinatorModule, PanelStatusModule, Proto, Weather, St
+    AppletModule, CoordinatorModule, WeatherText, Proto, Weather, St
 } = require("./helpers/appletFixture");
 
 test("T1154: the real menu close handler cancels pending calendar focus", t => {
@@ -419,14 +419,14 @@ test("T1155: each composition root registers and releases its consumers once", (
 // reviewer and to CI. Nothing asserted the tables were total.
 test("every id the code can produce has a word in the table that renders it", () => {
     const conditions = Object.values(Weather.WEATHER_CONDITIONS);
-    const rendered = Object.keys(PanelStatusModule.WEATHER_CONDITION_TEXT);
+    const rendered = Object.keys(WeatherText.WEATHER_CONDITION_TEXT);
     for (const condition of conditions) {
         assert.ok(rendered.includes(condition),
             `the weather condition "${condition}" has no translatable word`);
     }
 
     const weatherErrors = Object.values(Weather.WEATHER_ERRORS);
-    const renderedErrors = Object.keys(PanelStatusModule.WEATHER_ERROR_TEXT);
+    const renderedErrors = Object.keys(WeatherText.WEATHER_ERROR_TEXT);
     for (const error of weatherErrors) {
         assert.ok(renderedErrors.includes(error),
             `the weather error "${error}" has no translatable word`);
@@ -1661,7 +1661,7 @@ test("panel settings dispatch only their dependent workflows", () => {
         _guarded: (source, fn) => fn(),
         _applyFormatSettings: () => calls.push("format"),
         _updateClockAndDate: () => calls.push("clock"),
-        _updateAstronomy: () => calls.push("astronomy"),
+        _updateWeatherDetails: () => calls.push("astronomy"),
         _eventListCoordinator: { apply: () => calls.push("events") },
         _weatherCoordinator: {
             applyShowWorldclocks: () => calls.push("cities"),

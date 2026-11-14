@@ -631,3 +631,35 @@ test("T1227: destroying panel weather releases retained reading and place", () =
     assert.equal(provider.placeFor("Lisbon"), null);
     assert.doesNotThrow(() => provider.destroy());
 });
+
+test("T1226: reading age belongs to the exact query and original record", () => {
+    const Weather = loadWeather();
+    const state = new Weather.WeatherDisplayState({ freshnessNow: () => 99999 });
+    const reading = { temperatureC: 16, condition: "⛅" };
+    const report = state.reporter("genoa", () => {});
+    assert.equal(state.readingTimeFor("genoa", reading), null);
+    report(reading, "", "Open-Meteo", 1000);
+    assert.equal(state.readingTimeFor("genoa", reading), 1000);
+    assert.equal(state.readingTimeFor("lisbon", reading), null);
+    assert.equal(state.readingTimeFor("genoa", { ...reading }), null);
+    assert.equal(state.readingTimeFor("genoa", null), null);
+    report(null, "No network connection", "", 90000);
+    assert.equal(state.readingTimeFor("genoa", reading), 1000);
+    state.clear();
+    assert.equal(state.readingTimeFor("genoa", reading), null);
+});
+
+test("T1226: public weather timestamp preserves fetch time and closes with owner", () => {
+    const Weather = loadWeather();
+    const reading = { temperatureC: 16, condition: "⛅" };
+    const provider = new Weather.WeatherProvider({ freshnessNow: () => 10000 });
+    provider._display_state.reporter("genoa", () => {})(reading, "", "Open-Meteo", 0);
+    try {
+        assert.equal(provider.readingTimeFor(" Genoa ", reading), 0);
+        assert.equal(provider.readingTimeFor("Genoa", null), null);
+        assert.equal(provider.readingTimeFor("Lisbon", reading), null);
+    } finally {
+        provider.destroy();
+    }
+    assert.equal(provider.readingTimeFor("Genoa", reading), null);
+});

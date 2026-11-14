@@ -241,3 +241,31 @@
 .calendar-settings-button:hover {
     background-color: rgba(128, 128, 128, 0.15);
 }
+
+.calendar-weather-card {
+    spacing: 0.4em;
+    padding: 0.25em;
+}
+
+.calendar-weather-heading {
+    spacing: 0.75em;
+}
+
+.calendar-weather-heading .calendar-context-heading {
+    max-width: 16em;
+    padding-bottom: 0;
+}
+
+.calendar-weather-temperature {
+    font-size: 1.4em;
+}
+
+.calendar-weather-details,
+.calendar-weather-status,
+.calendar-weather-zone {
+    max-width: 26em;
+}
+
+.calendar-weather-card .calendar-astronomy {
+    padding: 0.35em 0;
+}

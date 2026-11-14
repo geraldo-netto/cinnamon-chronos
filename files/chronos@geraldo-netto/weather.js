@@ -100,6 +100,11 @@ class WeatherDisplayState {
         this._last_good_key = "";
     }
 
+    readingTimeFor(key, reading) {
+        return reading && this._store.recordFor(key) === reading ?
+            this._store.freshAtFor(key) : null;
+    }
+
     // a reading nobody has managed to refresh for two periods is no longer a
     // reading, and showing it is worse than showing nothing
     isStale(now) {
@@ -174,6 +179,12 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
             return this._resolved_place;
         }
         return this._reading_repository.placeFor(normalized);
+    }
+
+    readingTimeFor(location, reading) {
+        if (this._destroyed) return null;
+        const key = WeatherFormat.locationCacheKey(location);
+        return this._display_state.readingTimeFor(key, reading);
     }
 
     _setLocationKey(key) {

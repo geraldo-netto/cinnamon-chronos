@@ -192,6 +192,11 @@ var WeatherReadingStore = class WeatherReadingStore { // NOSONAR [S3504] -- GJS 
         return entry ? entry.record : null;
     }
 
+    freshAtFor(key) {
+        const entry = this._readings.get(key);
+        return entry ? entry.freshAt : null;
+    }
+
     providerFor(key) {
         const entry = this._readings.get(key);
         return entry ? entry.provider : "";

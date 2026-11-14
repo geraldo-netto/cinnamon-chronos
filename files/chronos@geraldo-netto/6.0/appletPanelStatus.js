@@ -23,6 +23,7 @@ const TextUtils = require("./textUtils");
 // on the Node side - so a line moved between the two files kept resolving under
 // `node test/` and stopped resolving in Cinnamon.
 const WeatherFormat = require("./weatherFormat");
+const { translateWeatherError, weatherConditionWords } = require("./weatherText");
 const WorldclockData = require("./worldclockData");
 const SettingsFacade = require("./settingsFacade");
 
@@ -73,34 +74,6 @@ function alignedTooltipCell(cell, column, cells, widths) {
     }
     // the last cell of a row needs no padding behind it
     return column === cells.length - 1 ? cell : cell + padding;
-}
-
-const WEATHER_ERROR_TEXT = {
-    [WeatherFormat.WEATHER_ERRORS.LOCATION_NOT_FOUND]: _("Location not found"),
-    [WeatherFormat.WEATHER_ERRORS.SERVICE_UNAVAILABLE]: _("Weather service unavailable"),
-    [WeatherFormat.WEATHER_ERRORS.NO_LOCATION]: _("Set a weather location"),
-    [WeatherFormat.WEATHER_ERRORS.OFFLINE]: _("No network connection")
-};
-
-function translateWeatherError(error) {
-    return WEATHER_ERROR_TEXT[error] || error;
-}
-
-// the panel readout is a glyph and a temperature; these are the words for it
-const WEATHER_CONDITION_TEXT = {
-    Clear: _("Clear"),
-    "Partly cloudy": _("Partly cloudy"),
-    Cloudy: _("Cloudy"),
-    Rain: _("Rain"),
-    Snow: _("Snow"),
-    Showers: _("Showers"),
-    Thunderstorm: _("Thunderstorm"),
-    Fair: _("Fair")
-};
-
-function weatherConditionWords(condition) {
-    const word = condition ? (WeatherFormat.WEATHER_CONDITIONS[condition] || "") : "";
-    return word ? (WEATHER_CONDITION_TEXT[word] || word) : "";
 }
 
 function markedWeatherError(error) {
@@ -633,12 +606,9 @@ class AppletPanelStatusPresenter {
     }
 
     issueStatus(clockEntries, renderIssues) {
-        const port = this.port;
         const issues = [
             this._formatIssue,
             this._tooltipFormatIssue,
-            port.showWeather() && port.weatherError() ?
-                translateWeatherError(port.weatherError()) : "",
             this._clockIssues(clockEntries),
             ...renderIssues
         ];
@@ -767,5 +737,5 @@ class AppletPanelStatusPresenter {
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { AppletPanelStatusPresenter, writeAccessibleName, translateWeatherError, weatherConditionWords, markedWeatherError, describeWeather, badFormatFallback, WEATHER_ERROR_TEXT, WEATHER_CONDITION_TEXT, LABEL_SUFFIX_MAX_LENGTH, LABEL_MAX_LENGTH };
+    module.exports = { AppletPanelStatusPresenter, writeAccessibleName, markedWeatherError, describeWeather, badFormatFallback, LABEL_SUFFIX_MAX_LENGTH, LABEL_MAX_LENGTH };
 }

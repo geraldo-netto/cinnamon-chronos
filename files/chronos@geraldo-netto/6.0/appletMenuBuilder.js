@@ -26,6 +26,7 @@ const AppletIssueReporter = require("./appletIssueReporter").AppletIssueReporter
 const UiVocabulary = require("./uiVocabulary");
 const Worldclocks = require("./worldclocks");
 const AstronomyView = require("./astronomyView");
+const WeatherCardView = require("./weatherCardView");
 const AppletTeardown = require("./appletTeardown");
 
 const _ = LocaleText.translate;
@@ -46,6 +47,7 @@ class AppletMenuBuilder {
         this._agenda = null;
         this._worldclocks = null;
         this._astronomy = null;
+        this._weatherCard = null;
         this._menu_items = [];
         this._issueReporter = null;
         this._layoutController = null;
@@ -110,7 +112,9 @@ class AppletMenuBuilder {
             onTimezoneChanged: this.context.onTimezoneChanged
         });
         this._worldclocks = worldclocks;
-        const astronomy = new AstronomyView.AstronomyView(contextBox);
+        const weatherCard = new WeatherCardView.WeatherCardView(contextBox);
+        this._weatherCard = weatherCard;
+        const astronomy = new AstronomyView.AstronomyView(weatherCard.astronomyBox);
         this._astronomy = astronomy;
         this._addSettingsMenuItems(issueReporter.label);
 
@@ -123,7 +127,7 @@ class AppletMenuBuilder {
             primaryBox: primary,
             contextBox,
             clocksActor: worldclocks.actor,
-            detailsActor: astronomy.actor,
+            detailsActor: weatherCard.actor,
             calbox,
             viewport: this._viewport,
             eventListActor: eventList && eventList.actor
@@ -135,6 +139,7 @@ class AppletMenuBuilder {
             calendar,
             worldclocks,
             astronomy,
+            weatherCard,
             issueReporter,
             goHomeButton: header.button,
             headerDate: header.date
@@ -242,6 +247,7 @@ class AppletMenuBuilder {
             // producers above have
             () => this._destroyOwned("_worldclocks"),
             () => this._destroyOwned("_astronomy"),
+            () => this._destroyOwned("_weatherCard"),
             () => {
                 // the applet's own context menu is Cinnamon's, and it holds these
                 // items — and each item's activate closure holds this builder,

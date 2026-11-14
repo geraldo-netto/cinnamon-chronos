@@ -285,8 +285,12 @@ retains the full rendered text.
 
 **Weather page**
 
-Weather-service credits and links are in About. Popup and tooltip weather
-descriptions contain conditions and status without provider footers.
+Weather-service credits and links are in About. The popup groups the local
+location, temperature, condition, update age, sun/moon pairs and timezone in one
+compact card. Update age uses the original fetch time, including cached readings.
+Loading and failure messages appear beside weather; retained readings are marked
+as last known. Recovery actions remain planned. Popup and tooltip descriptions
+contain conditions and status without provider footers.
 
 | Setting | Default | What it does |
 |---|---|---|

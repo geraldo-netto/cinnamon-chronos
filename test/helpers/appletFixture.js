@@ -315,6 +315,7 @@ rootModules.menuLayout = require(path.join(APPLET_DIR, "menuLayout.js"));
 
 const AppletModule = require(path.join(APPLET_DIR, "6.0", "applet.js"));
 const CoordinatorModule = require(path.join(APPLET_DIR, "6.0", "appletCoordinators.js"));
+const WeatherText = require(path.join(APPLET_DIR, "6.0", "weatherText.js"));
 const PanelStatusModule = require(path.join(APPLET_DIR, "6.0", "appletPanelStatus.js"));
 const MAX_SUFFIX = PanelStatusModule.LABEL_SUFFIX_MAX_LENGTH;
 // the one clampText appends, read from the module that owns it: the panel
@@ -524,7 +525,7 @@ function tooltipEntry(label, timezone, stamp, builtin) {
 module.exports = {
     assert, test, fs, path, makeRandom, APPLET_DIR, rootModules,
     AppletModule, CoordinatorModule, PanelStatusModule, MAX_SUFFIX, ELLIPSIS, Proto, panelStatus,
-    DateFormats, Weather, St, FUZZ_SEED, FixtureDateTime,
+    DateFormats, Weather, WeatherText, St, FUZZ_SEED, FixtureDateTime,
     clockStub, readingFrom, weatherCoordinator, suffixStub, updateStub, tooltipEntry,
     panelPort
 };

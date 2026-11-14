@@ -1,6 +1,6 @@
 const {
     assert, test, fs, path, makeRandom, APPLET_DIR, rootModules,
-    AppletModule, CoordinatorModule, PanelStatusModule, MAX_SUFFIX, Proto, panelStatus,
+    AppletModule, CoordinatorModule, PanelStatusModule, WeatherText, MAX_SUFFIX, Proto, panelStatus,
     Weather, FUZZ_SEED, clockStub, readingFrom, weatherCoordinator, suffixStub,
     updateStub, tooltipEntry, panelPort
 } = require("./helpers/appletFixture");
@@ -270,7 +270,8 @@ test("the astronomy popup updates only while it can be seen", () => {
     const updates = [];
     const place = { latitude: 41.9, longitude: 12.5 };
     stub._astronomy = { update: (model) => updates.push(model) };
-    stub._weatherCoordinator.currentPlace = () => place;
+    stub._weatherCard = { update() {} };
+    stub._weatherCoordinator.presentation = () => ({ visible: stub.show_weather, place });
     stub.show_weather = true;
     stub.show_astronomy = true;
     stub.desktop_settings = { use24h: true };
@@ -494,9 +495,9 @@ test("T1225: clock models omit provider metadata even before readings arrive", (
 
 test("translateWeatherError translates the known failures and passes others through", () => {
     assert.equal(
-        PanelStatusModule.translateWeatherError(Weather.WEATHER_ERRORS.LOCATION_NOT_FOUND),
+        WeatherText.translateWeatherError(Weather.WEATHER_ERRORS.LOCATION_NOT_FOUND),
         "Location not found");
-    assert.equal(PanelStatusModule.translateWeatherError("boom"), "boom");
+    assert.equal(WeatherText.translateWeatherError("boom"), "boom");
 });
 
 // T74 companion: the length gate is in UTF-16 units, the cut is in code points.
@@ -985,7 +986,7 @@ test("the accessible name speaks the error, or the condition, or neither", () =>
     assert.equal(announce({}), "10:00 — Rain", "the condition is spoken in words");
     // an error wins over a stale reading: the name must not claim it is raining
     assert.equal(announce({ weatherError: Weather.WEATHER_ERRORS.SERVICE_UNAVAILABLE }),
-        "10:00 — " + PanelStatusModule.translateWeatherError(Weather.WEATHER_ERRORS.SERVICE_UNAVAILABLE));
+        "10:00 — " + WeatherText.translateWeatherError(Weather.WEATHER_ERRORS.SERVICE_UNAVAILABLE));
     // weather off: neither the error nor the condition is anyone's business
     assert.equal(announce({ show_weather: false, weatherError: "boom" }), "10:00");
     assert.equal(announce({ show_weather: false }), "10:00");
@@ -1243,17 +1244,26 @@ test("a keyboard-opened popup shows weather status without world clocks", () => 
         show_worldclocks: false
     });
     stub._weatherCoordinator.error = Weather.WEATHER_ERRORS.NO_LOCATION;
+    const { WeatherCardView } = require(path.join(APPLET_DIR, "6.0", "weatherCardView.js"));
+    stub._weatherCard = new WeatherCardView({ add_actor() {} });
+    stub._astronomy = { update() {} };
+    stub.desktop_settings = { use24h: true };
+    stub._weatherCoordinator.presentation = () => ({ visible: true,
+        error: stub._weatherCoordinator.error, reading: stub._weatherCoordinator.reading });
 
     Proto._updateClockAndDate.call(stub);
 
-    assert.equal(stub._issueReporter.issues.get("panel"), "Set a weather location");
-    assert.equal(calls.weatherStatus.at(-1), "Set a weather location");
+    assert.equal(stub._issueReporter.issues.has("panel"), false);
+    assert.equal(calls.weatherStatus.at(-1), "");
+    assert.equal(stub._weatherCard.status.text, "Set a weather location");
+    assert.equal(stub._weatherCard.actor.visible, true);
 
     stub._weatherCoordinator.error = "";
     stub._weatherCoordinator.reading = { condition: "☀", temperatureC: 20 };
     Proto._updateClockAndDate.call(stub);
     assert.equal(stub._issueReporter.issues.has("panel"), false,
         "a successful reading leaves no redundant status row");
+    assert.equal(stub._weatherCard.status.visible, false);
 });
 
 test("the shared footer deduplicates issues and disappears after recovery", () => {
@@ -1358,7 +1368,7 @@ test("destroying the menu builder detaches its issue reporter", () => {
     }).destroy());
 });
 
-test("the footer aggregates weather, clocks, city readings, and format errors", () => {
+test("T1226: local weather errors stay in the card while other issues stay in the footer", () => {
     let footer = null;
     const view = {
         showWeather: true,
@@ -1387,8 +1397,8 @@ test("the footer aggregates weather, clocks, city readings, and format errors", 
     const model = presenter._clockRenderModel(entries);
     const issues = presenter.issueStatus(entries, model.issues);
     assert.match(issues, /Invalid time format/);
-    assert.match(issues, /Weather service unavailable/);
-    assert.equal(PanelStatusModule.translateWeatherError(Weather.WEATHER_ERRORS.OFFLINE),
+    assert.doesNotMatch(issues, /Weather service unavailable/);
+    assert.equal(WeatherText.translateWeatherError(Weather.WEATHER_ERRORS.OFFLINE),
         "No network connection", "the offline state has its own words");
     assert.match(issues, /Invalid timezone.*Broken/);
     assert.match(issues, /Tokyo.*Location not found/);
@@ -1782,6 +1792,7 @@ test("the menu builder owns and tears down the world clocks and the sky view", (
         builder.destroy();
 
         assert.deepEqual(destroyed, ["worldclocks", "astronomy"]);
+        assert.equal(ui.weatherCard._destroyed, true);
         assert.doesNotThrow(() => builder.destroy());
         assert.deepEqual(destroyed, ["worldclocks", "astronomy"],
             "and a second pass is a no-op");

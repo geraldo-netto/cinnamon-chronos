@@ -282,8 +282,8 @@ test("the popup view reuses one daily result and hides without cached coordinate
     });
 
     assert.equal(parent.children[0], view.actor);
-    assert.equal(view.actor.children.length, 3);
-    assert.equal(view.actor.children[2], view.grid);
+    assert.equal(view.actor.children.length, 2);
+    assert.equal(view.actor.children[1], view.grid);
     view.update({ visible: false, place: { latitude: 41.9, longitude: 12.48 }, use24h: true });
     view.update({ visible: true, place: null, use24h: true });
     assert.equal(view.actor.visible, false);
@@ -293,7 +293,6 @@ test("the popup view reuses one daily result and hides without cached coordinate
         latitude: 41.9, longitude: 12.48, timezone: "Asia/Seoul"
     }, use24h: true };
     view.update(request);
-    assert.equal(view.heading.text, "Today · Asia/Seoul", "T1174: sky data names its current civil day and zone");
     assert.equal(view.actor.visible, true);
     assert.equal(view.zoneLabel.visible, false,
         "a place that names its own zone says nothing extra");

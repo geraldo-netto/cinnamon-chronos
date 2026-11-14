@@ -1253,6 +1253,7 @@ test("a reading store built with no clock still answers", () => {
     assert.equal(store.isStale("lisbon"), false, "a key it does not hold is not stale");
     store.record("lisbon", record, "Open-Meteo");
     assert.equal(store.recordFor("lisbon"), record);
+    assert.ok(Number.isFinite(store.freshAtFor("lisbon")));
     assert.equal(store.isStale("lisbon"), false, "a reading taken now is not old");
 });
 
@@ -1267,12 +1268,14 @@ test("one reading store answers freshness for the panel and for a city", () => {
 
     assert.equal(store.has("lisbon"), false);
     assert.equal(store.recordFor("lisbon"), null);
+    assert.equal(store.freshAtFor("lisbon"), null);
     assert.equal(store.providerFor("lisbon"), "");
     assert.equal(store.isStale("lisbon"), false, "no reading is not a stale one");
 
     // the fetch time travels with the reading: a shared-cache hit hands over a
     // reading that may already be most of a period old
     store.record("lisbon", record, "Open-Meteo", now - 100_000);
+    assert.equal(store.freshAtFor("lisbon"), now - 100_000);
     assert.equal(store.recordFor("lisbon"), record);
     assert.equal(store.providerFor("lisbon"), "Open-Meteo");
     assert.equal(store.has("lisbon"), true);

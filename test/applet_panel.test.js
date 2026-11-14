@@ -1262,10 +1262,11 @@ test("OS timezone changes reconcile popup and city-weather clock projections", (
             },
             // the sunrise/sunset rows fall back to this machine's zone, and
             // that fallback is memoised behind a render key derived from it
+            _weatherCard: { refreshTimezone() {} },
             _astronomy: {
                 refreshTimezone: () => reconciled.push("astronomy")
             },
-            _updateAstronomy: () => reconciled.push("astronomy-redraw"),
+            _updateWeatherDetails: () => reconciled.push("astronomy-redraw"),
             _guarded: (source, fn) => fn()
         });
         stub._weatherCoordinator = new CoordinatorModule.AppletWeatherCoordinator({
@@ -1357,7 +1358,7 @@ test("side panels budget the free span beside a protruding applet label", () => 
 test("a timezone change before the popup exists reconciles nothing", () => {
     const stub = Object.assign(Object.create(Proto), {
         _astronomy: null,
-        _updateAstronomy: () => assert.fail("there is nothing built to redraw")
+        _updateWeatherDetails: () => assert.fail("there is nothing built to redraw")
     });
 
     // the setting can change while the menu has never been opened, so the

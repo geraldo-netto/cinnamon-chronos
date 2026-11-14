@@ -2521,3 +2521,26 @@ msgstr ""
 
 msgid "No saved location"
 msgstr ""
+
+msgid "Updated just now"
+msgstr ""
+
+msgid "Updated %s min ago"
+msgstr ""
+
+msgid "Updated %s h ago"
+msgstr ""
+
+msgid "Loading weather"
+msgstr ""
+
+msgid "Weather unavailable"
+msgstr ""
+
+msgid "Last known reading"
+msgstr ""
+
+msgid "Updated %s day ago"
+msgid_plural "Updated %s days ago"
+msgstr[0] ""
+msgstr[1] ""

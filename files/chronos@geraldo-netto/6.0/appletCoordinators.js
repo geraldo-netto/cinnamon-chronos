@@ -95,6 +95,20 @@ class AppletWeatherCoordinator {
         return this.weatherProvider.placeFor(settings.location);
     }
 
+    presentation() {
+        const settings = this.settings();
+        return {
+            visible: Boolean(settings.showWeather),
+            location: settings.location,
+            units: settings.units,
+            reading: this.reading,
+            pending: this.pending,
+            error: this.error,
+            place: this.currentPlace(),
+            freshAt: this.weatherProvider.readingTimeFor(settings.location, this.reading)
+        };
+    }
+
     cityReading(timezone) {
         const request = WorldclockData.timezoneWeatherRequest(timezone);
         return request && this.cityWeatherProvider ?
