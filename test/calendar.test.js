@@ -1712,6 +1712,81 @@ test("the pending marker survives until every in-flight month answers", () => {
         "the final answer renders the provider credit");
 });
 
+function annotationCutoffCalendar(t, mode) {
+    const holiday = makeHolidayStub({});
+    const calendar = makeCalendar({ holiday });
+    t.after(() => calendar.destroy());
+    calendar.setDate(civilDate(2026, 6, 9), true);
+    const staleCell = calendar._gridView.dayCells.find((cell) => cell.date.day === 14);
+    const state = { calendar, holiday, staleCell, changed: 0, newRequests: 0 };
+    calendar._gridHost.port.holidaysChanged = () => { state.changed++; };
+    calendar._gridHost.port.reportIssue = () => {
+        calendar._gridHost.port.reportIssue = () => {};
+        retireAnnotationCalendar(state, mode);
+        state.changedAtCutoff = state.changed;
+        state.labelAtCutoff = calendar._monthLabel.text;
+    };
+    return state;
+}
+
+function retireAnnotationCalendar(state, mode) {
+    const { calendar, holiday } = state;
+    if (mode === "destroy") calendar.destroy();
+    else if (mode === "rebuild") calendar._buildHeader();
+    else {
+        holiday.getHolidays = (year, month, done) => {
+            state.newRequests++;
+            const dates = Number(month) === 7 ?
+                new Map([["7/14", { name: "Current holiday", flags: ["public_holiday"] }]]) : new Map();
+            done(dates, "", "Current provider");
+        };
+        calendar._update();
+    }
+}
+
+function assertRetiredAnnotation(state, mode) {
+    const { calendar, staleCell } = state;
+    assert.notEqual(staleCell.holiday_name, "Retired holiday");
+    assert.equal(calendar._monthLabel.text, state.labelAtCutoff, "retired status cannot write the header");
+    assert.equal(state.changed, state.changedAtCutoff, "retired pass cannot announce selected-day changes");
+    const selected = calendar.holidayForDate(civilDate(2026, 6, 14));
+    if (mode === "nested render") assert.equal(selected.name, "Current holiday");
+    else assert.equal(selected, null);
+}
+
+for (const mode of ["destroy", "rebuild", "nested render"]) {
+    test(`T1254 asynchronous status ${mode} retires captured cells and selected-day publication`, (t) => {
+        const state = annotationCutoffCalendar(t, mode);
+        const pending = new Map();
+        state.holiday.getHolidays = (year, month, done) => pending.set(`${year}/${month}`, done);
+        // Keep the cutoff armed for the completed response rather than loading status.
+        const close = state.calendar._gridHost.port.reportIssue;
+        state.calendar._gridHost.port.reportIssue = () => {};
+        state.calendar._update();
+        for (const [key, done] of pending) {
+            if (key !== "2026/7") done(new Map(), "", "Retired provider");
+        }
+        state.calendar._gridHost.port.reportIssue = close;
+        pending.get("2026/7")(new Map([["7/14", {
+            name: "Retired holiday", flags: ["public_holiday"]
+        }]]), "Holiday service unavailable", "Retired provider");
+        assertRetiredAnnotation(state, mode);
+    });
+
+    test(`T1254 inline status ${mode} stops sibling month requests and final pending status`, (t) => {
+        const state = annotationCutoffCalendar(t, mode);
+        let retiredRequests = 0;
+        state.holiday.getHolidays = (_year, _month, done) => {
+            retiredRequests++;
+            done(new Map(), "Holiday service unavailable", "Retired provider");
+        };
+        state.calendar._update();
+        assert.equal(retiredRequests, 1, "no sibling request belongs to the retired pass");
+        if (mode === "nested render") assert.equal(state.newRequests, 3, "only the replacement pass dispatches");
+        assertRetiredAnnotation(state, mode);
+    });
+}
+
 function updatingCalendarFixture(months = ["2026/12", "2027/1"]) {
     const { CalendarRegistry } = require(path.join(APPLET_DIR, "calendarRegistry"));
     const registry = new CalendarRegistry();

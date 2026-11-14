@@ -265,8 +265,7 @@ class CalendarHolidayAnnotator {
         if (this.error) {
             return;
         }
-        this.host.reportIssue("holidays", "");
-        if (!this.monthLabel) {
+        if (!this._reportIssue("") || !this.monthLabel) {
             return;
         }
 
@@ -280,9 +279,7 @@ class CalendarHolidayAnnotator {
         this.error = error || "";
         this.provider = providerName || "";
         const status = this._statusText();
-        this.host.reportIssue("holidays", this.error ? status : "");
-
-        if (!this.monthLabel) {
+        if (!this._reportIssue(this.error ? status : "") || !this.monthLabel) {
             return;
         }
 
@@ -336,6 +333,16 @@ class CalendarHolidayAnnotator {
 
         const month = this._monthName();
         this.monthLabel.setAccessibleName(status ? joinPhrases(month, status) : month);
+    }
+
+    // The issue reporter is foreign code: it can destroy the calendar, rebuild
+    // the header or render a newer pass before it returns. Every one of those
+    // advances the generation, and a status reported by a retired pass writes
+    // nothing afterwards. Returns whether this report's pass is still current.
+    _reportIssue(text) {
+        const generation = this.host.holidayGeneration;
+        this.host.reportIssue("holidays", text);
+        return this._isCurrent(generation);
     }
 
     // an answer for a country the user has since changed away from owns nothing
@@ -452,7 +459,9 @@ class CalendarHolidayAnnotator {
         }
         pass.months.set(month, { dates: new Map(dates), error, provider: providerName });
         this._reportMonths(pass.months);
-        if (this._awaited === 0) {
+        // reporting hands control to the issue reporter, which may retire this
+        // pass; its captured cells and selected-day holidays are then not ours
+        if (this._isCurrent(pass.generation) && this._awaited === 0) {
             this._reconcileMonths(pass);
         }
     }
@@ -472,8 +481,9 @@ class CalendarHolidayAnnotator {
             // holidays were switched off, or the country was cleared: the marks
             // on the grid belong to a country the user is no longer asking about
             this.clearAnnotations(cells);
-            this.host.reportIssue("holidays", "");
-            this._report("");
+            if (this._reportIssue("")) {
+                this._report("");
+            }
             return;
         }
 
@@ -495,6 +505,11 @@ class CalendarHolidayAnnotator {
             this.host.requestHolidays(y, m, (dates, error, providerName) => {
                 this._receiveMonth(dates, error, providerName, pass, month);
             });
+            // an inline answer can retire this pass through its status report;
+            // its remaining months then belong to no pass and are not requested
+            if (!this._isCurrent(pass.generation)) {
+                return;
+            }
         }
 
         // a cached month answers inside getHolidays; anything still awaited is
