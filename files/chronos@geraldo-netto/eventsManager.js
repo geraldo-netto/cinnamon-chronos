@@ -168,8 +168,11 @@ var EventsManager = class EventsManager { // NOSONAR [S3504] -- GJS importer exp
     }
 
     _emit_event_index_changed() {
+        const revision = this._fetch_coordinator.activityRevision;
         this._emit_selected_date_events_changed(false);
-        this.emit("events-updated");
+        if (this._fetch_coordinator.ownsActivity(revision)) {
+            this.emit("events-updated");
+        }
     }
 
     _enqueue_event_mutation(mutation) {

@@ -287,6 +287,112 @@ function readyManager() {
     return manager;
 }
 
+function stopReviewManager(manager, operation) {
+    if (operation === "destroy") {
+        manager.destroy();
+    } else {
+        manager.settings.showEvents = false;
+        manager.disableIfOff(false);
+    }
+}
+
+const closingEventNotifications = {
+    disappearance: manager => manager._handle_client_disappeared(null, "calendar"),
+    removal: manager => manager._handle_removed_events(null, "unknown::ambiguous"),
+    pending: manager => {
+        manager._mutation_stream._pendingEmit = { selected_date_changed: true, events_changed: true };
+        manager._mutation_stream.flushPendingEmit();
+    }
+};
+
+for (const operation of ["destroy", "disable"]) {
+    for (const [name, notify] of Object.entries(closingEventNotifications)) {
+        test(`T1241: ${operation} during ${name} stops following event work`, () => {
+            const manager = readyManager();
+            try {
+                manager.select_date(civilAt(10 * DAY_S * 1000), true);
+                const updates = emitted(manager, "events-updated").length;
+                const requests = proxy.instance.set_time_range_calls.length;
+                manager.connect("selected-date-events-changed", () => stopReviewManager(manager, operation));
+                notify(manager);
+                assert.equal(timers.pending.size, 0);
+                assert.equal(emitted(manager, "events-updated").length, updates);
+                assert.equal(proxy.instance.set_time_range_calls.length, requests);
+                assert.equal(manager._mutation_stream._eventMutations.length, 0);
+            } finally {
+                manager.destroy();
+            }
+        });
+    }
+}
+
+test("T1241: a destroyed event coordinator refuses direct reload admission", () => {
+    const manager = readyManager();
+    manager.destroy();
+    manager.queue_reload_selected();
+    assert.equal(timers.pending.size, 0);
+});
+
+test("T1241: observer failure after teardown cannot restore mutation recovery", () => {
+    const manager = readyManager();
+    manager.select_date(civilAt(10 * DAY_S * 1000), true);
+    const failure = new Error("observer closed");
+    manager.connect("selected-date-events-changed", () => {
+        manager.destroy();
+        throw failure;
+    });
+    assert.throws(() => manager._handle_client_disappeared(null, "calendar"), error => error === failure);
+    assert.equal(timers.pending.size, 0);
+    assert.equal(manager._mutation_stream._eventMutations.length, 0);
+});
+
+test("T1241: closing from events-updated suppresses ambiguous reload", () => {
+    const manager = readyManager();
+    manager.select_date(civilAt(10 * DAY_S * 1000), true);
+    const requests = proxy.instance.set_time_range_calls.length;
+    manager.connect("events-updated", () => manager.destroy());
+    manager._handle_removed_events(null, "unknown::ambiguous");
+    assert.equal(proxy.instance.set_time_range_calls.length, requests);
+    assert.equal(timers.pending.size, 0);
+});
+
+test("T1241: closing while flushing notifications prevents the next mutation", () => {
+    const manager = readyManager();
+    manager.select_date(civilAt(10 * DAY_S * 1000), true);
+    let discards = 0;
+    let closedDiscards = 0;
+    const discard = manager._event_index.discard.bind(manager._event_index);
+    manager._event_index.discard = () => { discards++; discard(); };
+    manager._mutation_stream._pendingEmit = { selected_date_changed: true, events_changed: true };
+    manager.connect("selected-date-events-changed", () => {
+        manager.destroy();
+        closedDiscards = discards;
+    });
+    manager._handle_client_disappeared(null, "calendar");
+    assert.equal(discards, closedDiscards);
+    assert.equal(timers.pending.size, 0);
+});
+
+for (const operation of ["destroy", "disable"]) {
+    test(`T1241: ${operation} during resync admission stops its final notification`, () => {
+        const manager = readyManager();
+        manager.select_date(civilAt(10 * DAY_S * 1000), true);
+        const notifications = emitted(manager, "selected-date-events-changed").length;
+        const resync = manager._mutation_stream._onResync;
+        manager._mutation_stream._onResync = mutation => {
+            resync(mutation);
+            stopReviewManager(manager, operation);
+        };
+        try {
+            manager._enqueue_event_mutation({ type: "resync" });
+            assert.equal(emitted(manager, "selected-date-events-changed").length, notifications);
+            assert.equal(timers.pending.size, 0);
+        } finally {
+            manager.destroy();
+        }
+    });
+}
+
 function eventVariant({ id = "ev1", color = "#abc", summary = "s", allDay = false, startUnix, endUnix, modTime = 1 }) {
     return { deep_unpack: () => [id, color, summary, allDay, startUnix, endUnix, modTime] };
 }

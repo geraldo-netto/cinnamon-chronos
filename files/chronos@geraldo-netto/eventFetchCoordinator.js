@@ -59,6 +59,12 @@ var EventFetchCoordinator = class EventFetchCoordinator { // NOSONAR [S3504] -- 
     get lastUpdateTimestamp() { return this._lastUpdateTimestamp; }
     set lastUpdateTimestamp(value) { this._lastUpdateTimestamp = value; }
 
+    get activityRevision() { return this._activityGeneration; }
+
+    ownsActivity(revision) {
+        return !this._destroyed && revision === this._activityGeneration;
+    }
+
     stopGcTimer() {
         if (this._gcTimerId > 0) {
             Mainloop.source_remove(this._gcTimerId);
@@ -291,16 +297,13 @@ var EventFetchCoordinator = class EventFetchCoordinator { // NOSONAR [S3504] -- 
     }
 
     queueReloadSelected() {
+        if (this._destroyed) return;
         this.cancelReloadSelected();
         try {
             const activityGeneration = this._activityGeneration;
             const sourceId = Mainloop.idle_add(
                 () => {
-                    if (activityGeneration !== this._activityGeneration) {
-                        return GLib.SOURCE_REMOVE;
-                    }
-                    if (this._destroyed) {
-                        this._reloadSelectedId = 0;
+                    if (!this.ownsActivity(activityGeneration)) {
                         return GLib.SOURCE_REMOVE;
                     }
                     return this.idleDoReloadSelected();

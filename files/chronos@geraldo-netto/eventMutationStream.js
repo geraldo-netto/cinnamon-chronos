@@ -191,7 +191,9 @@ var EventMutationStream = class EventMutationStream { // NOSONAR [S3504] -- GJS 
             return this._applyAdd(mutation);
         }
 
+        const generation = this._generation;
         this.flushPendingEmit();
+        if (!this._current(generation)) return true;
         if (mutation.type === "remove") {
             this._applyRemoved(mutation.uids);
         } else if (mutation.type === "overflow") {
@@ -212,14 +214,20 @@ var EventMutationStream = class EventMutationStream { // NOSONAR [S3504] -- GJS 
             return;
         }
 
+        const generation = this._generation;
         let complete;
         try {
             complete = this._applyMutation(mutation);
         } catch (error) {
-            this._recoverFailure(mutation);
+            if (this._current(generation)) this._recoverFailure(mutation);
             throw error;
         }
 
+        if (!this._current(generation)) return;
+        this._retireMutation(mutation, complete);
+    }
+
+    _retireMutation(mutation, complete) {
         if (complete) {
             if (mutation.type === "overflow") {
                 this._overflowMutationQueued = false;
@@ -314,12 +322,13 @@ var EventMutationStream = class EventMutationStream { // NOSONAR [S3504] -- GJS 
     }
 
     applyResync(mutation = {}) {
+        const generation = this._generation;
         this._eventIndex.discard();
         this._markOverflow();
         // The fetch collaborator must make the replacement independently
         // runnable before a presentation listener is allowed to fail.
         this._onResync(mutation);
-        this._onEventIndexChanged();
+        if (this._current(generation)) this._onEventIndexChanged();
     }
 
     _accumulateOverflow(pending, result, flush, inputOverflowed) {
@@ -397,11 +406,12 @@ var EventMutationStream = class EventMutationStream { // NOSONAR [S3504] -- GJS 
             return;
         }
         this._pendingEmit = null;
+        const generation = this._generation;
 
         if (pending.selected_date_changed || pending.overflow_changed) {
             this._onSelectedDateChanged(false);
         }
-        if (pending.events_changed || pending.overflow_changed) {
+        if (this._current(generation) && (pending.events_changed || pending.overflow_changed)) {
             this._onEventsUpdated();
         }
     }
@@ -425,17 +435,26 @@ var EventMutationStream = class EventMutationStream { // NOSONAR [S3504] -- GJS 
             this._eventIndex.remove([uid]);
         }
 
+        const generation = this._generation;
         this._onSelectedDateChanged(false);
-        if (ambiguous) {
+        if (!this._current(generation)) return;
+        this._onEventsUpdated();
+        // Announce the completed removal before a replacement fetch can reset
+        // this stream. Either observer may close or disable its owner.
+        if (ambiguous && this._current(generation)) {
             this._onAmbiguousRemoval();
         }
-        this._onEventsUpdated();
     }
 
     _applyClientDisappeared() {
+        const generation = this._generation;
         this._eventIndex.discard();
         this._onEventIndexChanged();
-        this._onClientDisappeared();
+        if (this._current(generation)) this._onClientDisappeared();
+    }
+
+    _current(generation) {
+        return !this._destroyed && generation === this._generation;
     }
 
     _clearQueue() {
