@@ -71,6 +71,48 @@ def load_widgets():
     return WeatherLocationEntry, CountryComboBox, ClocksList
 
 
+def check_inline_reason(widget, entry, expected):
+    from gi.repository import Atk
+    label = widget.error_label
+    assert label.get_text() == expected
+    assert label.get_visible() == bool(expected)
+    assert label.get_line_wrap() and label.get_max_width_chars() == 60
+    widget.show_all()
+    assert label.get_visible() == bool(expected)
+    relation = entry.get_accessible().ref_relation_set().get_relation_by_type(Atk.RelationType.DESCRIBED_BY)
+    targets = relation.get_target() if relation is not None else []
+    assert (label.get_accessible() in targets) == bool(expected)
+
+
+def check_inline_layout(widget_type, schema, key, stored):
+    from gi.repository import Gtk
+    settings = MemorySettings(schema, key, stored)
+    widget = widget_type(schema[key], key, settings)
+    window = None
+    try:
+        window = Gtk.Window()
+        window.set_default_size(720, 200)
+        window.add(widget)
+        entry = getattr(widget, "entry", widget.content_widget)
+        if key == "country":
+            entry.set_text("W" * 64)
+            entry.emit("activate")
+        else:
+            settings.set_value(key, "W" * 500)
+        window.show_all()
+        drain_events()
+        assert widget.error_label.get_visible()
+        assert window.get_allocated_width() <= 960, window.get_allocated_width()
+        error_y = widget.error_label.translate_coordinates(window, 0, 0)[1]
+        entry_y = entry.translate_coordinates(window, 0, 0)[1]
+        assert error_y >= entry_y + entry.get_allocated_height()
+        assert not widget.error_label.get_can_focus()
+    finally:
+        widget.destroy()
+        if window is not None:
+            window.destroy()
+
+
 def check_weather(widget_type, schema, case):
     from gi.repository import Gdk
     key, raw = "weather-location", case["input"]
@@ -87,11 +129,13 @@ def check_weather(widget_type, schema, case):
         assert settings.get_value(key) == raw and settings.writes == before
         description = widget.content_widget.get_accessible().get_description()
         description.encode("utf-8")
+        check_inline_reason(widget, widget.content_widget, description)
         if not case["valid"]:
             assert case.get("refusal", "invalid Unicode") in description
         widget.content_widget.set_text("Genoa 🏙")
         widget.content_widget.emit("activate")
         assert settings.get_value(key) == "Genoa 🏙"
+        check_inline_reason(widget, widget.content_widget, "")
     finally:
         widget.destroy()
 
@@ -104,6 +148,7 @@ def check_country(widget_type, schema, case):
         message = widget.entry.get_accessible().get_description()
         assert case["diagnostic"] in message
         message.encode("utf-8")
+        check_inline_reason(widget, widget.entry, message)
         assert settings.get_value(key) == raw and not settings.writes
         settings.set_value(key, "ita")
         settings.set_value(key, raw)
@@ -172,6 +217,7 @@ def check_teardown(widget_type, schema, key, case):
         drain_events()
         window.destroy()
         assert observed == [""], (key, case["name"], observed)
+        assert settings.listeners.get(key) == [], (key, settings.listeners)
         assert settings.get_value(key) == case["expected"], (key, case["name"], settings.values)
         assert settings.writes[before:] == [(key, value) for value in case["writes"]], (
             key, case["name"], settings.writes[before:])
@@ -440,7 +486,9 @@ def run_isolated(directory):
     weather, country, clocks = load_widgets()
     schema = json.loads((APPLET / "6.0/settings-schema.json").read_text())
     fixture = json.loads((ROOT / "test/fixtures/settings_unicode_cases.json").read_text())
-    checks = 0
+    check_inline_layout(weather, schema, "weather-location", "Genoa")
+    check_inline_layout(country, schema, "country", "ita")
+    checks = 2
     for case in fixture["text"]:
         check_weather(weather, schema, case)
         checks += 1

@@ -356,6 +356,15 @@ class GtkStub:
     def pack_start(self, child, *args):
         self.children.append(child)
 
+    def pack_end(self, child, *args):
+        self.children.append(child)
+
+    def destroy(self):
+        for child in self.children:
+            destroy = getattr(child, "destroy", None)
+            if destroy:
+                destroy()
+
     def show_all(self): # NOSONAR [S1186] -- deliberate test seam
         pass
 
@@ -406,6 +415,15 @@ class GtkLabel(GtkStub):
 
     def set_max_width_chars(self, chars):
         self.max_width_chars = chars
+
+    def set_visible(self, visible):
+        self.visible = visible
+
+    def set_no_show_all(self, value):
+        self.no_show_all = value
+
+    def set_line_wrap_mode(self, mode):
+        self.wrap_mode = mode
 
     def set_selectable(self, selectable):
         self.selectable = selectable
@@ -645,7 +663,7 @@ class FakeSettings:
 
     def __init__(self, values=None):
         self.values = dict(values or {})
-        self.listeners = []
+        self.listeners = {}
         self.writes = []
 
     def get_value(self, key):
@@ -654,12 +672,11 @@ class FakeSettings:
     def set_value(self, key, value):
         self.values[key] = value
         self.writes.append((key, value))
-        for listened_key, callback in self.listeners:
-            if listened_key == key:
-                callback()
+        for callback in list(self.listeners.get(key, [])):
+            callback()
 
     def listen(self, key, callback):
-        self.listeners.append((key, callback))
+        self.listeners.setdefault(key, []).append(callback)
 
     def bind(self, key, bind_object, bind_prop, bind_dir, map_get, map_set): # NOSONAR [S1172] -- deliberate test seam
         self.bound = (key, bind_object, bind_prop)
@@ -740,6 +757,12 @@ class SettingsWidget(WidgetOwner):
 
     def pack_end(self, child, *args):
         self.children.append(child)
+
+    def set_orientation(self, orientation):
+        self.orientation = orientation
+
+    def set_spacing(self, spacing):
+        self.spacing = spacing
 
     def set_tooltip_text(self, text):
         self.tooltip = text
@@ -852,7 +875,8 @@ def install_stubs():
     repository = types.ModuleType("gi.repository")
     repository.Gdk = types.SimpleNamespace(WMFunction=types.SimpleNamespace(
         ALL=1, RESIZE=2, MOVE=4, MINIMIZE=8, MAXIMIZE=16, CLOSE=32))
-    repository.Pango = types.SimpleNamespace(EllipsizeMode=types.SimpleNamespace(END=3))
+    repository.Pango = types.SimpleNamespace(EllipsizeMode=types.SimpleNamespace(END=3),
+                                             WrapMode=types.SimpleNamespace(WORD_CHAR=2))
     gtk = types.SimpleNamespace(
         MessageDialog=GtkMessageDialog,
         DialogFlags=types.SimpleNamespace(MODAL=1),
@@ -878,6 +902,7 @@ def install_stubs():
         Window=GtkWindow,
         ScrolledWindow=GtkStub,
         ListStore=GtkListStore,
+        Entry=BindObject,
         EntryCompletion=GtkEntryCompletion,
         ComboBox=GtkComboBoxWithEntry,
     )

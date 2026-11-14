@@ -17,7 +17,7 @@ try:
     import pytz
 except ImportError:
     pytz = None
-from gi.repository import Atk, Gtk
+from gi.repository import Atk, Gtk, Pango
 from JsonSettingsWidgets import JSONSettingsBackend
 from xapp.SettingsWidgets import ComboBox
 
@@ -271,18 +271,43 @@ class CommitOnEditEnd:
     the same.
     """
 
+    def start_edit_lifetime(self):
+        self._edit_closed = False
+        self._edit_closing = False
+        self.connect("destroy", self.finish_edit_lifetime)
+
+    def detach_edit_listener(self):
+        listeners = self.settings.listeners.get(self.key, [])
+        if self._settings_changed_callback in listeners:
+            listeners.remove(self._settings_changed_callback)
+
+    def abort_edit_lifetime(self):
+        self._edit_closed = True
+        self.detach_edit_listener()
+        self.destroy()
+
+    def finish_edit_lifetime(self, *_args):
+        if self._edit_closed or self._edit_closing:
+            return
+        self._edit_closing = True
+        self.detach_edit_listener()
+        try:
+            self.commit_edit()
+        finally:
+            self._edit_closed = True
+            self._edit_closing = False
+
     def connect_edit_end_handlers(self, entry):
         # the mark describes text that is no longer on screen once the user
         # starts answering it
         entry.connect("changed", self.on_entry_edited)
         entry.connect("activate", self.on_edit_end)
         entry.connect("focus-out-event", self.on_edit_end)
-        # Gtk.Entry clears its text before its destroy signal. The enclosing
-        # settings widget still owns the live entry during its own destruction.
-        self.connect("destroy", self.on_edit_end)
+        # finish_edit_lifetime commits before GTK destroys the owned entry.
 
     def on_edit_end(self, *args) -> bool:
-        self.commit_edit()
+        if not self._edit_closed and not self._edit_closing:
+            self.commit_edit()
         # False: an 'activate', a focus change or a teardown carries on as it
         # would have
         return False
@@ -315,6 +340,40 @@ def set_error_state(label, is_error):
         style.add_class(ERROR_STYLE_CLASS)
     else:
         style.remove_class(ERROR_STYLE_CLASS)
+
+
+def build_inline_field(owner, label, control, expand=False):
+    """The enclosing widget owns the row and its non-focusable error label."""
+    owner.set_orientation(Gtk.Orientation.VERTICAL)
+    owner.set_spacing(4)
+    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+    owner.pack_start(row, False, False, 0)
+    row.pack_start(label, False, False, 0)
+    row.pack_end(control, expand, expand, 0)
+    error = Gtk.Label(xalign=0)
+    owner.pack_start(error, False, False, 0)
+    error.set_line_wrap(True)
+    error.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+    error.set_max_width_chars(60)
+    error.set_no_show_all(True)
+    error.set_visible(False)
+    return error
+
+
+def show_inline_error(owner, entry, label, reason):
+    reason = diagnostic_text(reason)
+    label.set_text(reason)
+    if owner._edit_closed:
+        return
+    label.set_visible(bool(reason))
+    if owner._edit_closed:
+        return
+    set_error_state(label, bool(reason))
+    if owner._edit_closed:
+        return
+    set_invalid(entry, bool(reason), reason)
+    if not owner._edit_closed:
+        describe_widget(entry, label, reason)
 
 
 def set_invalid(widget, is_invalid, description=""):

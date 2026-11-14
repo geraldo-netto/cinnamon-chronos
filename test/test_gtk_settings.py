@@ -97,6 +97,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
     def test_fixture_dispatch_covers_unicode_weather_country_and_clock_neighbors(self):
         with mock.patch.object(CHECK, "verify_isolation"), \
                 mock.patch.object(CHECK, "load_widgets", return_value=("weather", "country", "clocks")), \
+                mock.patch.object(CHECK, "check_inline_layout") as inline_layout, \
                 mock.patch.object(CHECK, "check_weather") as weather, \
                 mock.patch.object(CHECK, "check_country") as country, \
                 mock.patch.object(CHECK, "check_teardown") as teardown, \
@@ -105,6 +106,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "check_country_dialog_types", return_value=21) as country_types, \
                 mock.patch.object(CHECK, "check_clocks") as clocks, redirect_stdout(io.StringIO()):
             self.assertEqual(CHECK.run_isolated(Path("/private")), 0)
+        self.assertEqual(inline_layout.call_count, 2)
         self.assertEqual(weather.call_count, 22)
         self.assertEqual(country.call_count, 8)
         self.assertTrue(all(not call.args[2]["valid"] for call in country.call_args_list))

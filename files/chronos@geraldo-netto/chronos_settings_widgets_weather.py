@@ -18,7 +18,8 @@ shared timezone resolver; chronos_settings_i18n owns the translation binding.
 from __future__ import annotations
 
 from JsonSettingsWidgets import JSONSettingsBackend
-from xapp.SettingsWidgets import Entry
+from xapp.SettingsWidgets import SettingsLabel, SettingsWidget
+from gi.repository import Gtk
 from typing import Optional
 
 # the shared halves: one folded-substring matcher and one process-wide
@@ -99,7 +100,7 @@ def weather_cities() -> list[str]:
     return _WEATHER_CITIES
 
 
-class WeatherLocationEntry(common.CommitOnEditEnd, Entry, JSONSettingsBackend):
+class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBackend):
     """The weather location, typed with city-name suggestions.
 
     A plain entry against a geocoder is a guessing game: the user types a name,
@@ -132,9 +133,22 @@ class WeatherLocationEntry(common.CommitOnEditEnd, Entry, JSONSettingsBackend):
         self.key = key
         self.settings = settings
 
-        Entry.__init__(self, label=info.get("description", ""),
-                       expand_width=True, tooltip=info.get("tooltip", ""))
+        SettingsWidget.__init__(self)
+        try:
+            self.start_edit_lifetime()
+            self._build_field(info)
+            self.attach()
+            self.suggest_from_timezone()
+        except Exception:
+            self.abort_edit_lifetime()
+            raise
+
+    def _build_field(self, info):
+        self.label = SettingsLabel(info.get("description", ""))
+        self.content_widget = Gtk.Entry()
         self.bind_object = self.content_widget
+        self.error_label = common.build_inline_field(self, self.label, self.content_widget, expand=True)
+        self.set_tooltip_text(info.get("tooltip", ""))
 
         if hasattr(self.content_widget, "set_placeholder_text"):
             self.content_widget.set_placeholder_text(WEATHER_LOCATION_HINT)
@@ -144,8 +158,6 @@ class WeatherLocationEntry(common.CommitOnEditEnd, Entry, JSONSettingsBackend):
         self.completion = None
         self._completion_loaded = False
 
-        self.attach()
-        self.suggest_from_timezone()
 
     def mark_refused(self, text):
         """Mark the field, and say why, when a location will not be saved.
@@ -155,11 +167,15 @@ class WeatherLocationEntry(common.CommitOnEditEnd, Entry, JSONSettingsBackend):
         value, written elsewhere, which normalizes to "" on load. The original
         value stays saved until the user enters a valid replacement.
         """
+        if self._edit_closed:
+            return
         reason = weather_location_refusal(text)
-        common.set_invalid(self, bool(reason), reason)
+        common.show_inline_error(self, self.content_widget, self.error_label, reason)
 
     def on_setting_changed(self, *args):
         # The key changed under the dialog, for example in another settings window.
+        if self._edit_closed or self._edit_closing:
+            return
         stored = self.get_value()
         text = normalize_weather_location(stored)
         if self.content_widget.get_text() != text:
@@ -172,7 +188,8 @@ class WeatherLocationEntry(common.CommitOnEditEnd, Entry, JSONSettingsBackend):
     def on_entry_edited(self, *args):
         # This changes only the field state. Saving still belongs to commit(), so
         # typing a replacement neither writes the key nor starts geocoding it.
-        self.mark_refused(self.content_widget.get_text())
+        if not self._edit_closed:
+            self.mark_refused(self.content_widget.get_text())
 
     def connect_widget_handlers(self, *args):
         self.content_widget.connect("focus-in-event", self.ensure_completion)
@@ -181,7 +198,7 @@ class WeatherLocationEntry(common.CommitOnEditEnd, Entry, JSONSettingsBackend):
         self.connect_edit_end_handlers(self.content_widget)
 
     def ensure_completion(self, *args) -> bool:  # NOSONAR [S3516] -- False propagates the GTK focus event
-        if self._completion_loaded:
+        if self._edit_closed or self._completion_loaded:
             return False
 
         self._completion_loaded = True
@@ -192,16 +209,23 @@ class WeatherLocationEntry(common.CommitOnEditEnd, Entry, JSONSettingsBackend):
     def on_suggestion_picked(self, completion, model, tree_iter) -> bool:
         # a picked suggestion is a finished edit: save it without waiting for the
         # user to leave the field
+        if self._edit_closed:
+            return True
         city = model[tree_iter][0]
         self.content_widget.set_text(city)
+        if self._edit_closed:
+            return True
         self.content_widget.set_position(-1)
         self.commit(city)
         return True
 
     def commit_edit(self):
-        self.commit(self.content_widget.get_text())
+        if not self._edit_closed:
+            self.commit(self.content_widget.get_text())
 
     def commit(self, text) -> str:
+        if self._edit_closed:
+            return ""
         if refuses_weather_location(text):
             self.mark_refused(text)
             return ""
@@ -220,13 +244,22 @@ class WeatherLocationEntry(common.CommitOnEditEnd, Entry, JSONSettingsBackend):
             self.mark_refused(self.get_value())
             return ""
 
-        self.mark_refused("")
-        if self.content_widget.get_text() != location:
-            self.content_widget.set_text(location)
-            self.content_widget.set_position(-1)
-        if location == (self.get_value() or ""):
-            return ""
+        return self._save_location(location)
 
+    def _show_normalized_location(self, location):
+        if self.content_widget.get_text() == location:
+            return
+        self.content_widget.set_text(location)
+        if not self._edit_closed:
+            self.content_widget.set_position(-1)
+
+    def _save_location(self, location):
+        self.mark_refused("")
+        if self._edit_closed:
+            return ""
+        self._show_normalized_location(location)
+        if self._edit_closed or location == (self.get_value() or ""):
+            return ""
         self.set_value(location)
         return location
 

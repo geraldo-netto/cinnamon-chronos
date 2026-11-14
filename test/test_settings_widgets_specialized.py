@@ -37,6 +37,76 @@ class WeatherLocationCompletionTest(unittest.TestCase):
         return (entry.get_style_context().classes,
                 entry.get_accessible().description)
 
+    def test_t1169_weather_reason_is_visible_and_clears_with_correction(self):
+        raw = "x" * (self.module.MAX_WEATHER_LOCATION_LENGTH + 1)
+        widget, settings = self.entry({"weather-location": raw})
+        self.assertTrue(widget.error_label.visible)
+        self.assertEqual(widget.error_label.text, "This location is too long to save")
+        self.assertTrue(widget.error_label.line_wrap)
+        self.assertTrue(widget.error_label.no_show_all)
+        self.assertEqual(settings.writes, [])
+        widget.bind_object.set_text("Genoa")
+        widget.on_entry_edited()
+        self.assertFalse(widget.error_label.visible)
+        self.assertEqual(widget.error_label.text, "")
+        self.assertEqual(widget.bind_object.get_accessible().relationships, [])
+        self.assertEqual(settings.get_value("weather-location"), raw)
+
+    def test_t1208_weather_listener_detaches_and_late_callbacks_do_nothing(self):
+        widget, settings = self.entry({"weather-location": "Genoa"})
+        widget.destroy()
+        self.assertEqual(settings.listeners["weather-location"], [])
+        with mock.patch.object(widget.content_widget, "set_text") as write, \
+                mock.patch.object(widget.error_label, "set_text") as error:
+            widget.on_setting_changed()
+            widget.on_entry_edited()
+            widget.on_edit_end()
+        write.assert_not_called()
+        error.assert_not_called()
+        self.assertEqual(settings.writes, [])
+
+    def test_t1208_failed_weather_attachment_releases_listener_and_widget(self):
+        failed = []
+
+        def fail(owner):
+            failed.append(owner)
+            raise RuntimeError("attach failed")
+
+        with mock.patch.object(self.module.WeatherLocationEntry, "connect_widget_handlers", fail):
+            with self.assertRaisesRegex(RuntimeError, "attach failed"):
+                self.entry()
+        self.assertTrue(failed[0].destroyed)
+        self.assertEqual(failed[0].settings.listeners["weather-location"], [])
+
+    def test_t1208_closing_from_entry_change_stops_cursor_updates(self):
+        for action in ("suggestion", "commit"):
+            widget, settings = self.entry({"weather-location": "Lisbon"})
+            original = widget.content_widget.set_text
+
+            def close(text):
+                original(text)
+                widget.destroy()
+
+            with mock.patch.object(widget.content_widget, "set_text", close), \
+                    mock.patch.object(widget.content_widget, "set_position") as cursor:
+                if action == "suggestion":
+                    widget.on_suggestion_picked(None, [["Genoa"]], 0)
+                else:
+                    widget.commit(" Genoa ")
+            cursor.assert_not_called()
+            self.assertEqual(settings.get_value("weather-location"), "Genoa")
+            widget.mark_refused("bad")
+
+    def test_t1208_closing_from_error_notification_stops_display_updates(self):
+        for handoff, later in (("set_text", "set_visible"), ("set_visible", "get_style_context")):
+            widget, _settings = self.entry({"weather-location": "Lisbon"})
+            with mock.patch.object(widget, "commit_edit"), \
+                    mock.patch.object(widget.error_label, handoff, side_effect=lambda *_args: widget.destroy()), \
+                    mock.patch.object(widget.error_label, later) as update:
+                widget.mark_refused("W" * 500)
+            update.assert_not_called()
+            widget.mark_refused("bad")
+
     def test_weather_whitespace_matches_runtime_and_saved_location(self):
         cases = json.loads(
             (Path(__file__).parent / "fixtures" / "settings_whitespace_cases.json").read_text())
@@ -459,6 +529,62 @@ class CountryComboBoxTest(unittest.TestCase):
         entry = widget.entry
         return (entry.get_style_context().classes,
                 entry.get_accessible().description)
+
+    def test_t1169_country_reason_is_visible_and_has_one_accessible_relation(self):
+        widget, settings = self.combo("prt")
+        widget.content_widget.type_text("Atlantis")
+        widget.on_edit_end()
+        self.assertTrue(widget.error_label.visible)
+        self.assertIn("Atlantis is not in the list", widget.error_label.text)
+        self.assertTrue(widget.error_label.line_wrap)
+        widget.mark_refused("Atlantis")
+        self.assertEqual(len(widget.entry.get_accessible().relationships), 1)
+        widget.entry.set_text("Brazil")
+        widget.on_entry_edited()
+        self.assertFalse(widget.error_label.visible)
+        self.assertEqual(widget.entry.get_accessible().relationships, [])
+        self.assertEqual(settings.writes, [])
+
+    def test_t1209_refused_country_display_is_bounded_and_native_safe(self):
+        widget, settings = self.combo("prt")
+        for raw in ("W" * 10000, "bad\0\n\u202e\udcff", "界" * 1000, "🌙" * 1000):
+            with self.subTest(raw=raw[:20]):
+                widget.mark_refused(raw)
+                text = widget.error_label.text
+                self.assertLessEqual(len(text), 150)
+                self.assertIn("is not in the list, so the holiday country is unchanged", text)
+                self.assertNotIn("\0", text)
+                self.assertNotIn("\n", text)
+                self.assertNotIn("\u202e", text)
+                text.encode("utf-8")
+                self.assertEqual(widget.entry.get_accessible().description, text)
+        self.assertEqual(settings.writes, [])
+
+    def test_t1208_country_listener_detaches_without_removing_neighbors(self):
+        widget, settings = self.combo("prt")
+        neighbor = mock.Mock()
+        settings.listen("country", neighbor)
+        widget.destroy()
+        self.assertEqual(settings.listeners["country"], [neighbor])
+        with mock.patch.object(widget.content_widget, "set_active_iter") as select:
+            widget.on_setting_changed()
+            widget.on_combo_changed(widget.content_widget)
+            widget.on_edit_end()
+        select.assert_not_called()
+        self.assertEqual(settings.get_value("country"), "prt")
+
+    def test_t1208_failed_country_attachment_releases_listener_and_widget(self):
+        failed = []
+
+        def fail(owner):
+            failed.append(owner)
+            raise RuntimeError("attach failed")
+
+        with mock.patch.object(self.module.CountryComboBox, "connect_widget_handlers", fail):
+            with self.assertRaisesRegex(RuntimeError, "attach failed"):
+                self.combo()
+        self.assertTrue(failed[0].destroyed)
+        self.assertEqual(failed[0].settings.listeners["country"], [])
 
     def test_a_refused_country_says_so_instead_of_silently_snapping_back(self):
         # T834: the restore is what makes a message necessary — afterwards the

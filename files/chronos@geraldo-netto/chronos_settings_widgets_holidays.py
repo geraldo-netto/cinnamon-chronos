@@ -22,6 +22,7 @@ from gi.repository import Gtk
 
 import chronos_settings_widgets_common as common
 from chronos_timezone_data import completion_key
+from chronos_text import diagnostic_text, sanitize_control_characters
 from chronos_settings_i18n import _
 
 COUNTRY_HINT = _("Type a country name")
@@ -36,6 +37,15 @@ def country_options(options: dict) -> list[tuple[str, str]]:
     alphabetically. Sorting here would bury the off switch in the C's.
     """
     return [(value, label) for label, value in options.items()]
+
+
+def country_refusal_reason(value):
+    if not value:
+        return ""
+    displayed = sanitize_control_characters(diagnostic_text(value[:common.MAX_COMPLETION_INPUT_LENGTH]))
+    if len(value) > common.MAX_COMPLETION_INPUT_LENGTH:
+        displayed += "…"
+    return COUNTRY_NOT_LISTED % displayed
 
 
 class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBackend):
@@ -68,6 +78,15 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
 
         SettingsWidget.__init__(self)
 
+        try:
+            self.start_edit_lifetime()
+            self._build_field(info)
+            self.attach()
+        except Exception:
+            self.abort_edit_lifetime()
+            raise
+
+    def _build_field(self, info):
         self.model = Gtk.ListStore(str, str, str)
         self.option_map = {}
         # the same rows keyed by their folded label, so a name typed in full can
@@ -90,13 +109,10 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
         # entry took arbitrary text and the match func scanned it once per row
         # of the model on every keystroke, on the GTK main thread
         self.entry.set_max_length(common.MAX_COMPLETION_INPUT_LENGTH)
+        self.error_label = common.build_inline_field(self, self.label, self.content_widget)
+        self.set_tooltip_text(info.get("tooltip", ""))
         self.completion = self.attach_completion()
 
-        self.pack_start(self.label, False, False, 0)
-        self.pack_end(self.content_widget, False, False, 0)
-        self.set_tooltip_text(info.get("tooltip", ""))
-
-        self.attach()
 
     def attach_completion(self):
         # the combo's own model: the row the user picks is a row the combo can be
@@ -108,7 +124,8 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
     def on_completion_selected(self, completion, model, tree_iter) -> bool:
         # setting the row active fills the entry from the model and emits
         # 'changed', which is what writes the value
-        self.content_widget.set_active_iter(tree_iter)
+        if not self._edit_closed:
+            self.content_widget.set_active_iter(tree_iter)
         return True
 
     def on_setting_changed(self, *args):
@@ -123,6 +140,8 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
         schema default; do that, and when even the default is not on offer say
         which code was refused rather than blanking silently.
         """
+        if self._edit_closed or self._edit_closing:
+            return
         self.value = self.get_value()
         if not isinstance(self.value, str):
             self.value = self.default
@@ -138,7 +157,8 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
                 # nothing to heal to. No row goes active, so on_combo_changed
                 # early-returns and this mark stays up.
                 self.mark_refused(refused)
-        self.content_widget.set_active_iter(self.option_map.get(self.value))
+        if not self._edit_closed:
+            self.content_widget.set_active_iter(self.option_map.get(self.value))
 
     def mark_refused(self, typed):
         """Say that a typed name was refused, or take the mark back off.
@@ -149,9 +169,11 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
         the shared affordance the world-clock dialog uses, so the field is
         marked for a theme and described for a screen reader in one call.
         """
+        if self._edit_closed:
+            return
         self.refused = typed or ""
-        common.set_invalid(self.entry, bool(self.refused),
-                           COUNTRY_NOT_LISTED % self.refused if self.refused else "")
+        reason = country_refusal_reason(self.refused)
+        common.show_inline_error(self, self.entry, self.error_label, reason)
 
     def connect_widget_handlers(self, *args):
         self.content_widget.connect('changed', self.on_combo_changed)
@@ -164,6 +186,8 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
             self.mark_refused(None)
 
     def on_combo_changed(self, widget):
+        if self._edit_closed:
+            return
         tree_iter = widget.get_active_iter()
         # None while the user is typing: half a country name is not a choice
         if tree_iter is None:
@@ -181,7 +205,8 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
         self.set_value(value)
 
     def commit_edit(self):
-        self.restore_entry_text()
+        if not self._edit_closed:
+            self.restore_entry_text()
 
     def restore_entry_text(self):
         # A country typed out in full used to be thrown away. GtkComboBox's

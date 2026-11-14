@@ -291,6 +291,9 @@ an empty location. Reopening the settings dialog or reloading the applet keeps
 it empty, and the panel retains its setup warning. Suggestions use local data;
 no IP geolocation service is queried. See [settings behavior](https://github.com/geraldo-netto/cinnamon-chronos/blob/develop/docs/settings-behavior.md)
 for commit semantics and system-file validation.
+Country and weather fields show a wrapped explanation below rejected input.
+Typing a correction clears that explanation; edits still save only when the
+existing field workflow finishes, not on every keystroke.
 
 When weather and **Show sun and moon times** are enabled, the popup also shows
 today's sunrise, sunset, moonrise, and moonset. It reuses the geocoder's retained
