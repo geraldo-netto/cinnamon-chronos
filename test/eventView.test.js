@@ -1908,3 +1908,25 @@ test("the events list says what it is a list of", () => {
     assert.equal(list.events_box.options.accessible_role, Atk.Role.LIST);
     assert.equal(list.events_box.accessible_name, "Events for the selected day");
 });
+
+
+test("T1175: a refresh failure is said beside the stale events and clears on recovery", () => {
+    const issues = new Map();
+    const list = new EventView.EventList(desktopSettings(), undefined,
+        (source, message) => issues.set(source, message));
+    assert.equal(list.events_refresh_label.visible, false);
+    assert.match(list.events_refresh_label.text, /could not be refreshed/);
+    assert.ok(list.actor.children.includes(list.events_refresh_label));
+    list.set_refresh_failed(true);
+    assert.equal(list.events_refresh_label.visible, true);
+    assert.match(issues.get("events-refresh"), /could not be refreshed/,
+        "the shared owner still knows the issue");
+    list.set_unavailable(true);
+    assert.equal(list.events_refresh_label.visible, false,
+        "T1175: an unavailable service is said once, by its own text");
+    list.set_unavailable(false);
+    assert.equal(list.events_refresh_label.visible, true);
+    list.set_refresh_failed(false);
+    assert.equal(list.events_refresh_label.visible, false, "T1175: recovery clears the local status");
+    assert.equal(issues.get("events-refresh"), "");
+});

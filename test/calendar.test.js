@@ -809,7 +809,7 @@ test("the holiday map is compared entry by entry, not by serialising it", () => 
     assert.equal(changes, 7, "and a month that loses its holidays is a change");
 });
 
-test("holiday failures reach the shared footer and recovery clears them", () => {
+test("holiday failures reach the shared issue owner and recovery clears them", () => {
     const issues = [];
     const label = new MockActor();
     const annotator = new AnnotationsModule.CalendarHolidayAnnotator(makeHost({
@@ -3774,4 +3774,23 @@ test("T1154: calendar destruction disconnects its stage focus observer", t => {
     assert.equal(h.stage.signals.size, 0);
     assert.equal(h.cal._navigation.focusAfterSetDate, false);
     new MockActor().grab_key_focus();
+});
+
+test("T1175: a holiday failure is said by the month header, not repeated in the footer", (t) => {
+    const { AppletIssueReporter } = require(path.join(APPLET_DIR, "6.0", "appletIssueReporter.js"));
+    const footer = { text: "", visible: false, set_text(text) { this.text = text; } };
+    const reporter = new AppletIssueReporter(footer);
+    const holiday = makeHolidayStub({}, "Holiday service unavailable");
+    const calendar = new CalendarModule.Calendar(makeSettings(), makeEventsManager(null), holiday,
+        makeDesktopSettings(), reporter.set.bind(reporter));
+    t.after(() => calendar.destroy());
+    calendar.setDate(civilDate(2026, 6, 9), true);
+    assert.equal(calendar._holidayReasonLabel.visible, true, "T1175: the reason sits beside the month");
+    assert.match(calendar._holidayReasonLabel.text, /Holiday service unavailable/);
+    assert.match(reporter.current("holidays"), /Holiday service unavailable/);
+    assert.equal(footer.text, "", "T1175: the footer does not announce it a second time");
+    holiday.getHolidays = (_year, _month, done) => done(new Map(), "", "stub-provider");
+    calendar._update();
+    assert.equal(calendar._holidayReasonLabel.visible, false, "T1175: recovery clears the local status");
+    assert.equal(reporter.current("holidays"), "");
 });

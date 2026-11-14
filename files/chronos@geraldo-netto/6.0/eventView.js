@@ -445,6 +445,17 @@ class EventList {
         this.events_overflow_label.get_clutter_text().ellipsize =
             Pango.EllipsizeMode.NONE;
         this.actor.add_actor(this.events_overflow_label);
+        // the refresh failure is said beside the events it leaves stale, not
+        // only in the popup footer
+        this.events_refresh_label = new St.Label({
+            style_class: "calendar-events-overflow-label",
+            text: EVENTS_REFRESH_FAILED_TEXT,
+            visible: false
+        });
+        this.events_refresh_label.get_clutter_text().line_wrap = true;
+        this.events_refresh_label.get_clutter_text().ellipsize =
+            Pango.EllipsizeMode.NONE;
+        this.actor.add_actor(this.events_refresh_label);
     }
 
     _onDateButtonPress(_actor, event) {
@@ -776,6 +787,8 @@ class EventList {
 
     _syncIssues() {
         const reporting = this._reportingEnabled;
+        // an unavailable service has no events to call stale; its own text says why
+        this.events_refresh_label.visible = this._refreshFailed && !this._unavailable;
         this._reportIssue(
             "events-overflow", reporting && this._overflowed ? EVENTS_OVERFLOW_TEXT : "");
         this._reportIssue(

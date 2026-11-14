@@ -1294,20 +1294,58 @@ test("the shared footer deduplicates issues and disappears after recovery", () =
     reporter.set("weather", "Weather service unavailable");
     assert.equal(label.writes, weatherWrites,
         "repeated failures with the same text are idempotent");
-    reporter.set("holidays", "Weather service unavailable");
-    reporter.set("events", "Calendar events could not be refreshed.");
+    reporter.set("panel", "Weather service unavailable");
+    reporter.set("runtime", "Something went wrong.");
     assert.equal(label.text,
-        "⚠ Weather service unavailable\n⚠ Calendar events could not be refreshed.");
+        "⚠ Weather service unavailable\n⚠ Something went wrong.");
     assert.equal(label.accessible_name, label.text);
     assert.equal(label.visible, true);
 
     reporter.set("weather", "");
     assert.match(label.text, /Weather service unavailable/,
         "another source still owns the deduplicated message");
-    reporter.set("holidays", "");
-    reporter.set("events", "");
+    reporter.set("panel", "");
+    reporter.set("runtime", "");
     assert.equal(label.text, "");
     assert.equal(label.visible, false);
+});
+
+function footerLabel() {
+    return {
+        text: "", visible: false, writes: 0,
+        set_text(text) {
+            this.text = text;
+            this.writes++;
+        },
+        set_accessible_name(name) { this.accessible_name = name; }
+    };
+}
+
+test("T1175: simultaneous failures are each said once, beside their content", () => {
+    const { AppletIssueReporter, LOCAL_ISSUE_SOURCES } = require(
+        path.join(APPLET_DIR, "6.0", "appletIssueReporter.js"));
+    assert.deepEqual([...LOCAL_ISSUE_SOURCES].sort(),
+        ["calendar-service", "events-overflow", "events-refresh", "holidays"]);
+    const label = footerLabel();
+    const reporter = new AppletIssueReporter(label);
+    const writes = label.writes;
+    reporter.set("holidays", "Holiday service unavailable — Enrico");
+    reporter.set("events-refresh", "Calendar events could not be refreshed.");
+    reporter.set("calendar-service", "Calendar events are unavailable");
+    assert.equal(label.writes, writes, "T1175: locally shown issues never rewrite the footer");
+    reporter.set("panel", "Weather service unavailable");
+    assert.equal(label.text, "⚠ Weather service unavailable",
+        "T1175: the footer keeps only the issue with no local place");
+    assert.equal(reporter.current("holidays"), "Holiday service unavailable — Enrico",
+        "the reporter still owns every current issue");
+    reporter.set("panel", "");
+    assert.equal(label.visible, false);
+    assert.equal(reporter.current("events-refresh"), "Calendar events could not be refreshed.",
+        "T1175: one recovery cannot clear a simultaneous failure");
+    reporter.set("holidays", "");
+    assert.equal(reporter.current("holidays"), "");
+    reporter.detach();
+    assert.doesNotThrow(() => reporter.set("panel", "late teardown issue"));
 });
 
 // T706: reloading the applet disposed the footer label with the menu, then a

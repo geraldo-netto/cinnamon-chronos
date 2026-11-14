@@ -14,13 +14,19 @@
 const TextUtils = require("./textUtils");
 
 const ISSUE_MARKER = TextUtils.WARNING_MARKER;
+// Issues whose own content already says them: the month header's reason line
+// and the event column's status rows. Writing them in the footer too announced
+// every holiday or calendar failure twice.
+const LOCAL_ISSUE_SOURCES = new Set(["holidays", "events-overflow", "events-refresh", "calendar-service"]);
 
-// One footer owns every current user-facing problem. Sources update their own
-// key, so a recovered weather request cannot erase a simultaneous calendar
-// failure, and repeated ticks cannot duplicate the same sentence.
+// One reporter owns every current user-facing problem. Sources update their
+// own key, so a recovered weather request cannot erase a simultaneous calendar
+// failure, and repeated ticks cannot duplicate the same sentence. The footer
+// shows the problems that have no place beside their content.
 class AppletIssueReporter {
-    constructor(label) {
+    constructor(label, localSources = LOCAL_ISSUE_SOURCES) {
         this.label = label;
+        this._localSources = localSources;
         this._issues = new Map();
         this._rendered = null;
         this._render();
@@ -41,13 +47,20 @@ class AppletIssueReporter {
         } else if (!this._issues.delete(key)) {
             return;
         }
-        this._render();
+        if (!this._localSources.has(key)) {
+            this._render();
+        }
+    }
+
+    current(source) {
+        return this._issues.get(source) || "";
     }
 
     _messages() {
         const seen = new Set();
         const messages = [];
-        for (const issue of this._issues.values()) {
+        for (const [source, issue] of this._issues) {
+            if (this._localSources.has(source)) continue;
             for (const line of issue.split(/\n+/)) {
                 const message = line.trim();
                 if (message && !seen.has(message)) {
@@ -87,5 +100,5 @@ class AppletIssueReporter {
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { AppletIssueReporter };
+    module.exports = { AppletIssueReporter, LOCAL_ISSUE_SOURCES };
 }
