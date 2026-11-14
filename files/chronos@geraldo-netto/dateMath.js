@@ -62,8 +62,18 @@ function dtEquals(dt1, dt2) {
     return dt1.to_unix() === dt2.to_unix();
 }
 
+// Whether an event is over at `now`, through the difference() interface only so
+// the agenda order (eventData) and the row label (eventFormat) share one boundary.
+// Timed intervals exclude their endpoint; all-day ends are stored as inclusive
+// seconds, and zero-duration points retain their instant.
+function eventHasEnded(event, now) {
+    const timeUntilFinish = event.end.difference(now);
+    return timeUntilFinish < 0 || (timeUntilFinish === 0 &&
+        !event.all_day && event.start.difference(now) < 0);
+}
+
 if (typeof module !== "undefined") {
-    module.exports = { MSECS_IN_DAY, monthWindowStartOffset, dtEquals,
+    module.exports = { MSECS_IN_DAY, monthWindowStartOffset, dtEquals, eventHasEnded,
         localDateParts, civilDayNumber, addCivilDays, civilWeekday, sameCivilDate,
         civilDateKey, monthWindowStart };
 }

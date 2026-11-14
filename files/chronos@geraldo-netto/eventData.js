@@ -384,7 +384,7 @@ var EventDataList = class EventDataList { // NOSONAR [S3504] -- GJS importer exp
     _orderTodayWithAllDays(events_as_array, now) {
         const allDays = events_as_array.filter((event) => event.all_day);
         const timed = events_as_array.filter((event) => !event.all_day);
-        const firstCurrent = timed.findIndex((event) => event.end.difference(now) >= 0);
+        const firstCurrent = timed.findIndex((event) => !DateMath.eventHasEnded(event, now));
 
         if (firstCurrent < 0) {
             return timed.concat(allDays);

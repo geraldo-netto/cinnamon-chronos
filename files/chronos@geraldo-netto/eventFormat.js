@@ -41,14 +41,10 @@ var EVENT_PHASE_CURRENT = "current"; // NOSONAR [S3504] -- GJS importer export
 // which day the user is looking at does not change whether an event is over.
 function classifyEventDisplayState(event, now, today) {
     const time_until_start = event.start.difference(now);
-    const time_until_finish = event.end.difference(now);
 
     const starts_today = dtEquals(today, event.start_date);
 
-    // Timed intervals exclude their endpoint; all-day ends are stored as
-    // inclusive seconds, and zero-duration points retain their instant.
-    if (time_until_finish < 0 || (time_until_finish === 0 &&
-            !event.all_day && time_until_start < 0)) {
+    if (DateMath.eventHasEnded(event, now)) {
         return {
             phase: EVENT_PHASE_PAST,
             show_countdown: false,

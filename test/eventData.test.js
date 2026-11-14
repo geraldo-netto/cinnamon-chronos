@@ -430,6 +430,44 @@ test("get_event_list: today keeps all-day events above the first pending event",
 
 module.exports = { FakeDateTime, makeVariant, DAY_S, DAY_US };
 
+function boundaryAgenda(point) {
+    const today = new FakeDateTime(50 * DAY_US);
+    const end = 50 * DAY_S + 12 * 3600;
+    const event = listEvent("boundary", point ? end : end - 3600, end);
+    const list = new EventDataList(today);
+    list.add_or_update(event, 1);
+    list.add_or_update(listEvent("all-day", 50 * DAY_S, 51 * DAY_S, true), 1);
+    list.add_or_update(listEvent("next", end + 3600, end + 7200), 1);
+    return { today, event, list };
+}
+
+for (const [kind, point, offset, phase, order] of [
+    ["timed", false, -1, "current", ["all-day", "boundary", "next"]],
+    ["timed", false, 0, "past", ["boundary", "all-day", "next"]],
+    ["timed", false, 1, "past", ["boundary", "all-day", "next"]],
+    ["point", true, -1, "upcoming", ["all-day", "boundary", "next"]],
+    ["point", true, 0, "current", ["all-day", "boundary", "next"]],
+    ["point", true, 1, "past", ["boundary", "all-day", "next"]]
+]) {
+    test(`T1256: ${kind} agenda order and label agree at end offset ${offset}µs`, (t) => {
+        const { classifyEventDisplayState } = require("../files/chronos@geraldo-netto/eventFormat");
+        const { today, event, list } = boundaryAgenda(point);
+        const now = new FakeDateTime(event.end.usec + offset);
+        t.mock.method(global.imports.gi.GLib.DateTime, "new_now_local", () => now);
+        assert.equal(classifyEventDisplayState(event, now, today).phase, phase);
+        assert.deepEqual(list.get_event_list().map(item => item.id), order);
+    });
+}
+
+for (const [offset, phase] of [[-1, "current"], [0, "current"], [1, "past"]]) {
+    test(`T1256: normalized all-day endpoint remains inclusive at offset ${offset}µs`, () => {
+        const { classifyEventDisplayState } = require("../files/chronos@geraldo-netto/eventFormat");
+        const event = listEvent("all-day", 50 * DAY_S, 51 * DAY_S, true);
+        const now = new FakeDateTime(event.end.usec + offset);
+        assert.equal(classifyEventDisplayState(event, now, date_only(now)).phase, phase);
+    });
+}
+
 test("get_event_list: multiple all-day events keep insertion above first pending", () => {
     const today = new FakeDateTime(50 * DAY_US);
     const list = new EventDataList(today);
