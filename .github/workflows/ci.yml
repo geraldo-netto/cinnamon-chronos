@@ -98,8 +98,8 @@ jobs:
   # `gates`, which `packaging` needs and `release` needs after it: a newly
   # published advisory against any of the locked dev packages turned an
   # unchanged commit red and blocked cutting a tag, and re-running the same SHA
-  # was not reproducible. It reports on its own now, and the weekly run means an
-  # advisory published between commits is still seen.
+  # was not reproducible. It reports in a separate job at the next manual
+  # workflow run; automatic audit scheduling remains disabled above.
   audit:
     runs-on: ubuntu-24.04
     # one registry query
