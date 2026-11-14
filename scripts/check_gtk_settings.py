@@ -15,14 +15,14 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import tempfile
 from unittest import mock
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_cinnamon_imports import private_environment, run_session, verify_isolation
+from check_cinnamon_imports import (SessionStalled, private_environment, report_progress, run_session,
+                                    verify_isolation)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -948,9 +948,13 @@ def run_isolated(directory):
     schema = json.loads((APPLET / "6.0/settings-schema.json").read_text())
     fixture = json.loads((ROOT / "test/fixtures/settings_unicode_cases.json").read_text())
     check_inline_layout(weather, schema, "weather-location", "Genoa")
+    report_progress(directory, "check_inline_layout")
     check_inline_layout(country, schema, "country", "ita")
+    report_progress(directory, "check_inline_layout")
     check_weather_suggestion(weather, schema)
+    report_progress(directory, "check_weather_suggestion")
     check_weather_status_bounds(weather, schema)
+    report_progress(directory, "check_weather_status_bounds")
     checks = 4
     for case in fixture["text"]:
         check_weather(weather, schema, case)
@@ -958,29 +962,46 @@ def run_isolated(directory):
         if not case["valid"]:
             check_country(country, schema, case)
             checks += 1
+        report_progress(directory, "unicode case")
     check_clocks(clocks, schema, fixture)
+    report_progress(directory, "check_clocks")
     check_clock_timezones(clocks, schema)
+    report_progress(directory, "check_clock_timezones")
     check_clock_entry_failure()
+    report_progress(directory, "check_clock_entry_failure")
     check_clock_completion_close()
+    report_progress(directory, "check_clock_completion_close")
     check_clock_field_failure(clocks, schema)
+    report_progress(directory, "check_clock_field_failure")
     checks += 3
     checks += check_clock_lifetime(clocks, schema)
+    report_progress(directory, "check_clock_lifetime")
     checks += check_clock_editor(clocks, schema)
+    report_progress(directory, "check_clock_editor")
     checks += check_clock_preview_formats()
+    report_progress(directory, "check_clock_preview_formats")
     for case in fixture["weatherNul"]:
         check_weather(weather, schema, case)
         checks += 1
+        report_progress(directory, "weather NUL case")
     teardown = json.loads((ROOT / "test/fixtures/settings_teardown_cases.json").read_text())
     for key, widget in (("weather-location", weather), ("country", country)):
         for case in teardown[key]:
             check_teardown(widget, schema, key, case)
             checks += 1
+            report_progress(directory, "teardown case")
     checks += check_plugin_filenames(directory, schema)
+    report_progress(directory, "check_plugin_filenames")
     checks += check_import_lifetime(schema)
+    report_progress(directory, "check_import_lifetime")
     checks += check_option_lifetime(schema, "weather-units")
+    report_progress(directory, "check_option_lifetime")
     checks += check_option_lifetime(schema, "region_usa")
+    report_progress(directory, "check_option_lifetime")
     checks += check_import_status_widths(directory, schema)
+    report_progress(directory, "check_import_status_widths")
     checks += check_country_dialog_types(schema)
+    report_progress(directory, "check_country_dialog_types")
     print(json.dumps({"checks": checks + 2, "failures": []}), flush=True)
     return 0
 
@@ -997,7 +1018,10 @@ def main():
                            GVFS_REMOTE_VOLUME_MONITOR_IGNORE="1")
         try:
             status = run_session(directory, environment, Path(__file__).resolve())
-        except (subprocess.TimeoutExpired, KeyboardInterrupt):
+        except SessionStalled as error:
+            print(error, file=sys.stderr)
+            status = 1
+        except KeyboardInterrupt:
             status = 1
         diagnostic = (directory / "session.log").read_text(errors="replace")
         if diagnostic:

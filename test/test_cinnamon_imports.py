@@ -128,6 +128,8 @@ class NativeImportHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK.time, "sleep"), \
                 mock.patch.object(CHECK, "stop_process"), redirect_stdout(io.StringIO()):
             self.assertEqual(CHECK.run_isolated(self.directory), 0)
+        self.assertEqual(CHECK.read_progress(self.directory), ["desktop", "applet", "popup", "imports"],
+                         "T1193: each completed stage is reported in order")
 
     def test_native_focus_layout_and_refresh_reports_preserve_every_failure(self):
         focus = {"checks": ["focus"], "failures": ["focus failure"]}
@@ -137,7 +139,8 @@ class NativeImportHarnessTests(unittest.TestCase):
         process = mock.Mock()
         visible = {"checks": ["visible refresh"], "failures": ["refresh failure"]}
         with mock.patch.object(CHECK, "wait_for", side_effect=[focus, layout, visible]) as wait:
-            result = CHECK.check_focus(evaluate, process)
+            result = CHECK.check_focus(evaluate, process, self.directory)
+        self.assertEqual(CHECK.read_progress(self.directory), ["focus", "layout", "visible refresh"])
         self.assertEqual(result, {"checks": ["focus", "layout", "visible refresh"],
                                  "failures": ["focus failure", "layout failure", "refresh failure"],
                                  "allocations": layout["allocations"]})
@@ -148,8 +151,9 @@ class NativeImportHarnessTests(unittest.TestCase):
         self.assertEqual(evaluate.call_count, 3)
 
     def test_T1161_T1162_native_popup_preserves_focus_on_arrival_and_hiding(self):
+        # T1193: no elapsed-time cap; the harness stops a session that stalls.
         result = subprocess.run(["/usr/bin/python3", str(SCRIPT)],
-                                capture_output=True, text=True, timeout=120)
+                                capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual(report["focus"]["failures"], [])
@@ -169,14 +173,72 @@ class NativeImportHarnessTests(unittest.TestCase):
             "T1234 literal-panel weather age and event refresh",
             "T1234 native visibility and teardown cutoff"])
 
-    def test_timeout_terminates_the_whole_private_session_group(self):
+    def polling_session(self, polls, on_poll=None):
         process = mock.Mock(pid=987654)
-        process.wait.side_effect = [subprocess.TimeoutExpired("session", 100), 0]
-        with mock.patch.object(CHECK.subprocess, "Popen", return_value=process), \
-                mock.patch.object(CHECK.os, "killpg") as terminate:
-            with self.assertRaises(subprocess.TimeoutExpired):
-                CHECK.run_session(self.directory, {})
-        terminate.assert_called_once_with(process.pid, signal.SIGTERM)
+        waits = []
+
+        def wait(timeout=None):
+            if timeout is None or len(waits) >= polls:
+                return 0
+            waits.append(timeout)
+            if on_poll is not None:
+                on_poll(len(waits))
+            raise subprocess.TimeoutExpired("session", timeout)
+
+        process.wait.side_effect = wait
+        return process, waits
+
+    def test_T1193_progressing_session_outlives_any_elapsed_budget(self):
+        now = [0.0]
+
+        def advance(poll):
+            now[0] += CHECK.STALL_SECONDS - 1
+            CHECK.report_progress(self.directory, f"stage {poll}")
+
+        process, waits = self.polling_session(20, advance)
+        status = CHECK.watch_session(process, self.directory, clock=lambda: now[0])
+        self.assertEqual(status, 0)
+        self.assertEqual(len(waits), 20)
+        self.assertGreater(now[0], 1000, "T1193: progressing work is never abandoned for its duration")
+
+    def test_T1193_stalled_session_reports_its_last_stage(self):
+        now = [0.0]
+        CHECK.report_progress(self.directory, "popup")
+
+        def advance(_poll):
+            now[0] += 10
+
+        process, waits = self.polling_session(1000, advance)
+        with self.assertRaisesRegex(CHECK.SessionStalled, "after: popup"):
+            CHECK.watch_session(process, self.directory, clock=lambda: now[0])
+        self.assertEqual(now[0], CHECK.STALL_SECONDS)
+        self.assertGreater(CHECK.STALL_SECONDS, 35 + 5,
+                           "T1193: the stall window exceeds one stage's protocol deadline")
+
+    def test_T1193_stall_and_cancellation_terminate_the_whole_session_group(self):
+        for failure in (CHECK.SessionStalled("stalled"), KeyboardInterrupt()):
+            for ignores_term in (False, True):
+                with self.subTest(failure=type(failure), ignores_term=ignores_term):
+                    process = mock.Mock(pid=987654)
+                    process.wait.side_effect = (
+                        [subprocess.TimeoutExpired("session", 5), 0] if ignores_term else [0])
+                    with mock.patch.object(CHECK.subprocess, "Popen", return_value=process), \
+                            mock.patch.object(CHECK, "watch_session", side_effect=failure), \
+                            mock.patch.object(CHECK.os, "killpg") as signal_group:
+                        with self.assertRaises(type(failure)):
+                            CHECK.run_session(self.directory, {})
+                    expected = [mock.call(process.pid, signal.SIGTERM)]
+                    if ignores_term:
+                        expected.append(mock.call(process.pid, signal.SIGKILL))
+                    self.assertEqual(signal_group.call_args_list, expected)
+
+    def test_T1193_main_reports_a_stall_as_a_failed_check(self):
+        with mock.patch.object(CHECK.shutil, "which", return_value="/usr/bin/tool"), \
+                mock.patch.object(CHECK, "prepare_applet"), \
+                mock.patch.object(CHECK, "run_session", side_effect=CHECK.SessionStalled("no progress")), \
+                mock.patch("sys.stderr", new_callable=io.StringIO) as errors:
+            self.assertEqual(CHECK.main(), 1)
+        self.assertIn("no progress", errors.getvalue())
 
     def test_native_process_that_ignores_termination_is_killed(self):
         process = mock.Mock()

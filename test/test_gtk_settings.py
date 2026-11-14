@@ -214,7 +214,8 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 CHECK.run_isolated(Path("/private"))
         load.assert_not_called()
 
-    def test_fixture_dispatch_covers_unicode_weather_country_and_clock_neighbors(self):
+    @mock.patch.object(CHECK, "report_progress")
+    def test_fixture_dispatch_covers_unicode_weather_country_and_clock_neighbors(self, progress):
         import_lifetime = mock.Mock(return_value=1)
         option_lifetime = mock.Mock(return_value=1)
         with mock.patch.object(CHECK, "verify_isolation"), \
@@ -238,6 +239,13 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "check_clock_preview_formats", return_value=16) as clock_formats, \
                 mock.patch.object(CHECK, "check_clocks") as clocks, redirect_stdout(io.StringIO()):
             self.assertEqual(CHECK.run_isolated(Path("/private")), 0)
+        stages = [call.args for call in progress.call_args_list]
+        self.assertTrue(all(directory == Path("/private") for directory, _stage in stages))
+        self.assertEqual(stages[-1][1], "check_country_dialog_types",
+                         "T1193: every settings stage reports progress through the last one")
+        names = [stage for _directory, stage in stages]
+        self.assertEqual(names.count("teardown case"), teardown.call_count)
+        self.assertEqual(names.count("unicode case") + names.count("weather NUL case"), weather.call_count)
         self.assertEqual(inline_layout.call_count, 2)
         suggestion.assert_called_once()
         weather_bounds.assert_called_once()
@@ -283,10 +291,23 @@ class NativeSettingsHarnessTests(unittest.TestCase):
         self.assertFalse(Path(temporary.name).exists())
 
 
+    def test_T1193_stalled_settings_session_fails_with_its_reason(self):
+        def stall(directory, _environment, _script):
+            (directory / "session.log").write_text("")
+            raise CHECK.SessionStalled("no progress after: check_clocks")
+
+        errors = io.StringIO()
+        with mock.patch.object(CHECK.shutil, "which", return_value="installed"), \
+                mock.patch.object(CHECK, "run_session", side_effect=stall), redirect_stderr(errors):
+            self.assertEqual(CHECK.main(), 1)
+        self.assertIn("after: check_clocks", errors.getvalue())
+
+
 class NativeSettingsRegressionTests(unittest.TestCase):
     def test_t1160_import_status_fits_composed_page_and_preserves_accessible_text(self):
+        # T1193: no elapsed-time cap; the shared harness stops a stalled session.
         result = subprocess.run(["/usr/bin/python3", str(SCRIPT)], capture_output=True,
-                                text=True, timeout=115, check=False)
+                                text=True, check=False)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         reports = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
         widths = next(report["T1160"] for report in reports if "T1160" in report)

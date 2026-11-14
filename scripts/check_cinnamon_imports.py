@@ -28,6 +28,27 @@ TOOLS = ("cinnamon", "cjs", "csd-xsettings", "dbus-run-session", "xvfb-run")
 XDG_DIRECTORIES = {"XDG_CONFIG_HOME": "config", "XDG_DATA_HOME": "data",
                    "XDG_CACHE_HOME": "cache", "XDG_RUNTIME_DIR": "runtime"}
 APPLET_LOOKUP = f"imports.ui.appletManager.get_object_for_uuid('{UUID}', '{UUID}')"
+PROGRESS_FILE = "progress.log"
+# The session is stopped for making no progress, never for taking long. Every
+# stage the child reports is bounded by its own protocol deadline -- wait_for's
+# 35 s plus one 5 s Eval -- so a silence longer than this is a stall.
+STALL_SECONDS = 60
+
+
+class SessionStalled(RuntimeError):
+    """The private desktop reported no new stage within STALL_SECONDS."""
+
+
+def report_progress(directory, stage):
+    with (directory / PROGRESS_FILE).open("a", encoding="utf-8") as progress:
+        progress.write(stage + "\n")
+
+
+def read_progress(directory):
+    try:
+        return (directory / PROGRESS_FILE).read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return []
 
 
 def private_environment(directory):
@@ -146,16 +167,22 @@ def import_script(directory, names):
     }})()"""
 
 
-def check_focus(evaluate, cinnamon):
+def check_focus(evaluate, cinnamon, directory=None):
     script = PROJECT_ROOT / "test" / "helpers" / "cinnamonFocus.js"
     evaluate(script.read_text(encoding="utf-8"))
     focus = wait_for(evaluate, "global.chronosFocusRegression", cinnamon)
+    if directory is not None:
+        report_progress(directory, "focus")
     layout_script = PROJECT_ROOT / "test" / "helpers" / "cinnamonLayout.js"
     evaluate(layout_script.read_text(encoding="utf-8"))
     layout = wait_for(evaluate, "global.chronosLayoutRegression", cinnamon)
+    if directory is not None:
+        report_progress(directory, "layout")
     visible_script = PROJECT_ROOT / "test" / "helpers" / "cinnamonVisibleRefresh.js"
     evaluate(visible_script.read_text(encoding="utf-8"))
     visible = wait_for(evaluate, "global.chronosVisibleRefreshRegression", cinnamon)
+    if directory is not None:
+        report_progress(directory, "visible refresh")
     return {"checks": focus["checks"] + layout["checks"] + visible["checks"],
             "failures": focus["failures"] + layout["failures"] + visible["failures"],
             "allocations": layout["allocations"]}
@@ -170,13 +197,17 @@ def run_isolated(directory):
             try:
                 evaluate = evaluator()
                 wait_for(evaluate, "Boolean(global.settings && imports.ui.appletManager.appletsLoaded)", cinnamon)
+                report_progress(directory, "desktop")
                 evaluate(f"global.settings.set_strv('enabled-applets', ['panel1:right:0:{UUID}:1'])")
                 wait_for(evaluate, f"(() => {{const a={APPLET_LOOKUP};return !!(a && a._constructed);}})()", cinnamon)
+                report_progress(directory, "applet")
                 evaluate(f"(() => {{{APPLET_LOOKUP}.menu.open(false);return true;}})()")
                 wait_for(evaluate, f"{APPLET_LOOKUP}._calendar._gridView.dayCells.length === 42", cinnamon)
+                report_progress(directory, "popup")
                 inventory = json.loads((directory / "inventory.json").read_text())
                 report = evaluate(import_script(directory, list(inventory)))
-                report["focus"] = check_focus(evaluate, cinnamon)
+                report_progress(directory, "imports")
+                report["focus"] = check_focus(evaluate, cinnamon, directory)
                 report["sha256"] = inventory
                 report["cjsVersion"] = subprocess.check_output(["cjs", "--version"], text=True).strip()
                 print(json.dumps(report, indent=2), flush=True)
@@ -187,6 +218,23 @@ def run_isolated(directory):
             stop_process(xsettings)
 
 
+def watch_session(process, directory, clock=time.monotonic, poll_seconds=1):
+    stages = read_progress(directory)
+    last_progress = clock()
+    while True:
+        try:
+            return process.wait(timeout=poll_seconds)
+        except subprocess.TimeoutExpired:
+            pass
+        current = read_progress(directory)
+        if len(current) > len(stages):
+            stages, last_progress = current, clock()
+        elif clock() - last_progress >= STALL_SECONDS:
+            last = stages[-1] if stages else "session start"
+            raise SessionStalled(
+                f"Isolated Cinnamon made no progress for {STALL_SECONDS} s after: {last}")
+
+
 def run_session(directory, environment, child_script=None):
     child = "import runpy,sys; ns=runpy.run_path(sys.argv[1]); sys.exit(ns['run_isolated'](ns['Path'](sys.argv[2])))"
     command = ["dbus-run-session", "--", "xvfb-run", "-a", "-s", "-screen 0 1366x768x24",
@@ -195,8 +243,8 @@ def run_session(directory, environment, child_script=None):
     with (directory / "session.log").open("w") as log:
         process = subprocess.Popen(command, env=environment, stderr=log, start_new_session=True)
         try:
-            return process.wait(timeout=100)
-        except (subprocess.TimeoutExpired, KeyboardInterrupt):
+            return watch_session(process, directory)
+        except (SessionStalled, KeyboardInterrupt):
             os.killpg(process.pid, signal.SIGTERM)
             try:
                 process.wait(timeout=5)
@@ -217,7 +265,10 @@ def main():
         prepare_applet(directory, PROJECT_ROOT)
         try:
             status = run_session(directory, environment)
-        except (subprocess.TimeoutExpired, KeyboardInterrupt):
+        except SessionStalled as error:
+            print(error, file=sys.stderr)
+            status = 1
+        except KeyboardInterrupt:
             status = 1
         if status:
             for name in ("session.log", "cinnamon.log"):
