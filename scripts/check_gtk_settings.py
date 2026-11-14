@@ -186,6 +186,57 @@ def check_clock_timezones(widget_type, schema):
     })
 
 
+def check_clock_entry_failure():
+    import chronos_settings_widgets_worldclocks as clocks
+    destroyed = []
+
+    def fail_completion(entry, _completions):
+        entry.connect("destroy", lambda widget: destroyed.append(widget))
+        raise KeyboardInterrupt("T1203 entry cancellation")
+
+    with mock.patch.object(clocks, "attach_timezone_completion", fail_completion):
+        try:
+            clocks.ListEditEntry(label="Timezone", completions=[("Tokyo", "Asia/Tokyo")])
+        except KeyboardInterrupt as error:
+            assert str(error) == "T1203 entry cancellation"
+        else:
+            raise AssertionError("T1203: entry failure was swallowed")
+    assert len(destroyed) == 1, "T1203: failed native entry remains alive"
+
+
+def check_clock_field_failure(widget_type, schema):
+    import chronos_settings_widgets_worldclocks as clocks
+    from gi.repository import Gtk
+    destroyed = []
+    factory = clocks.list_edit_factory
+
+    def fail_connection(column):
+        field = factory(column)
+        field.connect("destroy", lambda widget: destroyed.append(widget))
+        field.bind_object.connect = mock.Mock(side_effect=RuntimeError("T1203 connection failure"))
+        return field
+
+    widget = widget_type(schema["worldclocks"], "worldclocks", MemorySettings(schema, "worldclocks", []))
+    window = None
+    try:
+        window = Gtk.Window()
+        window.add(widget)
+        before = set(Gtk.Window.list_toplevels())
+        with mock.patch.object(clocks, "list_edit_factory", fail_connection):
+            try:
+                widget.open_add_edit_dialog()
+            except RuntimeError as error:
+                assert str(error) == "T1203 connection failure"
+            else:
+                raise AssertionError("T1203: connection failure was swallowed")
+        assert len(destroyed) == 1, "T1203: unparented field remains alive"
+        assert set(Gtk.Window.list_toplevels()) == before
+    finally:
+        widget.destroy()
+        if window is not None:
+            window.destroy()
+
+
 def drain_events():
     from gi.repository import Gtk
     while Gtk.events_pending():
@@ -497,6 +548,9 @@ def run_isolated(directory):
             checks += 1
     check_clocks(clocks, schema, fixture)
     check_clock_timezones(clocks, schema)
+    check_clock_entry_failure()
+    check_clock_field_failure(clocks, schema)
+    checks += 2
     for case in fixture["weatherNul"]:
         check_weather(weather, schema, case)
         checks += 1

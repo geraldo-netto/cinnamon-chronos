@@ -104,6 +104,8 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "check_plugin_filenames", return_value=6) as filenames, \
                 mock.patch.object(CHECK, "check_import_status_widths", return_value=2) as import_widths, \
                 mock.patch.object(CHECK, "check_country_dialog_types", return_value=21) as country_types, \
+                mock.patch.object(CHECK, "check_clock_entry_failure") as entry_failure, \
+                mock.patch.object(CHECK, "check_clock_field_failure") as field_failure, \
                 mock.patch.object(CHECK, "check_clocks") as clocks, redirect_stdout(io.StringIO()):
             self.assertEqual(CHECK.run_isolated(Path("/private")), 0)
         self.assertEqual(inline_layout.call_count, 2)
@@ -117,6 +119,8 @@ class NativeSettingsHarnessTests(unittest.TestCase):
         filenames.assert_called_once()
         import_widths.assert_called_once()
         country_types.assert_called_once()
+        entry_failure.assert_called_once()
+        field_failure.assert_called_once()
 
     def test_missing_native_tools_fail_instead_of_skipping(self):
         with mock.patch.object(CHECK.shutil, "which", return_value=None), \

@@ -571,6 +571,7 @@ class GtkDialog(GtkStub):
 
     def destroy(self):
         self.destroyed = True
+        self.content_area.destroy()
 
 
 class DialogSettings:

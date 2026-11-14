@@ -17,6 +17,40 @@ class BuildDialogContentTest(unittest.TestCase):
     def setUpClass(cls):
         cls.module = load_module(WORLDCLOCKS_PATH, "settings_widgets_common_builder_test")
 
+    def test_t1203_failed_entry_setup_releases_native_owner(self):
+        for failure in (RuntimeError("completion failed"), KeyboardInterrupt("cancel")):
+            with mock.patch.object(self.module, "attach_timezone_completion", side_effect=failure):
+                with self.assertRaises(type(failure)):
+                    self.module.ListEditEntry(completions=[("Tokyo", "Asia/Tokyo")])
+            self.assertTrue(BaseWidget.instances[-1].destroyed)
+
+    def test_t1203_failed_field_connection_remains_owned_by_dialog(self):
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
+        dialog = GtkDialog()
+        with mock.patch.object(BindObject, "connect", side_effect=RuntimeError("connection failed")):
+            try:
+                with self.assertRaisesRegex(RuntimeError, "connection failed"):
+                    clocks._build_dialog_content(dialog, {"label": None, "timezone": None})
+            finally:
+                dialog.destroy()
+                clocks.destroy()
+        self.assertTrue(BaseWidget.instances[-1].destroyed)
+
+    def test_t1203_rejected_field_transfer_destroys_unparented_widget(self):
+        clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
+        widget = self.module.ListEditEntry()
+        content = GtkStub()
+        try:
+            with mock.patch.object(self.module, "list_edit_factory", return_value=widget), \
+                    mock.patch.object(GtkStub, "add", side_effect=RuntimeError("parent failed")):
+                with self.assertRaisesRegex(RuntimeError, "parent failed"):
+                    clocks.dialog_builder._add_field_rows(
+                        content, [{"id": "label"}], {"label": None}, {}, mock.Mock())
+            self.assertTrue(widget.destroyed)
+        finally:
+            content.destroy()
+            clocks.destroy()
+
     def test_dialog_state_presenter_updates_preview_and_ok_state(self):
         clocks = self.module.ClocksList({
             "value": []

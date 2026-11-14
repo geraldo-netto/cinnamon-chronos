@@ -147,6 +147,13 @@ class ListEditEntry(Entry):
 
     def __init__(self, completions=None, placeholder=None, max_length=None, **kwargs):
         super().__init__(**kwargs)
+        try:
+            self._configure_entry(completions, placeholder, max_length)
+        except BaseException:
+            self.destroy()
+            raise
+
+    def _configure_entry(self, completions, placeholder, max_length):
         self.bind_object = self.content_widget
         # A hint about what to type belongs *in* the empty field, not in the
         # label beside it: using it as the label left the dialog naming the
@@ -481,19 +488,24 @@ class ClockDialogBuilder:
             if len(widgets) != 0:
                 content.add(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
 
-            widget = list_edit_factory(col)
-            widget.bind_object.connect('changed', on_widget_changed)
-
+            widget = self._attach_field(content, col)
             widgets[col['id']] = widget
-
-            settings_box = Gtk.ListBox()
-            settings_box.set_selection_mode(Gtk.SelectionMode.NONE)
-
-            content.pack_start(settings_box, True, True, 0)
-            settings_box.add(widget)
+            widget.bind_object.connect('changed', on_widget_changed)
 
             if data[col['id']] is not None:
                 widget.set_widget_value(data[col['id']])
+
+    def _attach_field(self, content, column):
+        settings_box = Gtk.ListBox()
+        settings_box.set_selection_mode(Gtk.SelectionMode.NONE)
+        content.pack_start(settings_box, True, True, 0)
+        widget = list_edit_factory(column)
+        try:
+            settings_box.add(widget)
+        except BaseException:
+            widget.destroy()
+            raise
+        return widget
 
     def _add_footer(self, content, preview_label, has_fields):
         if has_fields:
