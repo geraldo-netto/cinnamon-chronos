@@ -26,6 +26,9 @@ from chronos_settings_widgets_common import sync_option_accessible_name
 
 LOGGER = logging.getLogger("chronos@geraldo-netto.settings")
 REVISION_KEY = "calendar-plugins-revision"
+# Refresh rewrites the revision, and Cinnamon saves the whole settings file on
+# every write, so it is also the retry for any earlier write that failed.
+SETTINGS_NOT_SAVED = "The calendar settings could not be saved. Choose Refresh to try again."
 
 
 def _country_row(raw):
@@ -461,11 +464,32 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         self.unavailable_list.show_all()
 
     def _on_clear_selection(self, _button, identifier):
-        self._forget_selection(identifier)
+        saved = self._forget_selection(identifier)
         self.on_setting_changed()
+        self._report_unsaved(saved)
 
     def _forget_selection(self, identifier):
-        self.set_value([value for value in selected_ids(self.get_value()) if value != identifier])
+        return self._save(lambda: self.set_value(
+            [value for value in selected_ids(self.get_value()) if value != identifier]))
+
+    # Cinnamon's JSONSettingsHandler stores a value in memory before it writes
+    # the file, so a failed save leaves memory ahead of the file -- and
+    # JSONSettingsBackend.set_value leaves _saving set, which would silently
+    # stop this widget hearing external changes. Writes report; they never
+    # escape into a GTK handler halfway through a settled operation.
+    def _save(self, write):
+        try:
+            write()
+            return True
+        except OSError as error:
+            LOGGER.warning("Calendar settings could not be saved: %s", error)
+            return False
+        finally:
+            self._saving = False
+
+    def _report_unsaved(self, saved, text=SETTINGS_NOT_SAVED):
+        if not saved and not self._destroyed:
+            self.status.set_text(text)
 
     def _on_unavailable_remove(self, _button, row):
         identifier, filename, name = row.calendar_id, row.calendar_filename, row.calendar_name
@@ -504,7 +528,7 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
             chosen.append(identifier)
         elif not checkbox.get_active() and identifier in chosen:
             chosen.remove(identifier)
-        self.set_value(chosen)
+        self._report_unsaved(self._save(lambda: self.set_value(chosen)))
 
     def _add_choice(self, manifest, chosen):
         row = Gtk.ListBoxRow()
@@ -559,10 +583,13 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
 
     def _on_refresh(self, *_args):
         if self._destroyed:
-            return
+            return False
         self.on_setting_changed()
-        if not self._destroyed:
-            self._bump_revision()
+        if self._destroyed:
+            return False
+        saved = self._save(self._bump_revision)
+        self._report_unsaved(saved)
+        return saved
 
     def _import_is_current(self, dialog):
         return not self._destroyed and self._import_dialog is dialog
@@ -615,10 +642,13 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
             if not self._destroyed:
                 self.status.set_text("The calendar could not be imported. Choose a valid calendar JSON file and ensure fewer than 32 files are installed; Unavailable calendars lets you remove old files.")
             return
-        if not self._destroyed:
-            self._on_refresh()
-        if not self._destroyed:
-            self.status.set_text(f'Imported {manifest["name"]}. Calendars without coverage for this year stay hidden.')
+        if self._destroyed:
+            return
+        imported = f'Imported {manifest["name"]}.'
+        if not self._on_refresh():
+            self._report_unsaved(False, f"{imported} {SETTINGS_NOT_SAVED}")
+        elif not self._destroyed:
+            self.status.set_text(f"{imported} Calendars without coverage for this year stay hidden.")
 
     def _on_remove(self, *_args):
         if self._destroyed:
@@ -672,6 +702,11 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
             if not self._destroyed:
                 self.status.set_text("The calendar could not be removed. Refresh the choices and try again.")
             return
-        self._forget_selection(identifier)
-        if not self._destroyed:
-            self._on_refresh()
+        # The file is gone and nothing below brings it back, so a settings write
+        # that fails now is a completed deletion with unsaved settings, not a
+        # failed removal. Refresh still runs: the list shows the files as they are.
+        saved = self._forget_selection(identifier)
+        if self._destroyed:
+            return
+        saved = self._on_refresh() and saved
+        self._report_unsaved(saved, "The calendar file was deleted, but the calendar settings could not be saved. Choose Refresh to try again.")

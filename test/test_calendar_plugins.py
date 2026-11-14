@@ -1502,6 +1502,83 @@ process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(s
             self.widget._remove_calendar(fail, "example.current")
         display.assert_not_called()
 
+    def failing_save(self, key, before=None):
+        # Cinnamon's JSONSettingsHandler.set_value stores the value in memory,
+        # then save_settings raises: memory runs ahead of the settings file.
+        original = self.settings.set_value
+        calls = []
+
+        def save(name, value):
+            if name != key or calls:
+                return original(name, value)
+            calls.append(value)
+            self.settings.values[name] = value
+            if before is not None:
+                before()
+            raise OSError("settings file not writable")
+
+        return mock.patch.object(self.settings, "set_value", side_effect=save)
+
+    def test_t1253_removal_reports_deleted_file_when_selection_save_fails(self):
+        self.settings.set_value("calendar-plugins", ["example.expired", "example.current"])
+        with self.failing_save("calendar-plugins"):
+            self.delete_calendar(True)
+        self.assertFalse((self.installed / "example.current.json").exists())
+        self.assertIn("file was deleted", self.widget.status.text)
+        self.assertIn("could not be saved", self.widget.status.text)
+        self.assertEqual(self.widget.listbox.get_children(), [],
+                         "T1253: the refreshed list reflects the deleted file")
+        self.assertFalse(self.widget._saving,
+                         "T1253: a failed save must not stop external change delivery")
+        self.settings.set_value("calendar-plugins", [])
+        self.assertEqual(self.widget.unavailable_list.get_children()[0].calendar_id, "example.expired")
+        self.assertIsNone(self.widget.unavailable_list.get_children()[0].clear_button)
+
+    def test_t1253_removal_reports_deleted_file_when_revision_save_fails(self):
+        with self.failing_save("calendar-plugins-revision"):
+            self.delete_calendar(True)
+        self.assertFalse((self.installed / "example.current.json").exists())
+        self.assertIn("file was deleted", self.widget.status.text)
+        self.assertEqual(self.widget.listbox.get_children(), [])
+        self.widget._on_refresh()
+        self.assertEqual(self.settings.values["calendar-plugins-revision"], 2,
+                         "T1253: Refresh retries the reload notice")
+        self.assertNotIn("could not be saved", self.widget.status.text)
+
+    def test_t1253_owner_loss_during_failed_save_writes_nothing(self):
+        for key in ("calendar-plugins", "calendar-plugins-revision"):
+            with self.subTest(key=key):
+                self.setUp()
+                self.settings.set_value("calendar-plugins", ["example.current"])
+                late = []
+                widget = self.widget
+                with self.failing_save(key, before=widget.destroy), \
+                        mock.patch.object(widget.status, "set_text",
+                                          side_effect=lambda _text: late.append(widget._destroyed)):
+                    widget._remove_calendar(
+                        lambda: (self.installed / "example.current.json").unlink(), "example.current")
+                self.assertNotIn(True, late, "T1253: no status write after owner loss")
+                self.assertFalse((self.installed / "example.current.json").exists())
+
+    def test_t1253_selection_and_clear_save_failures_are_reported(self):
+        with self.failing_save("calendar-plugins"):
+            self.widget.listbox.get_children()[0].children[0].set_active(True)
+        self.assertIn("could not be saved", self.widget.status.text)
+        self.assertFalse(self.widget._saving)
+        with self.failing_save("calendar-plugins"):
+            self.widget._on_clear_selection(None, "example.expired")
+        self.assertIn("could not be saved", self.widget.status.text)
+        self.assertFalse(self.widget._saving)
+
+    def test_t1253_import_does_not_claim_settings_it_could_not_save(self):
+        source = write_manifest(self.root, manifest("example.new", self.current, self.current + 1))
+        with mock.patch.object(self.widget, "_choose_import", return_value=str(source)), \
+                self.failing_save("calendar-plugins-revision"):
+            self.widget._on_import()
+        self.assertTrue((self.installed / "example.new.json").exists())
+        self.assertIn("Imported", self.widget.status.text)
+        self.assertIn("could not be saved", self.widget.status.text)
+
     def test_t1170_refresh_during_confirmation_keeps_named_target(self):
         FakeDeleteDialog.on_run = lambda _dialog: self.widget.on_setting_changed()
         self.delete_calendar(True)
