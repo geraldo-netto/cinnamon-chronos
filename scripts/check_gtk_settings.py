@@ -152,9 +152,10 @@ def check_teardown(widget_type, schema, key, case):
     settings = MemorySettings(schema, key, case["stored"])
     widget = widget_type(schema[key], key, settings)
     entry = getattr(widget, "entry", widget.content_widget)
-    window = Gtk.Window()
-    window.add(widget)
+    window = None
     try:
+        window = Gtk.Window()
+        window.add(widget)
         window.show_all()
         entry.grab_focus()
         drain_events()
@@ -175,7 +176,9 @@ def check_teardown(widget_type, schema, key, case):
         assert settings.writes[before:] == [(key, value) for value in case["writes"]], (
             key, case["name"], settings.writes[before:])
     finally:
-        window.destroy()
+        widget.destroy()
+        if window is not None:
+            window.destroy()
 
 
 def check_filename_removal(widget, directory, case, remaining):
@@ -319,24 +322,44 @@ def country_dialog_cycle(widget):
         drain_events()
 
 
+def check_country_dialog_failure(widget):
+    from gi.repository import Gtk
+    before = set(Gtk.Window.list_toplevels())
+    with mock.patch.object(widget, "_dialog_fields", side_effect=RuntimeError("T1199 field failure")):
+        try:
+            widget.open_add_edit_dialog()
+        except RuntimeError as error:
+            assert str(error) == "T1199 field failure"
+        else:
+            raise AssertionError("T1199: injected construction failure was not raised")
+    assert set(Gtk.Window.list_toplevels()) == before, "T1199: failed dialog remains alive"
+
+
 def check_country_dialog_types(schema):
     # T1156: GTypes survive destruction; repeat actual native field construction
     # after lazy GTK initialization has completed, with no real settings writes.
     from xapp.SettingsWidgets import SettingsWidget
+    from gi.repository import Gtk
     from chronos_settings_widgets_calendars import AdditionalCountryList
     key = "extra-country-calendars"
     settings = MemorySettings(schema, key, [])
     widget = AdditionalCountryList(schema[key], key, settings)
+    window = None
     try:
+        window = Gtk.Window()
+        window.add(widget)
         country_dialog_cycle(widget)
         baseline = widget_type_names(SettingsWidget.__gtype__)
         for _index in range(20):
             country_dialog_cycle(widget)
         assert widget_type_names(SettingsWidget.__gtype__) == baseline, "T1156: native widget types grew"
         assert settings.get_value(key) == [] and settings.writes == []
+        check_country_dialog_failure(widget)
     finally:
         widget.destroy()
-    return 21
+        if window is not None:
+            window.destroy()
+    return 22
 
 
 def run_isolated(directory):

@@ -745,6 +745,34 @@ class AdditionalCountrySettingsTests(unittest.TestCase):
             field.destroy()
         dialog.destroy()
 
+    def test_t1199_dialog_construction_failure_destroys_dialog(self):
+        widget = self.create_widget([])
+        with mock.patch.object(widget, "_dialog_fields", side_effect=RuntimeError("field failed")):
+            with self.assertRaisesRegex(RuntimeError, "field failed"):
+                widget.open_add_edit_dialog()
+        self.assertTrue(FakeChooser.latest.destroyed)
+
+    def test_t1199_field_is_parented_before_value_initialization(self):
+        widget = self.create_widget([])
+        dialog = FakeCountryDialog()
+        field = FakeCountryField()
+        with mock.patch.object(self.module, "country_dialog_field", return_value=field), \
+                mock.patch.object(field, "set_widget_value", side_effect=RuntimeError("value failed")):
+            with self.assertRaisesRegex(RuntimeError, "value failed"):
+                widget._dialog_fields(dialog, None)
+        self.assertIs(field.parent, dialog)
+        dialog.destroy()
+
+    def test_t1199_unparented_field_is_destroyed_if_parenting_fails(self):
+        widget = self.create_widget([])
+        dialog = FakeCountryDialog()
+        field = FakeCountryField()
+        with mock.patch.object(self.module, "country_dialog_field", return_value=field), \
+                mock.patch.object(dialog, "pack_start", side_effect=RuntimeError("parent failed")):
+            with self.assertRaisesRegex(RuntimeError, "parent failed"):
+                widget._dialog_fields(dialog, None)
+        self.assertTrue(field.destroyed)
+
     def test_T1156_repeated_dialogs_reuse_registered_widget_types(self):
         widget = self.create_widget([])
         self.country_dialog_cycle(widget, [True, "ita", "global"])

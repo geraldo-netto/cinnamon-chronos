@@ -162,13 +162,21 @@ class AdditionalCountryList(JSONSettingsList):
     def _dialog_fields(self, dialog, info):
         fields = []
         for index, column in enumerate(self.columns):
-            field = country_dialog_field(column)
+            field = self._attach_dialog_field(dialog, column)
             value = info[index] if info is not None else column.get("default")
             if value is not None:
                 field.set_widget_value(value)
-            dialog.get_content_area().pack_start(field, False, False, 0)
             fields.append(field)
         return fields
+
+    def _attach_dialog_field(self, dialog, column):
+        field = country_dialog_field(column)
+        try:
+            dialog.get_content_area().pack_start(field, False, False, 0)
+        except Exception:
+            field.destroy()
+            raise
+        return field
 
     def _dialog_candidate(self, fields, info):
         row = self._canonical_row(self._row_values([field.get_widget_value() for field in fields]))
@@ -186,13 +194,13 @@ class AdditionalCountryList(JSONSettingsList):
         info = list(info) if info is not None else None
         dialog = Gtk.Dialog(title="Add country calendar" if info is None else "Edit country calendar",
                             transient_for=self.get_toplevel(), modal=True)
-        dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Save", Gtk.ResponseType.OK)
-        fields = self._dialog_fields(dialog, info)
-        status = Gtk.Label(xalign=0)
-        status.set_line_wrap(True)
-        dialog.get_content_area().pack_start(status, False, False, 0)
-        dialog.show_all()
         try:
+            dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Save", Gtk.ResponseType.OK)
+            fields = self._dialog_fields(dialog, info)
+            status = Gtk.Label(xalign=0)
+            status.set_line_wrap(True)
+            dialog.get_content_area().pack_start(status, False, False, 0)
+            dialog.show_all()
             while dialog.run() == Gtk.ResponseType.OK:
                 if revision != self._settings_revision:
                     self.status.set_text("Country calendars changed while this dialog was open. Reopen Add or Edit to continue.")

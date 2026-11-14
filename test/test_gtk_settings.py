@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import types
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
@@ -17,7 +18,44 @@ CHECK = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CHECK)
 
 
+def country_native_modules(widget, window_factory):
+    repository = types.SimpleNamespace(Gtk=types.SimpleNamespace(Window=window_factory))
+    widgets = types.SimpleNamespace(SettingsWidget=mock.Mock())
+    return {
+        "gi": types.SimpleNamespace(repository=repository), "gi.repository": repository,
+        "xapp": types.SimpleNamespace(SettingsWidgets=widgets), "xapp.SettingsWidgets": widgets,
+        "chronos_settings_widgets_calendars": types.SimpleNamespace(
+            AdditionalCountryList=mock.Mock(return_value=widget)),
+    }
+
+
 class NativeSettingsHarnessTests(unittest.TestCase):
+    def test_t1200_window_construction_failure_releases_widget(self):
+        widget = mock.Mock()
+        factory = mock.Mock(side_effect=RuntimeError("window failed"))
+        with mock.patch.dict(CHECK.sys.modules, country_native_modules(widget, factory)):
+            with self.assertRaisesRegex(RuntimeError, "window failed"):
+                CHECK.check_country_dialog_types({"extra-country-calendars": {}})
+        widget.destroy.assert_called_once()
+
+    def test_t1200_parenting_failure_releases_widget_and_window(self):
+        widget, window = mock.Mock(), mock.Mock()
+        window.add.side_effect = RuntimeError("parent failed")
+        factory = mock.Mock(return_value=window)
+        with mock.patch.dict(CHECK.sys.modules, country_native_modules(widget, factory)):
+            with self.assertRaisesRegex(RuntimeError, "parent failed"):
+                CHECK.check_country_dialog_types({"extra-country-calendars": {}})
+        widget.destroy.assert_called_once()
+        window.destroy.assert_called_once()
+
+    def test_t1200_teardown_probe_window_failure_releases_widget(self):
+        widget = mock.Mock()
+        factory = mock.Mock(side_effect=RuntimeError("window failed"))
+        with mock.patch.dict(CHECK.sys.modules, country_native_modules(widget, factory)):
+            with self.assertRaisesRegex(RuntimeError, "window failed"):
+                CHECK.check_teardown(mock.Mock(return_value=widget), {"sample": {}}, "sample", {"stored": ""})
+        widget.destroy.assert_called_once()
+
     def test_memory_backend_copies_input_and_notifies_only_the_changed_key(self):
         raw = [{"label": "Paris"}]
         settings = CHECK.MemorySettings({"clocks": {"columns": []}}, "clocks", raw)
