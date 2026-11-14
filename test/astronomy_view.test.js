@@ -304,8 +304,8 @@ test("the popup view reuses one daily result and hides without cached coordinate
         "Moonset", "24@Asia/Seoul:4"
     ]);
     assert.deepEqual(view.grid.cells.map((cell) => [cell.options.row, cell.options.col]), [
-        [0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1], [3, 0], [3, 1]
-    ], "labels and times occupy aligned table cells in reading order");
+        [0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3]
+    ], "T1224: each body occupies one aligned rise/set row");
     assert.equal(view.grid.cells[5].actor.options.style_class,
         "calendar-astronomy-value calendar-astronomy-moon-cell");
     view.update(request);
@@ -339,7 +339,7 @@ test("the popup view reuses one daily result and hides without cached coordinate
         "Sun is above the horizon all day",
         "Moon is below the horizon all day"
     ]);
-    assert.deepEqual(view.grid.cells.map((cell) => cell.options.col_span), [2, 2]);
+    assert.deepEqual(view.grid.cells.map((cell) => cell.options.col_span), [4, 4]);
 
     now = new Date(2026, 2, 6, 12);
     nextEvents = null;
@@ -504,10 +504,33 @@ test("the shipped view uses its local clock, solver, and formatter defaults", ()
         use24h: true
     }));
     assert.equal(view.actor.visible, true);
-    assert.deepEqual(view.grid.cells.filter((cell) => cell.options.col === 0)
+    assert.deepEqual(view.grid.cells.filter((cell) => cell.options.col % 2 === 0)
         .map((cell) => cell.actor.text), ["Sunrise", "Sunset", "Moonrise", "Moonset"]);
-    assert.ok(view.grid.cells.filter((cell) => cell.options.col === 1)
+    assert.ok(view.grid.cells.filter((cell) => cell.options.col % 2 === 1)
         .every((cell) => /^\d{2}:\d{2}$/.test(cell.actor.text)));
+});
+
+test("T1224: polar and missing events retain independent body rows", () => {
+    const View = loadView();
+    const view = new View.AstronomyView(new MockBox(), { formatTime: () => "06:30" });
+    const day = { timezone: timezone("Europe/Rome"), zoneResolved: true };
+    view._render({ sun: { state: "alwaysUp" },
+        moon: { rise: null, set: 1 } }, true, day);
+    assert.deepEqual(view.grid.cells.map(cell => cell.actor.text), [
+        "Sun is above the horizon all day", "Moonrise", "—", "Moonset", "06:30"
+    ]);
+    assert.deepEqual(view.grid.cells.map(cell => [cell.options.row, cell.options.col]), [
+        [0, 0], [1, 0], [1, 1], [1, 2], [1, 3]
+    ]);
+    assert.equal(view.grid.cells[0].options.col_span, 4);
+    view._render({ sun: { rise: 1, set: null },
+        moon: { state: "alwaysDown" } }, true, day);
+    assert.deepEqual(view.grid.cells.map(cell => cell.actor.text), [
+        "Sunrise", "06:30", "Sunset", "—", "Moon is below the horizon all day"
+    ]);
+    assert.equal(view.grid.cells[4].options.row, 1);
+    assert.equal(view.grid.cells[4].options.col_span, 4);
+    assert.match(view.grid.cells[2].actor.options.style_class, /calendar-astronomy-pair-start/);
 });
 
 // T841: this view declared no destroy(), and the menu builder that constructs

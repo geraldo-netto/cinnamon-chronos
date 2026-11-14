@@ -144,38 +144,32 @@ class AstronomyView {
         return label;
     }
 
-    _renderRows(rows) {
-        this.grid.destroy_all_children();
-        for (let row = 0; row < rows.length; row++) {
-            const entry = rows[row];
-            const moonClass = entry.moonStart ? " calendar-astronomy-moon-cell" : "";
+    _renderBodyRows(rows, row) {
+        const bodyClass = row === 1 ? " calendar-astronomy-moon-cell" : "";
+        for (let index = 0; index < rows.length; index++) {
+            const entry = rows[index];
             if (entry.status) {
                 this.grid.add(this._cell(entry.status,
-                    "calendar-astronomy-status" + moonClass), {
-                    row,
-                    col: 0,
-                    col_span: 2,
-                    x_fill: true,
-                    x_align: St.Align.START
+                    "calendar-astronomy-status" + bodyClass), {
+                    row, col: 0, col_span: 4,
+                    x_fill: true, x_align: St.Align.START
                 });
-                continue;
+            } else {
+                this._renderPair(entry, row, index * 2, bodyClass);
             }
-
-            this.grid.add(this._cell(entry.label,
-                "calendar-astronomy-event" + moonClass), {
-                row,
-                col: 0,
-                x_fill: false,
-                x_align: St.Align.START
-            });
-            this.grid.add(this._cell(entry.value,
-                "calendar-astronomy-value" + moonClass), {
-                row,
-                col: 1,
-                x_fill: true,
-                x_align: St.Align.END
-            });
         }
+    }
+
+    _renderPair(entry, row, column, bodyClass) {
+        const gapClass = column === 2 ? " calendar-astronomy-pair-start" : "";
+        this.grid.add(this._cell(entry.label,
+            "calendar-astronomy-event" + bodyClass + gapClass), {
+            row, col: column, x_fill: false, x_align: St.Align.START
+        });
+        this.grid.add(this._cell(entry.value,
+            "calendar-astronomy-value" + bodyClass), {
+            row, col: column + 1, x_fill: true, x_align: St.Align.END
+        });
     }
 
     _render(events, use24h, day) {
@@ -196,10 +190,9 @@ class AstronomyView {
             _("Moonrise"), _("Moonset"),
             _("Moon is above the horizon all day"),
             _("Moon is below the horizon all day"), formatTime);
-        if (moonRows.length) {
-            moonRows[0].moonStart = true;
-        }
-        this._renderRows(sunRows.concat(moonRows));
+        this.grid.destroy_all_children();
+        this._renderBodyRows(sunRows, 0);
+        this._renderBodyRows(moonRows, 1);
     }
 
     // A day's bounds are only the day's bounds while the clock is inside them,

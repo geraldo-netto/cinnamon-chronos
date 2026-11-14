@@ -53,6 +53,37 @@
         checks.push("T1173 native responsive columns");
     }
 
+    function checkAstronomyCells(cells) {
+        assert(cells.length === 8, "T1224: four events have eight aligned cells");
+        const positions = cells.map(cell => cell.get_transformed_position());
+        assert(positions[0][1] === positions[2][1], "T1224: sunrise and sunset share a row");
+        assert(positions[4][1] === positions[6][1], "T1224: moonrise and moonset share a row");
+        assert(positions[4][1] > positions[0][1], "T1224: moon row follows sun row");
+        for (const column of [1, 3]) {
+            assert(positions[column][0] + cells[column].width ===
+                positions[column + 4][0] + cells[column + 4].width,
+            "T1224: rise and set times share aligned column ends");
+        }
+    }
+
+    async function checkAstronomyPairs() {
+        const view = applet._astronomy;
+        const style = view.actor.get_style();
+        try {
+            for (const points of [10, 20]) {
+                view.actor.set_style(`font-size: ${points}pt;`);
+                layout.reflow({ workAreaWidth: 1920, workAreaHeight: 1080 });
+                await settle();
+                checkAstronomyCells(view.grid.get_children());
+                assert(view.actor.width <= layout._contextBox.width,
+                    "T1224: compact astronomy stays inside context width");
+            }
+        } finally {
+            view.actor.set_style(style);
+        }
+        checks.push("T1224 paired astronomy at two font sizes");
+    }
+
     async function checkNaturalWidth() {
         layout.reflow({ workAreaWidth: 1920, workAreaHeight: 1080 });
         await settle();
@@ -106,6 +137,7 @@
     async function run() {
         await prepare();
         await checkWidths();
+        await checkAstronomyPairs();
         await checkNaturalWidth();
         await checkClockAlignment();
         applet.menu.close(false);

@@ -72,7 +72,7 @@
 }
 
 .calendar-astronomy-grid {
-    spacing-columns: 1.5em;
+    spacing-columns: 0.75em;
     spacing-rows: 0.15em;
 }
 
@@ -82,6 +82,10 @@
 
 .calendar-astronomy-value {
     text-align: right;
+}
+
+.calendar-astronomy-pair-start {
+    padding-left: 0.75em;
 }
 
 .calendar-astronomy-moon-cell {
