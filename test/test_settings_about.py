@@ -153,6 +153,9 @@ class AboutPageTests(unittest.TestCase):
             (page.sections[2], self.module.HOLIDAY_SERVICES),
         ):
             rows = iter(section.rows)
+            disclosure = next(rows).content_widget.children[0]
+            self.assertTrue(disclosure.line_wrap)
+            self.assertIn("enabled", disclosure.text)
             for _runtime_name, name, _uri, description, attribution in services:
                 children = next(rows).content_widget.children
                 self.assertEqual(len(children), 1)

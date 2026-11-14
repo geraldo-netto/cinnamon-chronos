@@ -426,6 +426,7 @@ class GtkLinkButton(GtkStub):
         self.uri = uri
         self.label = label
         self.halign = None
+        self.add(GtkLabel(label=label))
         GtkLinkButton.instances.append(self)
 
     @classmethod
@@ -434,6 +435,9 @@ class GtkLinkButton(GtkStub):
 
     def set_halign(self, alignment):
         self.halign = alignment
+
+    def get_child(self):
+        return self.children[0]
 
 
 class GtkImage(GtkStub):

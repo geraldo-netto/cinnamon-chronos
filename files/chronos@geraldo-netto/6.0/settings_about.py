@@ -168,6 +168,9 @@ def identity_row(metadata):
 def link_button(label, uri):
     link = Gtk.LinkButton.new_with_label(uri, label)
     link.set_halign(Gtk.Align.START)
+    child = link.get_child()
+    child.set_line_wrap(True)
+    child.set_max_width_chars(32)
     return link
 
 
@@ -213,7 +216,8 @@ class AboutPage(SettingsPage):
         ))
 
     def _add_services(self, title, subtitle, services):
-        section = self.add_section(title, subtitle)
+        section = self.add_section(title)
+        section.add_row(content_row(text_label(subtitle)))
         for _runtime_name, display_name, uri, description, attribution in services:
             section.add_row(service_row(display_name, uri, description))
             if attribution:
