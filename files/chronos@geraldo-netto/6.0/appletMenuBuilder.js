@@ -77,6 +77,7 @@ class AppletMenuBuilder {
         // section is the seam: the menu sees one item, the item is the whole body.
         const body = new PopupMenu.PopupMenuSection();
         const content = new St.BoxLayout({ vertical: true });
+        const header = this._buildHeader(content);
         content.add_actor(box);
         content.add_actor(issueReporter.label);
         this._viewport = new MenuViewport(context.menu, content, body.actor);
@@ -91,7 +92,6 @@ class AppletMenuBuilder {
             }
         );
 
-        const home = this._buildHomeButton(calbox);
         const calendar = this._buildCalendar(calbox, reportIssue);
 
         box.add_actor(calbox);
@@ -130,9 +130,8 @@ class AppletMenuBuilder {
             worldclocks,
             astronomy,
             issueReporter,
-            goHomeButton: home.button,
-            dayLabel: home.day,
-            dateLabel: home.date
+            goHomeButton: header.button,
+            headerDate: header.date
         };
     }
 
@@ -251,20 +250,41 @@ class AppletMenuBuilder {
         runTeardownSteps(steps);
     }
 
-    _buildHomeButton(calbox) {
+    _buildHeader(content) {
+        const header = new St.BoxLayout({ style_class: "calendar-header" });
+        const button = this._buildHomeButton(header);
+        const date = new St.Label({
+            style_class: "calendar-header-date",
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        header.add_actor(date);
+        const settings = new St.Button({
+            label: _("Chronos Settings"),
+            style_class: "calendar-settings-button",
+            can_focus: true,
+            reactive: true,
+            x_align: St.Align.END
+        });
+        settings.connect("clicked", () => this.context.onLaunchChronosSettings());
+        header.add_actor(settings);
+        content.add_actor(header);
+        return { button, date, settings };
+    }
+
+    _buildHomeButton(header) {
         const button = new St.BoxLayout(
             {
                 style_class: "calendar-today-home-button",
                 x_align: Clutter.ActorAlign.CENTER,
                 reactive: true,
                 can_focus: true,
-                vertical: true
+                vertical: false
             }
         );
 
-        // it is focusable and Enter-activatable, and it was announced as an
-        // unnamed container: the two labels inside it say today's date, not
-        // what pressing it does
+        // The container implements keyboard activation, so expose its action
+        // as a named push button to assistive technology.
         if (button.set_accessible_name) {
             button.set_accessible_name(_("Go to today"));
         }
@@ -286,23 +306,9 @@ class AppletMenuBuilder {
         button.connect("button-release-event", this._onHomeButtonRelease.bind(this));
         button.connect("key-press-event", this._onHomeButtonKeyPress.bind(this));
 
-        calbox.add_actor(button);
-
-        const day = new St.Label(
-            {
-                style_class: "calendar-today-day-label"
-            }
-        );
-        button.add_actor(day);
-
-        const date = new St.Label(
-            {
-                style_class: "calendar-today-date-label"
-            }
-        );
-        button.add_actor(date);
-
-        return { button, day, date };
+        button.add_actor(new St.Label({ text: _("Today") }));
+        header.add_actor(button);
+        return button;
     }
 
     _onHomeButtonPress(_actor, event) {
@@ -358,7 +364,7 @@ class AppletMenuBuilder {
         context.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
         for (let menu of [context.contextMenu, context.menu]) {
-            let item = new PopupMenu.PopupMenuItem(_("Date and Time Settings"));
+            let item = new PopupMenu.PopupMenuItem(_("System Date and Time Settings"));
             item.connect("activate", () => context.onLaunchSettings());
             if (menu === context.menu) {
                 this._viewport.setFooter(item, issueLabel);

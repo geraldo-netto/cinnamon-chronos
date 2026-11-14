@@ -324,7 +324,7 @@ test("date settings menu items are not shared between menus", () => {
     const code = source("6.0/appletMenuBuilder.js");
     // a single PopupMenuItem added to two menus gets re-parented by the
     // second addMenuItem, leaving the first menu with a stale entry
-    assert.match(code, /for \(let menu of \[context\.contextMenu, context\.menu\]\) \{[\s\S]*?let item = new PopupMenu\.PopupMenuItem\(_\("Date and Time Settings"\)\);[\s\S]*?menu\.addMenuItem\(item\);/);
+    assert.match(code, /for \(let menu of \[context\.contextMenu, context\.menu\]\) \{[\s\S]*?let item = new PopupMenu\.PopupMenuItem\(_\("System Date and Time Settings"\)\);[\s\S]*?menu\.addMenuItem\(item\);/);
     const sharedAdds = code.match(/this\.menu\.addMenuItem\(item\)/g) || [];
     assert.equal(sharedAdds.length, 0);
 });

@@ -1940,9 +1940,12 @@ test("UI build wires calendar, event list, menu items, and world clocks", () => 
 
     stub._resetCalendar = () => calls.push(["reset"]);
     stub._onLaunchSettings = () => calls.push(["launch-settings"]);
+    stub._onLaunchChronosSettings = () => calls.push(["launch-chronos-settings"]);
     stub._onTimezoneChanged = () => calls.push(["timezone"]);
 
     Proto._buildUi.call(stub);
+    stub._menuBuilder._viewport.actor.content.children[0].children[2].fire("clicked");
+    assert.equal(calls.filter(([name]) => name === "launch-chronos-settings").length, 1);
     stub._worldclocks.timezoneChanged();
     assert.ok(calls.some(([name]) => name === "timezone"));
     stub._calendar.handlers["selected-date-changed"]();
@@ -1977,7 +1980,7 @@ test("UI build wires calendar, event list, menu items, and world clocks", () => 
     assert.ok(mainMenuItems[1] instanceof PopupSeparatorMenuItem);
     const footerActors = calls.filter(([name]) => name === "item-actor");
     assert.equal(footerActors.length, 0, "warning text never widens the settings item's columns");
-    assert.equal(mainMenuItems[0].children[0].content.children[1], stub._issueReporter.label,
+    assert.equal(mainMenuItems[0].children[0].content.children[2], stub._issueReporter.label,
         "the popup's scrollable body owns the separate status row");
 
     // both menus get their own settings item, and activating one launches the settings

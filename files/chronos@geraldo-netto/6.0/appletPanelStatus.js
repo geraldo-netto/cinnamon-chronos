@@ -217,8 +217,7 @@ class AppletPanelStatusPresenter {
             tooltipKey: null,
             accessibleName: null,
             panelLabel: null,
-            day: null,
-            date: null,
+            headerDate: null,
             homeEnabled: null
         };
     }
@@ -800,10 +799,8 @@ class AppletPanelStatusPresenter {
         // St.Label compares by pointer, so writing a byte-identical string still
         // queues a relayout; these change once a day, and the tick is a minute —
         // or a second, if clock-show-seconds is on
-        this._writeIfChanged("day", formattedToday.day,
-            (text) => port.dayLabel().set_text(text));
-        this._writeIfChanged("date", formattedToday.short,
-            (text) => port.dateLabel().set_text(text));
+        this._writeIfChanged("headerDate", `${formattedToday.day}, ${formattedToday.short}`,
+            (text) => port.headerDate().set_text(text));
         this._setTooltipModel(clockModel);
         // Unlike a tooltip, this actor is reachable from a keyboard-opened menu
         // and remains present when the world-clock block is switched off.

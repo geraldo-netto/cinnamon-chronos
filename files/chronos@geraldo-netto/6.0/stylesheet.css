@@ -152,6 +152,7 @@
  * white border disappeared entirely on light themes.
  */
 .calendar-event-button:focus,
+.calendar-settings-button:focus,
 .calendar-today-home-button:focus,
 .calendar-today-home-button-enabled:focus,
 .calendar-events-no-events-button:focus,
@@ -186,4 +187,23 @@
  */
 .calendar-main-box-stacked {
     spacing: 0.5em;
+}
+
+.calendar-header {
+    spacing: 0.75em;
+    padding: 0.5em;
+}
+
+.calendar-header-date {
+    font-size: 1em;
+    font-weight: normal;
+}
+
+.calendar-settings-button {
+    padding: 0.35em 0.6em;
+    border-radius: 4px;
+}
+
+.calendar-settings-button:hover {
+    background-color: rgba(128, 128, 128, 0.15);
 }

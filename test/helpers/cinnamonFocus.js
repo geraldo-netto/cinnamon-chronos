@@ -91,6 +91,60 @@
         () => null, true);
     }
 
+    async function checkHeader() {
+        applet.menu.open(false);
+        await nextTurn();
+        const header = applet._headerDate.get_parent().get_children();
+        assert(header.length === 3, "T1172: header contains exactly three actors");
+        assert(header[0] === applet.go_home_button, "T1172: Today comes first");
+        assert(header[0].get_children()[0].text === "Today", "T1172: visible Today label");
+        assert(header[1] === applet._headerDate, "T1172: one uniform date label");
+        assert(header[2].label === "Chronos Settings", "T1172: exact settings label");
+        assert(applet._menuBuilder._menu_items.every(item =>
+            item.label.text === "System Date and Time Settings"),
+        "T1172: system settings is labelled separately");
+        assert(header[0].visible, "T1172: Today remains visible");
+        assert(!header[0].reactive, "T1172: Today starts disabled");
+        checks.push("T1172 header order");
+    }
+
+    async function checkToday(symbol, name) {
+        const button = applet.go_home_button;
+        const next = namespace.dateMath.addCivilDays(applet._calendar.getSelectedDate(), 1);
+        applet._calendar.setDate(next, false);
+        await nextTurn();
+        button.grab_key_focus();
+        assert(global.stage.get_key_focus() === button, "T1172: Today accepts keyboard focus");
+        applet._menuBuilder._onHomeButtonKeyPress(button, { get_key_symbol: () => symbol });
+        await nextTurn();
+        assert(applet._calendar.todaySelected(), "T1172: Today selects current date");
+        assert(!button.can_focus, "T1172: Today leaves tab order after activation");
+        assert(!button.reactive, "T1172: Today disables after activation");
+        assert(applet.menu.isOpen, "T1172: Today preserves open popup");
+        assert(global.stage.get_key_focus() !== button, "T1172: focus moves before disabling Today");
+        checks.push(name);
+    }
+
+    async function checkChronosSettings() {
+        const configure = applet.configureApplet;
+        const button = applet._headerDate.get_parent().get_last_child();
+        const calls = [];
+        try {
+            applet.configureApplet = tab => calls.push({ tab, open: applet.menu.isOpen });
+            button.grab_key_focus();
+            assert(global.stage.get_key_focus() === button,
+                "T1172: Chronos Settings accepts keyboard focus");
+            button.emit("clicked", 1);
+            await nextTurn();
+            assert(calls.length === 1, "T1172: configuration launches once");
+            assert(calls[0].tab === 0, "T1172: configuration opens first tab");
+            assert(!calls[0].open, "T1172: popup closes before configuration launch");
+            checks.push("T1172 Chronos settings routing");
+        } finally {
+            applet.configureApplet = configure;
+        }
+    }
+
     async function run() {
         await arrival("T1161 event arrival", () => agenda(1), () => list.rows[0].actor);
         await arrival("T1161 chunked arrival", () => agenda(65), () => list.rows[0].actor);
@@ -107,6 +161,10 @@
             "T1161: incoming events preserve calendar focus");
         checks.push("T1161 external focus");
         await checkHiding();
+        await checkHeader();
+        await checkToday(imports.gi.Clutter.KEY_Return, "T1172 Today Enter");
+        await checkToday(imports.gi.Clutter.KEY_space, "T1172 Today Space");
+        await checkChronosSettings();
         return checks;
     }
 

@@ -1996,3 +1996,11 @@ msgstr ""
 #. 6.0->settings-schema.json->extra-country-calendars->columns->title
 msgid "Region code (optional)"
 msgstr ""
+
+#: files/chronos@geraldo-netto/6.0/appletMenuBuilder.js:264
+msgid "Chronos Settings"
+msgstr ""
+
+#: files/chronos@geraldo-netto/6.0/appletMenuBuilder.js:369
+msgid "System Date and Time Settings"
+msgstr ""

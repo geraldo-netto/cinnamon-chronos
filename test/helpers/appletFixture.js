@@ -141,6 +141,12 @@ global.imports = {
         },
         Pango: { EllipsizeMode: { NONE: 0, END: 3 }, WrapMode: { WORD_CHAR: 2 } },
         St: {
+            Button: class extends FixtureSignalActor {
+                constructor(options) {
+                    super();
+                    Object.assign(this, options);
+                }
+            },
             PolicyType: { AUTOMATIC: 1, NEVER: 2 },
             ScrollView: class extends FixtureSignalActor {
                 constructor(options = {}) {
@@ -178,6 +184,7 @@ global.imports = {
             },
             Label: class {
                 constructor(options = {}) {
+                    Object.assign(this, options);
                     this.text = options.text || "";
                     this.visible = options.visible !== false;
                     this.clutterText = {};
@@ -401,8 +408,8 @@ const PANEL_PORT_MEMBERS = [
     "weatherPending", "weatherUnits", "weatherError", "weatherProvider",
     "cityWeatherReading", "cityWeatherStale", "cityWeatherError",
     "cityWeatherProviderName", "formattedClock", "formatClock",
-    "setClockFormatString", "setLabel", "setTooltip", "actor", "dayLabel",
-    "dateLabel", "setWorldclockFormat", "setWorldclocksVisible",
+    "setClockFormatString", "setLabel", "setTooltip", "actor", "headerDate",
+    "setWorldclockFormat", "setWorldclocksVisible",
     "updateWorldclocks", "setWeatherSource", "setWeatherStatus",
     "getClockEntries", "todaySelected", "homeButton", "focusSelectedDay"
 ];
@@ -490,8 +497,7 @@ function updateStub({ menuOpen = false } = {}) {
         },
         _calendar: { todaySelected: () => true, getSelectedDate: () => rootModules.dateMath.localDateParts(new Date()) },
         go_home_button: { reactive: true, set_style_class_name: () => {} },
-        _day: { set_text: (text) => calls.dayText.push(text) },
-        _date: { set_text: () => {} },
+        _headerDate: { set_text: (text) => calls.dayText.push(text) },
         _issueReporter: {
             issues: new Map(),
             set(source, text) {

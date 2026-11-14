@@ -61,7 +61,7 @@ function removeOwnedMenu(applet) {
 //
 // The applet's private shape is not hidden here, though — it is *concentrated*
 // here. Every accessor below reads the applet's own fields (`_panel_hovered`,
-// `_weatherCoordinator`, `_worldclocks`, `_issueReporter`, `_day`, `_date`,
+// `_weatherCoordinator`, `_worldclocks`, `_issueReporter`, `_headerDate`,
 // `_calendar`), which is the point of a composition root: one file knows those
 // names, and everything downstream is testable without one. The cost is that a
 // rename here is silent — `applet._worldclocks` becoming undefined is falsy all
@@ -91,8 +91,7 @@ function createPanelPort(applet) {
         setLabel: (text) => applet.set_applet_label(text),
         setTooltip: (text) => applet.set_applet_tooltip(text),
         actor: () => applet.actor,
-        dayLabel: () => applet._day,
-        dateLabel: () => applet._date,
+        headerDate: () => applet._headerDate,
         setWorldclockFormat: (format) => applet._worldclocks.setFormat(format),
         setWorldclocksVisible: (visible) => applet._worldclocks.setVisible(visible),
         updateWorldclocks: (entries) => applet._worldclocks.updateClocks(entries),
@@ -251,7 +250,8 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
             onSelectedDateChanged: () => this._guarded(
                 "selected-date", () => this._updateClockAndDate(true)),
             onTimezoneChanged: () => this._onTimezoneChanged(),
-            onLaunchSettings: () => this._onLaunchSettings()
+            onLaunchSettings: () => this._onLaunchSettings(),
+            onLaunchChronosSettings: () => this._onLaunchChronosSettings()
         });
 
         const ui = this._menuBuilder.build();
@@ -264,8 +264,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         this._astronomy = ui.astronomy;
         this._issueReporter = ui.issueReporter;
         this.go_home_button = ui.goHomeButton;
-        this._day = ui.dayLabel;
-        this._date = ui.dateLabel;
+        this._headerDate = ui.headerDate;
     }
 
     // Bound, because the receiver depends on which of Cinnamon's two paths the key
@@ -542,6 +541,13 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
                 flags: Gio.SubprocessFlags.NONE
             });
             process.init(null);
+        });
+    }
+
+    _onLaunchChronosSettings() {
+        this._guarded("chronos-settings", () => {
+            this.menu.close();
+            this.configureApplet(0);
         });
     }
 

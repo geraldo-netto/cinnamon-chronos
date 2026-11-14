@@ -138,7 +138,9 @@ class NativeImportHarnessTests(unittest.TestCase):
         self.assertEqual(report["focus"]["checks"], [
             "T1161 event arrival", "T1161 chunked arrival", "T1161 holiday arrival",
             "T1161 external focus", "T1162 focused event", "T1162 focused heading",
-            "T1162 focused empty button", "T1162 external focus"])
+            "T1162 focused empty button", "T1162 external focus",
+            "T1172 header order", "T1172 Today Enter", "T1172 Today Space",
+            "T1172 Chronos settings routing"])
 
     def test_timeout_terminates_the_whole_private_session_group(self):
         process = mock.Mock(pid=987654)

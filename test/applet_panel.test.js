@@ -812,8 +812,7 @@ test("the panel presenter reads and writes through a view it is given", () => {
             set_style_class_name: (name) => written.push(["home", name])
         },
         focusSelectedDay: () => written.push(["focus-day"]),
-        dayLabel: { set_text: (text) => written.push(["day", text]) },
-        dateLabel: { set_text: (text) => written.push(["date", text]) }
+        headerDate: { set_text: (text) => written.push(["header", text]) }
     };
 
     const presenter = new PanelStatusModule.AppletPanelStatusPresenter(panelPort(view));

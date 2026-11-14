@@ -431,6 +431,12 @@ and both trees call the same `_()`.
 
 ## Features
 
+The popup header places **Today** beside the date and **Chronos Settings** at
+the right. Today returns from a selected date to the current day; it remains
+visible but disabled when today is selected. **Chronos Settings** opens this
+applet's preferences. **System Date and Time Settings** opens Cinnamon's
+separate system clock settings.
+
 Public holidays are underlined in the calendar grid and styled as non-working
 days like the weekend. Optional religious observances are also underlined, but
 remain working days unless a public holiday falls on the same date. Hovering a
