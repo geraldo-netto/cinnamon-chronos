@@ -864,7 +864,8 @@ var WeatherReadingRepository = class WeatherReadingRepository { // NOSONAR [S350
     // settle-once discipline attemptOrFail, _abandonRequest and httpGetJson
     // already keep; this was the one fan-out seam without it.
     _dispatch(request, reading, error, provider) {
-        let raised = null;
+        let failed = false;
+        let firstError;
 
         for (const subscriber of request.subscribers) {
             if (!subscriber.isCurrent()) {
@@ -874,12 +875,15 @@ var WeatherReadingRepository = class WeatherReadingRepository { // NOSONAR [S350
                 subscriber.callback(reading, error, provider, request.place,
                     request.startedAtFresh);
             } catch (e) {
-                raised = raised || e;
+                if (!failed) {
+                    failed = true;
+                    firstError = e;
+                }
             }
         }
 
-        if (raised) {
-            throw raised;
+        if (failed) {
+            throw firstError;
         }
     }
 

@@ -3162,3 +3162,56 @@ test("a substitute request queue replaces every declared one", () => {
     assert.equal(substitute.calls, 1);
     assert.equal(declared.calls, 0);
 });
+
+function pendingWeatherFlight() {
+    const Weather = loadWeather();
+    let complete;
+    const repository = new Weather.WeatherReadingRepository({
+        cacheSeconds: 0,
+        locationResolver: {
+            resolve(location, _current, callback) {
+                complete = () => callback({ name: location, latitude: 44, longitude: 9 }, "");
+            }
+        },
+        forecastResolver: {
+            refresh(_place, _current, callback) {
+                callback({ condition: "☀", temperatureC: 16 }, "", "test");
+            }
+        }
+    });
+    return { repository, complete: () => complete() };
+}
+
+for (const [label, failure] of [["undefined", undefined], ["null", null], ["false", false],
+    ["zero", 0], ["NaN", NaN], ["bigint zero", 0n], ["empty string", ""], ["object", {}]]) {
+    for (const laterFailure of [false, true]) {
+        test(`T1245: shared flight preserves thrown ${label}; later failure ${laterFailure}`, () => {
+            const { repository, complete } = pendingWeatherFlight();
+            const delivered = [];
+            try {
+                repository.refresh("Genoa", () => true, () => {
+                    delivered.push("first");
+                    throw failure;
+                });
+                repository.refresh("Genoa", () => true, () => {
+                    delivered.push("second");
+                    if (laterFailure) throw new Error("later failure must not replace the first");
+                });
+                repository.refresh("Genoa", () => false,
+                    () => assert.fail("retired subscriber must not receive delivery"));
+                repository.refresh("Genoa", () => true, () => delivered.push("last"));
+                assert.throws(complete, error => Object.is(error, failure));
+                assert.deepEqual(delivered, ["first", "second", "last"]);
+                assert.equal(repository._inflight.size, 0);
+                complete();
+                assert.deepEqual(delivered, ["first", "second", "last"], "late reply cannot redeliver");
+                repository.refresh("Genoa", () => true, () => delivered.push("new flight"));
+                complete();
+                assert.deepEqual(delivered, ["first", "second", "last", "new flight"]);
+                assert.equal(repository._inflight.size, 0);
+            } finally {
+                repository.destroy();
+            }
+        });
+    }
+}
