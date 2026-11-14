@@ -13,7 +13,7 @@
 from gi.repository import GLib, Gtk
 from xapp.SettingsWidgets import SettingsWidget
 
-from chronos_format_draft import FIELDS, FormatDraft
+from chronos_format_draft import FIELDS, FormatDraft, format_entry_text
 from chronos_format_native import FormatSettingsStore, NativeFormatRenderer, NativeSettingsFile
 from chronos_format_reference import insert_token
 from chronos_settings_format_help import FormatHelp
@@ -72,7 +72,7 @@ class FormatEditor(SettingsWidget):
     def _add_field(self, grid, row, field):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, hexpand=True)
         title = _("Panel and world clocks") if field == "panel" else _("Tooltip")
-        entry = Gtk.Entry(text=self.draft.fields[field], width_chars=22, max_length=256)
+        entry = Gtk.Entry(text=format_entry_text(self.draft.fields[field]), width_chars=22, max_length=256)
         entry.get_accessible().set_name(title)
         box.pack_start(wrapped_label(title), False, False, 0)
         box.pack_start(entry, False, False, 0)
@@ -166,6 +166,8 @@ class FormatEditor(SettingsWidget):
         for field in FIELDS:
             error = self.draft.errors[field]
             explanation = error
+            if format_entry_text(self.draft.fields[field]) != self.draft.fields[field]:
+                explanation += " " + _("The saved format cannot be shown in this field. Enter a replacement to save it.")
             if error and self.draft.preview[field]:
                 explanation += " " + _("Showing the last valid preview.")
             self.errors[field].set_text(explanation)
@@ -213,7 +215,7 @@ class FormatEditor(SettingsWidget):
         try:
             self.draft.reset(value)
             for field in FIELDS:
-                self.entries[field].set_text(self.draft.fields[field])
+                self.entries[field].set_text(format_entry_text(self.draft.fields[field]))
             self._refresh_view()
         finally:
             self._loading = False

@@ -58,6 +58,37 @@ class FormatEditorTests(unittest.TestCase):
     def listen(self, key, callback):
         self.backend.listeners.setdefault(key, []).append(callback)
 
+    def test_t1246_initial_saved_text_is_projected_without_changing_raw_draft(self):
+        for field in ("panel", "tooltip"):
+            for raw in ("\ud800", "ok\0suffix", "x" * 257, "🌙" * 257, "a\nb"):
+                value = {**self.value, field: raw}
+                self.backend.get_value.return_value = value
+                editor = self.module.FormatEditor({}, "formats", self.backend)
+                try:
+                    self.assertEqual(editor.entries[field].get_text(), "")
+                    self.assertEqual(editor.draft.fields[field], raw)
+                    self.assertEqual(editor.draft.baseline, value)
+                    self.assertIn("replacement", editor.errors[field].get_text())
+                    editor._save(None)
+                    self.store.save.assert_not_called()
+                finally:
+                    editor.destroy()
+
+    def test_t1246_external_and_reload_keep_rejected_value_until_explicit_correction(self):
+        for field in ("panel", "tooltip"):
+            value = {**self.value, field: "ok\0hidden"}
+            self.editor._external("formats", value)
+            self.assertEqual(self.editor.entries[field].get_text(), "")
+            self.assertEqual(self.editor.draft.baseline, value)
+            self.assertFalse(self.editor.draft.can_save)
+            self.store.read.return_value = value
+            self.editor._reload(None)
+            self.assertEqual(self.editor.entries[field].get_text(), "")
+            self.edit(field, "corrected")
+            self.editor._save(None)
+            self.store.save.assert_called_with({**self.value, field: "corrected"}, value)
+            self.editor._set_saved(self.value)
+
     def edit(self, field, value):
         entry = self.editor.entries[field]
         entry.set_text(value)

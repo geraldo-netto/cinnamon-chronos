@@ -3,6 +3,7 @@
 from copy import deepcopy
 from pathlib import Path
 from unittest import mock
+import json
 import string
 
 from gi.repository import GLib, Gtk
@@ -160,5 +161,75 @@ def inspect_editor(stack):
     assert editor._closed and editor._tick_id == 0
     assert editor.renderer.clock is None
     assert editor._listener not in editor.settings.listeners[editor.key]
+    check_saved_format_inputs(editor.settings, editor.key)
     return ["independent-preview", "invalid-save", "write-retry", "external-conflict", "native-formats",
-            "format-reference", "help-insertion-focus", "teardown"]
+            "format-reference", "help-insertion-focus", "teardown", "saved-format-boundaries"]
+
+
+def write_saved_format(settings, key, value):
+    # Simulate an externally edited JSON file; Cinnamon's own writer refuses
+    # lone surrogates before they reach the settings reader or the widget.
+    document = deepcopy(settings.settings)
+    document[key]["value"] = value
+    Path(settings.filepath).write_text(json.dumps(document), encoding="utf-8")
+    settings.check_settings()
+
+
+def load_saved_format_case(editor, value, route):
+    if route == "external":
+        write_saved_format(editor.settings, editor.key, value)
+    elif route == "reload":
+        editor.entries["panel"].set_text("unsaved")
+        write_saved_format(editor.settings, editor.key, value)
+        editor._reload(None)
+
+
+def check_rejected_saved_format(editor, field, value):
+    before = Path(editor.settings.filepath).read_bytes()
+    assert editor.entries[field].get_text() == ""
+    assert editor.draft.fields[field] == value[field]
+    assert editor.draft.baseline == value
+    assert "replacement" in editor.errors[field].get_text()
+    assert not editor.save_button.get_sensitive()
+    editor._save(None)
+    assert Path(editor.settings.filepath).read_bytes() == before
+    editor.entries[field].set_text("Corrected %H:%M")
+    editor._save(None)
+    assert editor.settings.get_value(editor.key) == {**value, field: "Corrected %H:%M"}
+
+
+def check_saved_format_case(settings, key, field, raw, route):
+    from chronos_settings_widgets_formats import FormatEditor
+    baseline = {"panel": "%H:%M", "tooltip": "%A"}
+    value = {**baseline, field: raw}
+    write_saved_format(settings, key, value if route == "initial" else baseline)
+    editor = FormatEditor({}, key, settings)
+    try:
+        load_saved_format_case(editor, value, route)
+        check_rejected_saved_format(editor, field, value)
+    finally:
+        editor.destroy()
+
+
+def check_saved_format_inputs(settings, key):
+    """T1246: startup, external reload and correction preserve rejected raw values."""
+    cases = ("\ud800", "ok\0suffix", "x" * 257, "🌙" * 257, "line\nbreak", "a\u2028b")
+    for field in ("panel", "tooltip"):
+        for raw in cases:
+            for route in ("initial", "external", "reload"):
+                check_saved_format_case(settings, key, field, raw, route)
+        for raw in ("x" * 256, "🌙" * 256):
+            check_saved_format_boundary(settings, key, field, raw)
+
+
+def check_saved_format_boundary(settings, key, field, raw):
+    from chronos_settings_widgets_formats import FormatEditor
+    value = {"panel": "%H:%M", "tooltip": "%A", field: raw}
+    write_saved_format(settings, key, value)
+    editor = FormatEditor({}, key, settings)
+    try:
+        assert editor.entries[field].get_text() == raw
+        assert editor.draft.baseline == value
+        assert not editor.errors[field].get_text()
+    finally:
+        editor.destroy()

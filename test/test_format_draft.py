@@ -116,6 +116,24 @@ class FormatDraftTests(unittest.TestCase):
             self.draft.edit("other", "text")
         self.assertEqual(set(self.draft.fields), {"panel", "tooltip"})
 
+    def test_t1246_entry_projection_rejects_unsafe_saved_input_without_truncation(self):
+        for value in (None, 3, "", " ", "x" * 257, "🌙" * 257, "\ud800", "a\0b", "a\nb", "a\u2028b"):
+            with self.subTest(value=repr(value)):
+                self.assertEqual(self.module.format_entry_text(value), "")
+        for value in ("x" * 256, "🌙" * 256, "%Q", "%", " %H:%M "):
+            self.assertEqual(self.module.format_entry_text(value), value)
+
+    def test_t1246_entry_projection_has_bounded_native_safe_outputs(self):
+        randomizer = random.Random(1246)
+        for _index in range(300):
+            raw = "".join(randomizer.choice("ab%🌙\0\n\t\ud800\u2028")
+                          for _char in range(randomizer.randrange(280)))
+            projected = self.module.format_entry_text(raw)
+            self.assertLessEqual(len(projected), 256)
+            self.assertIn(projected, ("", raw))
+            self.assertFalse(any(char in projected for char in "\0\n\t\ud800\u2028"))
+            projected.encode("utf-8")
+
     def test_t1171_bounded_invalid_input_fuzz(self):
         randomizer = random.Random(1171)
         for _index in range(300):

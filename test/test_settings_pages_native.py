@@ -26,7 +26,7 @@ class NativeSettingsPagesTests(unittest.TestCase):
         self.assertEqual(report["textSize"], "100% theme default; 80%–160%")
         self.assertEqual(report["formats"], ["independent-preview", "invalid-save", "write-retry",
                                             "external-conflict", "native-formats", "format-reference",
-                                            "help-insertion-focus", "teardown"])
+                                            "help-insertion-focus", "teardown", "saved-format-boundaries"])
 
     def test_t1181_reference_availability_in_three_native_locales(self):
         script = Path(__file__).resolve().parent / "helpers/format_reference_native.py"

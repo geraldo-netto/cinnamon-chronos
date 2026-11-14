@@ -44,6 +44,15 @@ def editable_fields(value):
     return {key: record.get(key) if isinstance(record.get(key), str) else "" for key in FIELDS}
 
 
+def format_entry_text(text):
+    """Project bounded, single-line text; the draft retains rejected saved input."""
+    try:
+        validate_text(text)
+    except ValueError:
+        return ""
+    return text
+
+
 class FormatDraft:
     """Owned by one settings widget; no subscriptions, timers or I/O of its own."""
 
