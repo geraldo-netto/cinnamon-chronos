@@ -30,6 +30,53 @@ def country_native_modules(widget, window_factory):
 
 
 class NativeSettingsHarnessTests(unittest.TestCase):
+    def test_t1235_import_window_failure_releases_widget(self):
+        widget = mock.Mock()
+        factory = mock.Mock(side_effect=RuntimeError("window failed"))
+        modules = country_native_modules(widget, factory)
+        modules["gi.repository"].GLib = mock.Mock()
+        modules["chronos_settings_widgets_calendars"].CalendarPluginChoices = mock.Mock(return_value=widget)
+        modules["chronos_calendar_plugin_data"] = mock.Mock()
+        with mock.patch.dict(CHECK.sys.modules, modules):
+            with self.assertRaisesRegex(RuntimeError, "window failed"):
+                CHECK.check_import_lifetime({"calendar-plugins": {}})
+        widget.destroy.assert_called_once()
+        modules["gi.repository"].GLib.source_remove.assert_not_called()
+
+    def test_t1235_import_action_failure_cancels_pending_probe(self):
+        widget, window = mock.Mock(), mock.Mock()
+        widget._on_import.side_effect = RuntimeError("import failed")
+        modules = country_native_modules(widget, mock.Mock(return_value=window))
+        glib = mock.Mock()
+        glib.idle_add.return_value = 17
+        modules["gi.repository"].GLib = glib
+        modules["chronos_settings_widgets_calendars"].CalendarPluginChoices = mock.Mock(return_value=widget)
+        modules["chronos_calendar_plugin_data"] = mock.Mock()
+        with mock.patch.dict(CHECK.sys.modules, modules):
+            with self.assertRaisesRegex(RuntimeError, "import failed"):
+                CHECK.check_import_lifetime({"calendar-plugins": {}})
+        glib.source_remove.assert_called_once_with(17)
+        widget.destroy.assert_called_once()
+        window.destroy.assert_called_once()
+
+    def test_t1235_missing_native_chooser_reports_probe_failure(self):
+        window, errors = mock.Mock(), []
+        gtk = types.SimpleNamespace(Window=types.SimpleNamespace(list_toplevels=lambda: []))
+        with mock.patch.dict(CHECK.sys.modules, {"gi.repository": types.SimpleNamespace(Gtk=gtk)}):
+            self.assertFalse(CHECK.close_import_owner(window, errors))
+        self.assertEqual(errors, ["T1235: import chooser was not opened"])
+        window.destroy.assert_called_once()
+
+    def test_t1235_surviving_native_chooser_is_cancelled_after_failure(self):
+        window, chooser, errors = mock.Mock(), mock.Mock(), []
+        gtk = types.SimpleNamespace(Window=types.SimpleNamespace(list_toplevels=lambda: [chooser]),
+                                    FileChooserDialog=type(chooser),
+                                    ResponseType=types.SimpleNamespace(CANCEL=0))
+        with mock.patch.dict(CHECK.sys.modules, {"gi.repository": types.SimpleNamespace(Gtk=gtk)}):
+            self.assertFalse(CHECK.close_import_owner(window, errors))
+        self.assertEqual(errors, ["T1235: import chooser survived parent destruction"])
+        chooser.response.assert_called_once_with(0)
+
     def test_t1223_button_completion_does_not_depend_on_successful_save(self):
         button, context = mock.Mock(), mock.Mock()
         callbacks = []
@@ -177,6 +224,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "check_country") as country, \
                 mock.patch.object(CHECK, "check_teardown") as teardown, \
                 mock.patch.object(CHECK, "check_plugin_filenames", return_value=6) as filenames, \
+                mock.patch.object(CHECK, "check_import_lifetime", return_value=1) as import_lifetime, \
                 mock.patch.object(CHECK, "check_import_status_widths", return_value=2) as import_widths, \
                 mock.patch.object(CHECK, "check_country_dialog_types", return_value=21) as country_types, \
                 mock.patch.object(CHECK, "check_clock_entry_failure") as entry_failure, \
@@ -198,6 +246,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
         self.assertEqual(len(clocks.call_args.args[2]["selectedClocks"]), 5)
         self.assertEqual(teardown.call_count, 17)
         filenames.assert_called_once()
+        import_lifetime.assert_called_once()
         import_widths.assert_called_once()
         country_types.assert_called_once()
         entry_failure.assert_called_once()

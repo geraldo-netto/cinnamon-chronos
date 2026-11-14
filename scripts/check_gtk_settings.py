@@ -698,6 +698,52 @@ def check_plugin_filenames(directory, schema):
     return len(cases) + 2
 
 
+def close_import_owner(window, errors):
+    from gi.repository import Gtk
+    chooser = next((item for item in Gtk.Window.list_toplevels()
+                    if isinstance(item, Gtk.FileChooserDialog)), None)
+    window.destroy()
+    if chooser is None:
+        errors.append("T1235: import chooser was not opened")
+    elif chooser in Gtk.Window.list_toplevels():
+        errors.append("T1235: import chooser survived parent destruction")
+        # Settle the faulty control too, so a failing regression cannot hang.
+        chooser.response(Gtk.ResponseType.CANCEL)
+    return False
+
+
+def check_import_lifetime(schema):
+    from gi.repository import GLib, Gtk
+    import chronos_settings_widgets_calendars as calendars
+    import chronos_calendar_plugin_data as plugin_data
+    key = "calendar-plugins"
+    settings = MemorySettings(schema, key, [])
+    widget = calendars.CalendarPluginChoices(schema[key], key, settings)
+    window, pending, errors = None, [0], []
+    try:
+        window = Gtk.Window()
+        window.add(widget)
+        window.show_all()
+
+        def close():
+            pending[0] = 0
+            return close_import_owner(window, errors)
+
+        pending[0] = GLib.idle_add(close)
+        with mock.patch.object(plugin_data, "import_plugin") as install:
+            widget._on_import()
+        assert not errors, errors
+        assert not install.called and settings.writes == []
+        assert pending[0] == 0 and widget._import_dialog is None
+    finally:
+        if pending[0]:
+            GLib.source_remove(pending[0])
+        widget.destroy()
+        if window is not None:
+            window.destroy()
+    return 1
+
+
 def check_import_status_width(directory, schema, font):
     # T1160: importing the maximum allowed name must fit a composed settings
     # page, including its margins, while assistive technology retains the name.
@@ -881,6 +927,7 @@ def run_isolated(directory):
             check_teardown(widget, schema, key, case)
             checks += 1
     checks += check_plugin_filenames(directory, schema)
+    checks += check_import_lifetime(schema)
     checks += check_import_status_widths(directory, schema)
     checks += check_country_dialog_types(schema)
     print(json.dumps({"checks": checks + 2, "failures": []}), flush=True)
@@ -895,7 +942,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="chronos-native-settings-") as temporary:
         directory = Path(temporary)
         environment = private_environment(directory)
-        environment.update(G_DEBUG="fatal-criticals", TZ="Antarctica/Troll", LC_ALL="C.UTF-8")
+        environment.update(G_DEBUG="fatal-criticals", TZ="Antarctica/Troll", LC_ALL="C.UTF-8",
+                           GVFS_REMOTE_VOLUME_MONITOR_IGNORE="1")
         try:
             status = run_session(directory, environment, Path(__file__).resolve())
         except (subprocess.TimeoutExpired, KeyboardInterrupt):

@@ -1564,6 +1564,135 @@ process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(s
         self.assertEqual(self.widget._choose_import(), FakeChooser.filename)
         self.assertTrue(FakeChooser.latest.destroyed)
 
+    def test_t1235_owner_close_rejects_late_import_acceptance(self):
+        source = write_manifest(self.root, manifest("example.closed"))
+        FakeChooser.filename = str(source)
+        before = dict(self.settings.values)
+
+        def close_then_accept():
+            self.widget.destroy()
+            return 1
+
+        with mock.patch.object(FakeChooser, "run", side_effect=close_then_accept), \
+                mock.patch.object(self.widget.status, "set_text") as display:
+            self.widget._on_import()
+        self.assertTrue(FakeChooser.latest.destroyed)
+        self.assertFalse((self.installed / source.name).exists())
+        self.assertEqual(self.settings.values, before)
+        display.assert_not_called()
+        self.assertIsNone(self.widget._import_dialog)
+
+    def test_t1235_import_setup_failure_releases_chooser(self):
+        for method in ("add_buttons", "set_local_only", "add_filter"):
+            for failure in (RuntimeError("setup failed"), KeyboardInterrupt("cancel")):
+                with self.subTest(method=method, failure=type(failure)), \
+                        mock.patch.object(FakeChooser, method, side_effect=failure):
+                    with self.assertRaises(type(failure)):
+                        self.widget._choose_import()
+                    self.assertTrue(FakeChooser.latest.destroyed)
+                    self.assertIsNone(self.widget._import_dialog)
+
+    def test_t1235_import_setup_owner_loss_stops_native_access(self):
+        with mock.patch.object(FakeChooser, "add_buttons", side_effect=lambda *_args: self.widget.destroy()), \
+                mock.patch.object(FakeChooser, "set_local_only") as configure, \
+                mock.patch.object(FakeChooser, "run") as run:
+            self.assertIsNone(self.widget._choose_import())
+        configure.assert_not_called()
+        run.assert_not_called()
+        self.assertTrue(FakeChooser.latest.destroyed)
+
+    def test_t1235_nested_chooser_is_rejected(self):
+        nested = []
+
+        def nested_open():
+            with mock.patch.object(FakeChooser, "run", return_value=0):
+                nested.append(self.widget._choose_import())
+            return 0
+
+        with mock.patch.object(self.widget_module.Gtk, "FileChooserDialog", wraps=FakeChooser) as create, \
+                mock.patch.object(FakeChooser, "run", side_effect=nested_open):
+            self.assertIsNone(self.widget._choose_import())
+        self.assertEqual(nested, [None])
+        self.assertEqual(create.call_count, 1)
+        self.assertIsNone(self.widget._import_dialog)
+
+    def test_t1235_closed_import_callback_does_not_open_chooser(self):
+        self.widget.destroy()
+        with mock.patch.object(self.widget, "_choose_import") as choose:
+            self.widget._on_import()
+        choose.assert_not_called()
+
+    def test_t1235_filename_callback_owner_loss_rejects_result(self):
+        def close_then_return():
+            self.widget.destroy()
+            return "fixture.json"
+
+        with mock.patch.object(FakeChooser, "run", return_value=1), \
+                mock.patch.object(FakeChooser, "get_filename", side_effect=close_then_return):
+            self.assertIsNone(self.widget._choose_import())
+        self.assertTrue(FakeChooser.latest.destroyed)
+
+    def test_t1235_constructor_owner_loss_releases_returned_chooser(self):
+        chooser = FakeChooser()
+
+        def close_then_create(**_properties):
+            self.widget.destroy()
+            return chooser
+
+        with mock.patch.object(self.widget_module.Gtk, "FileChooserDialog", side_effect=close_then_create), \
+                mock.patch.object(chooser, "add_buttons") as configure:
+            self.assertIsNone(self.widget._choose_import())
+        configure.assert_not_called()
+        self.assertTrue(chooser.destroyed)
+
+    def test_t1235_confirmation_cleanup_failure_still_closes_import(self):
+        chooser = FakeChooser()
+        self.widget._import_dialog = chooser
+        self.widget._confirmation = mock.Mock()
+        self.widget._confirmation.destroy.side_effect = RuntimeError("confirmation failed")
+        with self.assertRaisesRegex(RuntimeError, "confirmation failed"):
+            self.widget.destroy()
+        self.assertTrue(chooser.destroyed)
+        self.assertIsNone(self.widget._import_dialog)
+        self.assertIsNone(self.widget._confirmation)
+
+    def test_t1235_import_completion_after_close_never_publishes(self):
+        def import_then_close(_filename):
+            self.widget.destroy()
+            return manifest()
+
+        with mock.patch.object(self.widget, "_choose_import", return_value="fixture.json"), \
+                mock.patch.object(DATA, "import_plugin", side_effect=import_then_close), \
+                mock.patch.object(self.widget, "_on_refresh") as refresh, \
+                mock.patch.object(self.widget.status, "set_text") as display:
+            self.widget._on_import()
+        refresh.assert_not_called()
+        display.assert_not_called()
+
+    def test_t1235_import_failure_after_close_never_writes_status(self):
+        def fail_after_close(_filename):
+            self.widget.destroy()
+            raise OSError("owner closed")
+
+        with mock.patch.object(self.widget, "_choose_import", return_value="fixture.json"), \
+                mock.patch.object(DATA, "import_plugin", side_effect=fail_after_close), \
+                mock.patch.object(self.widget.status, "set_text") as display:
+            self.widget._on_import()
+        display.assert_not_called()
+
+    def test_t1235_refresh_owner_loss_does_not_write_revision(self):
+        with mock.patch.object(self.widget, "on_setting_changed", side_effect=self.widget.destroy):
+            self.widget._on_refresh()
+        self.assertEqual(self.settings.values["calendar-plugins-revision"], 0)
+
+    def test_t1235_revision_notification_owner_loss_stops_import_status(self):
+        with mock.patch.object(self.widget, "_choose_import", return_value="fixture.json"), \
+                mock.patch.object(DATA, "import_plugin", return_value=manifest()), \
+                mock.patch.object(self.widget, "_bump_revision", side_effect=self.widget.destroy), \
+                mock.patch.object(self.widget.status, "set_text") as display:
+            self.widget._on_import()
+        self.assertFalse(any(call.args[0].startswith("Imported ") for call in display.call_args_list))
+
     def test_available_builtin_factory_and_selection_validation(self):
         with mock.patch.object(DATA, "builtin_available", return_value=False):
             self.assertIsNone(self.widget_module.AvailableReligionSwitch({}, "religion-islam", self.settings))

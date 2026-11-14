@@ -353,6 +353,7 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         self.settings = settings
         self._destroyed = False
         self._confirmation = None
+        self._import_dialog = None
         SettingsWidget.__init__(self)
         try:
             self.connect("destroy", self._on_destroy)
@@ -478,9 +479,14 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         listeners = self.settings.listeners.get(self.key, [])
         if self._settings_changed_callback in listeners:
             listeners.remove(self._settings_changed_callback)
-        dialog, self._confirmation = self._confirmation, None
-        if dialog is not None:
-            dialog.destroy()
+        confirmation, self._confirmation = self._confirmation, None
+        chooser, self._import_dialog = self._import_dialog, None
+        try:
+            if confirmation is not None:
+                confirmation.destroy()
+        finally:
+            if chooser is not None:
+                chooser.destroy()
 
     def _on_row_selected(self, _listbox, row):
         if not self._destroyed:
@@ -552,37 +558,67 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         self.settings.set_value(REVISION_KEY, revision + 1)
 
     def _on_refresh(self, *_args):
+        if self._destroyed:
+            return
         self.on_setting_changed()
-        self._bump_revision()
+        if not self._destroyed:
+            self._bump_revision()
 
-    def _choose_import(self):
-        dialog = Gtk.FileChooserDialog(
-            title="Import calendar", transient_for=self.get_toplevel(),
-            action=Gtk.FileChooserAction.OPEN,
-        )
+    def _import_is_current(self, dialog):
+        return not self._destroyed and self._import_dialog is dialog
+
+    def _configure_import(self, dialog):
         dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Import", Gtk.ResponseType.ACCEPT)
+        if not self._import_is_current(dialog):
+            return
         dialog.set_local_only(True)
         file_filter = Gtk.FileFilter()
         file_filter.set_name("JSON calendar files")
         file_filter.add_pattern("*.json")
-        dialog.add_filter(file_filter)
+        if self._import_is_current(dialog):
+            dialog.add_filter(file_filter)
+
+    def _choose_import(self):
+        if self._destroyed or self._import_dialog is not None:
+            return None
+        dialog = Gtk.FileChooserDialog(
+            title="Import calendar", transient_for=self.get_toplevel(),
+            action=Gtk.FileChooserAction.OPEN, modal=True, destroy_with_parent=True,
+        )
+        self._import_dialog = dialog
         try:
-            return dialog.get_filename() if dialog.run() == Gtk.ResponseType.ACCEPT else None
+            if not self._import_is_current(dialog):
+                return None
+            self._configure_import(dialog)
+            if not self._import_is_current(dialog):
+                return None
+            response = dialog.run()
+            if not self._import_is_current(dialog) or response != Gtk.ResponseType.ACCEPT:
+                return None
+            filename = dialog.get_filename()
+            return filename if self._import_is_current(dialog) else None
         finally:
+            if self._import_dialog is dialog:
+                self._import_dialog = None
             dialog.destroy()
 
     def _on_import(self, *_args):
+        if self._destroyed:
+            return
         filename = self._choose_import()
-        if filename is None:
+        if filename is None or self._destroyed:
             return
         try:
             manifest = plugin_data.import_plugin(filename)
         except (OSError, ValueError, UnicodeError) as error:
             LOGGER.warning("Calendar import failed: %s", error)
-            self.status.set_text("The calendar could not be imported. Choose a valid calendar JSON file and ensure fewer than 32 files are installed; Unavailable calendars lets you remove old files.")
+            if not self._destroyed:
+                self.status.set_text("The calendar could not be imported. Choose a valid calendar JSON file and ensure fewer than 32 files are installed; Unavailable calendars lets you remove old files.")
             return
-        self._on_refresh()
-        self.status.set_text(f'Imported {manifest["name"]}. Calendars without coverage for this year stay hidden.')
+        if not self._destroyed:
+            self._on_refresh()
+        if not self._destroyed:
+            self.status.set_text(f'Imported {manifest["name"]}. Calendars without coverage for this year stay hidden.')
 
     def _on_remove(self, *_args):
         if self._destroyed:
