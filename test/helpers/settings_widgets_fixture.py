@@ -88,8 +88,12 @@ class BindObject:
         return self.props.get("active-id")
 
     def set_completion(self, completion):
+        previous = getattr(self, "completion", None)
+        if previous is not None:
+            previous.entry = None
         self.completion = completion
-        completion.entry = self
+        if completion is not None:
+            completion.entry = self
 
     def set_text(self, text):
         self.props["text"] = text
@@ -242,6 +246,12 @@ class GtkEntryCompletion:
 
     def set_model(self, model):
         self.model = model
+
+    def run_dispose(self):
+        self.entry = None
+        self.handlers.clear()
+        self.model = None
+        self.match_func = None
 
     def set_text_column(self, column):
         self.text_column = column
@@ -565,6 +575,9 @@ class GtkDialog(GtkStub):
 
     def get_content_area(self):
         return self.content_area
+
+    def set_focus(self, widget):
+        self.focus = widget
 
     def set_response_sensitive(self, response, value):
         self.sensitivity.append((response, value))

@@ -194,7 +194,7 @@ class SettingsWidgetsTest(unittest.TestCase):
         }, "worldclocks", DialogSettings())
 
         self.assertTrue(clocks.add_button.sensitive)
-        self.assertEqual(clocks.add_button.tooltip, "Add new entry",
+        self.assertEqual(clocks.add_button.tooltip, "Add clock",
                          "the icon-only control keeps its accessible label")
         self.assertTrue(clocks.add_button.has_tooltip)
 
@@ -215,7 +215,7 @@ class SettingsWidgetsTest(unittest.TestCase):
         clocks.model = Model(self.module.MAX_CLOCKS - 1)
         clocks.update_button_sensitivity()
         self.assertTrue(clocks.add_button.sensitive)
-        self.assertEqual(clocks.add_button.tooltip, "Add new entry")
+        self.assertEqual(clocks.add_button.tooltip, "Add clock")
         self.assertTrue(clocks.add_button.has_tooltip)
 
     def test_hidden_list_buttons_skip_add_button_updates(self):
@@ -293,7 +293,7 @@ class SettingsWidgetsTest(unittest.TestCase):
         self.assertEqual(clocks.model.rows, [])
         self.assertTrue(clocks.add_button.sensitive,
                         "a clock can be added again without reopening the window")
-        self.assertEqual(clocks.add_button.tooltip, "Add new entry")
+        self.assertEqual(clocks.add_button.tooltip, "Add clock")
 
         # and importing a list that is full again closes it back up
         settings.values["worldclocks"] = full
@@ -307,11 +307,11 @@ class SettingsWidgetsTest(unittest.TestCase):
 
         data, title = serializer.initial_dialog_data(None)
         self.assertEqual(data, {"label": None, "timezone": None})
-        self.assertEqual(title, "Add new entry")
+        self.assertEqual(title, "Add clock")
 
         data, title = serializer.initial_dialog_data(["Tokyo", "Asia/Tokyo"])
         self.assertEqual(data, {"label": "Tokyo", "timezone": "Asia/Tokyo"})
-        self.assertEqual(title, "Edit entry")
+        self.assertEqual(title, "Edit clock")
 
         self.assertEqual(serializer.serialize(" Home ", "Europe/Rome"), ["Home", "Europe/Rome"])
         self.assertEqual(serializer.serialize(" \t ", "Europe/Rome"), ["", "Europe/Rome"])
@@ -385,7 +385,7 @@ class SettingsWidgetsTest(unittest.TestCase):
                 self.assertEqual(dict(zip([column["id"] for column in ordered], row)), expected)
                 data, title = serializer.initial_dialog_data(row)
                 self.assertEqual(data, expected)
-                self.assertEqual(title, "Edit entry")
+                self.assertEqual(title, "Edit clock")
                 clocks.model.rows = [expected]
                 self.assertTrue(clocks._timezone_is_duplicate("Europe/Rome"))
                 self.assertFalse(clocks._timezone_is_duplicate("Europe/Rome", "Europe/Rome"))
@@ -1300,11 +1300,17 @@ class CompletionInputBoundsTest(unittest.TestCase):
         # entry accepted arbitrary text — which the match func then scanned once
         # per row of the several-hundred-row model, per keystroke, on the GTK
         # main thread. No IANA identifier exceeds a few dozen characters.
+        # T1217: unrelated settings entries must not enter this dialog's bounds.
+        unrelated = self.module.ListEditEntry(label="Unrelated")
+        self.addCleanup(unrelated.destroy)
+        first_entry = len(BaseWidget.instances)
         clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
+        self.addCleanup(clocks.destroy)
+        self.addCleanup(setattr, GtkDialog, "on_run", None)
         lengths = {}
 
         def script(dialog):
-            for widget in BaseWidget.instances:
+            for widget in BaseWidget.instances[first_entry:]:
                 lengths[widget.kwargs["label"]] = widget.bind_object.max_length
             return 0  # ResponseType.CANCEL
 

@@ -275,6 +275,11 @@ existing applet warning and readable fallback behavior.
 | Show world clocks in the calendar menu | on | Shows the clock rows in the current-information column, including the built-in UTC and local time. |
 | World Clocks | empty | Up to 8 timezones on top of the built-in rows. |
 
+**Add clock** starts with the city or timezone, then suggests an editable display
+name. A manually edited name stays unchanged when the timezone changes.
+**Edit clock** preserves the saved name and uses **Save changes** to accept edits.
+The list shows the two built-in clocks and the number of additional clocks used.
+
 **Weather page**
 
 | Setting | Default | What it does |

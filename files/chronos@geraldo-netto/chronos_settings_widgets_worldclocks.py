@@ -118,8 +118,11 @@ def timezone_completion_selected(completion, model, tree_iter) -> bool:
     # put the identifier in the entry, not the pretty label, so the value the
     # dialog saves is the value the applet reads back.
     entry = completion.get_entry()
+    if entry is None:
+        return True
     entry.set_text(model[tree_iter][1])
-    entry.set_position(-1)
+    if completion.get_entry() is entry:
+        entry.set_position(-1)
     return True
 
 
@@ -145,16 +148,28 @@ def attach_timezone_completion(entry, completions):
 class ListEditEntry(Entry):
     """A text column of the add/edit dialog, optionally autocompleting."""
 
-    def __init__(self, completions=None, placeholder=None, max_length=None, **kwargs):
-        super().__init__(**kwargs)
+    def __init__(self, label, completions=None, placeholder=None, max_length=None, **kwargs):
+        super().__init__(label=label, **kwargs)
+        self.completion = None
+        self._entry_closed = False
         try:
-            self._configure_entry(completions, placeholder, max_length)
+            self.connect("destroy", self._close_completion)
+            self._configure_entry(label, completions, placeholder, max_length)
         except BaseException:
+            self._close_completion()
             self.destroy()
             raise
 
-    def _configure_entry(self, completions, placeholder, max_length):
+    def _close_completion(self, *_args):
+        self._entry_closed = True
+        completion, self.completion = self.completion, None
+        if completion is not None:
+            self.content_widget.set_completion(None)
+            completion.run_dispose()
+
+    def _configure_entry(self, label, completions, placeholder, max_length):
         self.bind_object = self.content_widget
+        self.bind_object.get_accessible().set_name(label)
         # A hint about what to type belongs *in* the empty field, not in the
         # label beside it: using it as the label left the dialog naming the
         # field with a sentence while the column heading above it said
@@ -163,8 +178,13 @@ class ListEditEntry(Entry):
             self.bind_object.set_placeholder_text(placeholder)
         if max_length and hasattr(self.bind_object, "set_max_length"):
             self.bind_object.set_max_length(max_length)
-        if completions:
-            self.completion = attach_timezone_completion(self.bind_object, completions)
+        if completions and not self._entry_closed:
+            self._attach_completion(completions)
+
+    def _attach_completion(self, completions):
+        self.completion = attach_timezone_completion(self.bind_object, completions)
+        if self._entry_closed:
+            self._close_completion()
 
     # get_value/set_value are xapp's ComboBox contract, which its
     # connect_widget_handlers() calls. An Entry has no such caller — this class
@@ -287,11 +307,11 @@ class ClockEntrySerializer:
         info: Optional[list[str]],
     ) -> tuple[dict[str, Optional[str]], str]:
         if info is None:
-            return dict.fromkeys(self.column_ids), _("Add new entry")
+            return dict.fromkeys(self.column_ids), _("Add clock")
 
         data = dict(zip(self.column_ids, info))
         data["label"] = normalize_clock_label(data.get("label"))
-        return data, _("Edit entry")
+        return data, _("Edit clock")
 
     def serialize(self, label: str, timezone: str) -> list[str]:
         values = {"label": normalize_clock_label(label), "timezone": timezone}
@@ -334,12 +354,14 @@ class ClockDialogStatePresenter:
     invalid, which is what an assistive technology asks about.
     """
 
-    def __init__(self, clocks_list, dialog, preview_label, original_timezone=None):
+    def __init__(self, clocks_list, dialog, preview_label, original_timezone=None, suggest_name=False):
         self.clocks_list = clocks_list
         self.dialog = dialog
         self.preview_label = preview_label
         self.original_timezone = original_timezone
         self.closed = False
+        self.suggest_name = suggest_name
+        self.setting_name = False
         dialog.connect("destroy", self.close)
 
     def close(self, *_args):
@@ -351,13 +373,37 @@ class ClockDialogStatePresenter:
     def values_from_widgets(self, widgets):
         return {key: widget.get_widget_value() for key, widget in widgets.items()}
 
+    def changed(self, widgets, bind_object):
+        if not self.available() or self.setting_name:
+            return
+        if bind_object is widgets["label"].bind_object:
+            self.suggest_name = False
+        self.update(widgets)
+
+    def _suggest_name(self, widgets, timezone):
+        if not self.suggest_name or timezone is None or "label" not in widgets:
+            return
+        name = normalize_clock_label(timezone.rsplit("/", maxsplit=1)[-1].replace("_", " "))
+        self.setting_name = True
+        try:
+            widgets["label"].set_widget_value(name)
+        finally:
+            self.setting_name = False
+
+    def _has_label(self, widgets):
+        widget = widgets.get("label")
+        return widget is not None and bool(normalize_clock_label(widget.get_widget_value()))
+
     def update(self, widgets):
         if not self.available():
             return
         values = self.values_from_widgets(widgets)
-        has_label = bool(normalize_clock_label(values.get('label')))
         choice = self.clocks_list.resolve_timezone_choice(
             values, self.original_timezone)
+        self._suggest_name(widgets, choice["timezone"])
+        if not self.available():
+            return
+        has_label = self._has_label(widgets)
 
         # OK stays insensitive until both fields are right, and the preview only
         # ever spoke about the timezone: someone with a valid timezone and an
@@ -428,18 +474,26 @@ class ClockDialogBuilder:
 
         preview_label = self._build_preview_label()
         presenter = ClockDialogStatePresenter(
-            self.clocks_list, dialog, preview_label, data.get("timezone"))
+            self.clocks_list, dialog, preview_label, data.get("timezone"),
+            suggest_name=data.get("timezone") is None)
         widgets = {}
 
         def on_widget_changed(bind_object):
-            presenter.update(widgets)
+            presenter.changed(widgets, bind_object)
 
-        self._add_field_rows(content, columns, data, widgets, on_widget_changed, presenter.available)
+        self._add_field_rows(content, columns, data, widgets, presenter.available)
         if presenter.available():
             self._add_footer(content, preview_label, bool(widgets))
-            on_widget_changed(None)
+            self._connect_fields(widgets, on_widget_changed, presenter.available)
+            presenter.update(widgets)
 
         return widgets, presenter
+
+    def _connect_fields(self, widgets, on_widget_changed, is_current):
+        for widget in widgets.values():
+            if not is_current():
+                return
+            widget.bind_object.connect("changed", on_widget_changed)
 
     def _build_frame(self, dialog):
         """Dialog chrome only: margins, the framed view, and the box inside it."""
@@ -486,9 +540,7 @@ class ClockDialogBuilder:
             # per keystroke, on the GTK main thread
             by_id["timezone"]["max_length"] = common.MAX_COMPLETION_INPUT_LENGTH
 
-        # ...but the schema's order still decides which entry is on top, so the
-        # dialog reads in the same order as the list's own headings
-        return [by_id[column["id"]] for column in schema_columns]
+        return [by_id[key] for key in ("timezone", "label") if key in by_id]
 
     def _build_preview_label(self):
         preview_label = Gtk.Label()
@@ -501,7 +553,7 @@ class ClockDialogBuilder:
         wrap_label(preview_label)
         return preview_label
 
-    def _add_field_rows(self, content, columns, data, widgets, on_widget_changed, is_current):
+    def _add_field_rows(self, content, columns, data, widgets, is_current):
         for col in columns:
             if not is_current():
                 return
@@ -510,17 +562,13 @@ class ClockDialogBuilder:
 
             widget = self._attach_field(content, col)
             widgets[col['id']] = widget
-            widget.bind_object.connect('changed', on_widget_changed)
             if is_current() and data[col['id']] is not None:
                 widget.set_widget_value(data[col['id']])
 
     def _attach_field(self, content, column):
-        settings_box = Gtk.ListBox()
-        settings_box.set_selection_mode(Gtk.SelectionMode.NONE)
-        content.pack_start(settings_box, True, True, 0)
         widget = list_edit_factory(column)
         try:
-            settings_box.add(widget)
+            content.pack_start(widget, False, False, 0)
         except BaseException:
             widget.destroy()
             raise
@@ -644,6 +692,9 @@ class ClocksList(JSONSettingsList):
     def _build_list_controls(self):
         self.entry_serializer = ClockEntrySerializer(self.columns)
         self.dialog_builder = ClockDialogBuilder(self)
+        self.capacity = Gtk.Label(xalign=0)
+        self.pack_start(self.capacity, False, False, 0)
+        wrap_label(self.capacity)
         self.status = Gtk.Label(xalign=0)
         self.pack_start(self.status, False, False, 0)
         self.status.set_line_wrap(True)
@@ -711,6 +762,12 @@ class ClocksList(JSONSettingsList):
         if self._closed:
             return
         super().update_button_sensitivity(*args)
+        if self._closed:
+            return
+        count = self.model.iter_n_children(None)
+        if hasattr(self, "capacity"):
+            self.capacity.set_text(_("2 built-in clocks · %(count)d of %(limit)d additional clocks") %
+                                   {"count": count, "limit": MAX_CLOCKS})
         if self._closed or not self.show_buttons:
             return
 
@@ -718,7 +775,7 @@ class ClocksList(JSONSettingsList):
         # stock icon label with the sentence explaining why it cannot be used.
         # Below the cap, restore that label so assistive technology can name the
         # otherwise icon-only control.
-        full = self.model.iter_n_children(None) >= MAX_CLOCKS
+        full = count >= MAX_CLOCKS
         self.add_button.set_sensitive(not full)
         if self._closed or not hasattr(self.add_button, "set_tooltip_text"):
             return
@@ -726,7 +783,7 @@ class ClocksList(JSONSettingsList):
         if full:
             self.add_button.set_tooltip_text(CLOCK_LIMIT_MESSAGE)
         else:
-            self.add_button.set_tooltip_text(_("Add new entry"))
+            self.add_button.set_tooltip_text(_("Add clock"))
 
     def normalize_timezone(self, value):
         return self.timezone_resolver.normalize(value)
@@ -824,6 +881,10 @@ class ClocksList(JSONSettingsList):
         return ""
 
     def _run_dialog(self, dialog, widgets, presenter, original_timezone, revision, adding):
+        dialog.get_content_area().show_all()
+        if not presenter.available():
+            return None
+        dialog.set_focus(widgets["timezone"].bind_object)
         while presenter.available() and dialog.run() == Gtk.ResponseType.OK:
             if not presenter.available():
                 return None
@@ -852,9 +913,7 @@ class ClocksList(JSONSettingsList):
         data, title = self._initial_dialog_data(info)
         original_timezone = data.get("timezone") if info is not None else None
 
-        dialog = Gtk.Dialog(title, self.get_toplevel(), Gtk.DialogFlags.MODAL,
-                            (Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-                             Gtk.STOCK_OK, Gtk.ResponseType.OK))
+        dialog = self._new_dialog(title, info is None)
         self._dialog = dialog
 
         # the dialog is modal and holds the grab: if building its contents or
@@ -864,11 +923,15 @@ class ClocksList(JSONSettingsList):
             widgets, presenter = self._build_dialog_content(dialog, data)
             if not presenter.available():
                 return None
-            dialog.get_content_area().show_all()
             return self._run_dialog(dialog, widgets, presenter, original_timezone, revision, info is None)
         finally:
             self._dialog = None
             dialog.destroy()
+
+    def _new_dialog(self, title, adding):
+        action = _("Add clock") if adding else _("Save changes")
+        return Gtk.Dialog(title, self.get_toplevel(), Gtk.DialogFlags.MODAL,
+                          (_("Cancel"), Gtk.ResponseType.CANCEL, action, Gtk.ResponseType.OK))
 
     def _show_capacity_message(self):
         message = Gtk.MessageDialog(self.get_toplevel(), Gtk.DialogFlags.MODAL,

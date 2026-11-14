@@ -21,7 +21,7 @@ class BuildDialogContentTest(unittest.TestCase):
         for failure in (RuntimeError("completion failed"), KeyboardInterrupt("cancel")):
             with mock.patch.object(self.module, "attach_timezone_completion", side_effect=failure):
                 with self.assertRaises(type(failure)):
-                    self.module.ListEditEntry(completions=[("Tokyo", "Asia/Tokyo")])
+                    self.module.ListEditEntry(label="Timezone", completions=[("Tokyo", "Asia/Tokyo")])
             self.assertTrue(BaseWidget.instances[-1].destroyed)
 
     def test_t1203_failed_field_connection_remains_owned_by_dialog(self):
@@ -38,14 +38,14 @@ class BuildDialogContentTest(unittest.TestCase):
 
     def test_t1203_rejected_field_transfer_destroys_unparented_widget(self):
         clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
-        widget = self.module.ListEditEntry()
+        widget = self.module.ListEditEntry(label="Display name")
         content = GtkStub()
         try:
             with mock.patch.object(self.module, "list_edit_factory", return_value=widget), \
-                    mock.patch.object(GtkStub, "add", side_effect=RuntimeError("parent failed")):
+                    mock.patch.object(GtkStub, "pack_start", side_effect=RuntimeError("parent failed")):
                 with self.assertRaisesRegex(RuntimeError, "parent failed"):
                     clocks.dialog_builder._add_field_rows(
-                        content, [{"id": "label"}], {"label": None}, {}, mock.Mock(), lambda: True)
+                        content, [{"id": "label"}], {"label": None}, {}, lambda: True)
             self.assertTrue(widget.destroyed)
         finally:
             content.destroy()
@@ -235,11 +235,11 @@ class BuildDialogContentTest(unittest.TestCase):
 
         data, title = clocks._initial_dialog_data(None)
         self.assertEqual(data, {"label": None, "timezone": None})
-        self.assertEqual(title, "Add new entry")
+        self.assertEqual(title, "Add clock")
 
         data, title = clocks._initial_dialog_data(["Home", "Europe/Rome"])
         self.assertEqual(data, {"label": "Home", "timezone": "Europe/Rome"})
-        self.assertEqual(title, "Edit entry")
+        self.assertEqual(title, "Edit clock")
 
         # an unknown timezone is still shown, so the user can correct it
         data, title = clocks._initial_dialog_data(["X", "Nowhere/Nada"])

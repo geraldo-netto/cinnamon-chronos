@@ -204,14 +204,32 @@ def check_clock_entry_failure():
     assert len(destroyed) == 1, "T1203: failed native entry remains alive"
 
 
+def check_clock_completion_close():
+    import chronos_settings_widgets_worldclocks as clocks
+    field = clocks.ListEditEntry(label="Timezone", completions=[("Tokyo", "Asia/Tokyo")])
+    entry = field.bind_object
+    completion = field.completion
+    model = completion.get_model()
+    entry.connect("changed", lambda _entry: field.destroy())
+    try:
+        with mock.patch.object(entry, "set_position", side_effect=AssertionError("T1215: closed caret")):
+            assert clocks.timezone_completion_selected(completion, model, model.get_iter_first())
+            assert clocks.timezone_completion_selected(completion, None, None)
+        assert field.completion is None
+    finally:
+        field.destroy()
+
+
 def check_clock_field_failure(widget_type, schema):
     import chronos_settings_widgets_worldclocks as clocks
     from gi.repository import Gtk
     destroyed = []
+    created = []
     factory = clocks.list_edit_factory
 
     def fail_connection(column):
         field = factory(column)
+        created.append(field)
         field.connect("destroy", lambda widget: destroyed.append(widget))
         field.bind_object.connect = mock.Mock(side_effect=RuntimeError("T1203 connection failure"))
         return field
@@ -229,10 +247,12 @@ def check_clock_field_failure(widget_type, schema):
                 assert str(error) == "T1203 connection failure"
             else:
                 raise AssertionError("T1203: connection failure was swallowed")
-        assert len(destroyed) == 1, "T1203: unparented field remains alive"
+        assert set(destroyed) == set(created) and len(destroyed) == len(created), "T1203: unparented field remains alive"
         after = set(Gtk.Window.list_toplevels())
         assert window in after, "T1203: failed child construction destroyed its parent"
-        assert not after - before, "T1203: failed dialog remains alive"
+        assert not after - before, [(type(item).__name__, item.get_title(), item.get_visible(),
+                                    [type(child).__name__ for child in item.get_children()])
+                                   for item in after - before]
     finally:
         widget.destroy()
         if window is not None:
@@ -295,6 +315,116 @@ def check_clock_lifetime(widget_type, schema):
     check_clock_close_case(widget_type, schema, [])
     check_clock_close_case(widget_type, schema, [{"label": zone, "timezone": zone} for zone in zones])
     return 2
+
+
+def inspect_clock_keyboard(dialog, widgets):
+    from gi.repository import Gdk, Gtk
+    dialog.get_window().focus(Gdk.CURRENT_TIME)
+    dialog.get_display().sync()
+    drain_events()
+    targets = {field.bind_object for field in widgets.values()}
+    targets.update(dialog.get_widget_for_response(response)
+                   for response in (Gtk.ResponseType.CANCEL, Gtk.ResponseType.OK))
+    visited = set()
+    for _step in range(10):
+        visited.add(dialog.get_focus())
+        dialog.child_focus(Gtk.DirectionType.TAB_FORWARD)
+    assert targets <= visited, [(type(item).__name__, item.get_accessible().get_name())
+                                for item in targets - visited]
+
+
+def inspect_new_clock(dialog, widgets, presenter):
+    from gi.repository import Gtk
+    assert dialog.get_title() == "Add clock", dialog.get_title()
+    assert dialog.get_focus() is widgets["timezone"].bind_object, ("initial focus", dialog.get_focus())
+    assert widgets["timezone"].bind_object.get_accessible().get_name() == "Timezone", "timezone accessible name"
+    widgets["timezone"].set_widget_value("Asia/Tokyo")
+    assert widgets["label"].get_widget_value() == "Tokyo"
+    assert dialog.get_widget_for_response(Gtk.ResponseType.OK).get_sensitive(), (
+        presenter.preview_label.get_text(), {key: widget.get_widget_value() for key, widget in widgets.items()})
+    inspect_clock_keyboard(dialog, widgets)
+    widgets["timezone"].set_widget_value("America/Sao_Paulo")
+    assert widgets["label"].get_widget_value() == "Sao Paulo"
+    widgets["label"].set_widget_value("Family")
+    widgets["timezone"].set_widget_value("Asia/Tokyo")
+    assert widgets["label"].get_widget_value() == "Family"
+    assert dialog.get_widget_for_response(Gtk.ResponseType.OK).get_label() == "Add clock"
+    return Gtk.ResponseType.OK
+
+
+def inspect_edit_clock(dialog, widgets, _presenter):
+    from gi.repository import Gtk
+    assert dialog.get_title() == "Edit clock"
+    assert widgets["label"].get_widget_value() == "Family"
+    widgets["timezone"].set_widget_value("America/Sao_Paulo")
+    assert widgets["label"].get_widget_value() == "Family"
+    assert dialog.get_widget_for_response(Gtk.ResponseType.OK).get_label() == "Save changes"
+    inspect_clock_keyboard(dialog, widgets)
+    return Gtk.ResponseType.CANCEL
+
+
+def run_clock_editor(widget, info, inspect):
+    from gi.repository import GLib, Gtk
+    pending = 0
+    failures = []
+    original = widget._build_dialog_content
+
+    def act(dialog, widgets, presenter):
+        nonlocal pending
+        pending = 0
+        response = Gtk.ResponseType.CANCEL
+        try:
+            response = inspect(dialog, widgets, presenter)
+        except Exception as error:
+            failures.append(str(error))
+        dialog.response(response)
+        return False
+
+    def build(dialog, data):
+        nonlocal pending
+        widgets, presenter = original(dialog, data)
+        pending = GLib.idle_add(act, dialog, widgets, presenter)
+        return widgets, presenter
+
+    try:
+        with mock.patch.object(widget, "_build_dialog_content", build):
+            result = widget.open_add_edit_dialog(info)
+        assert not failures, failures
+        return result
+    finally:
+        if pending:
+            GLib.source_remove(pending)
+
+
+def check_clock_editor(widget_type, schema):
+    from gi.repository import Gtk
+    key = "worldclocks"
+    settings = MemorySettings(schema, key, [])
+    widget = widget_type(schema[key], key, settings)
+    window = None
+    try:
+        window = Gtk.Window()
+        window.add(widget)
+        window.show_all()
+        assert run_clock_editor(widget, None, inspect_new_clock) == ["Family", "Asia/Tokyo"]
+        assert run_clock_editor(widget, ["Family", "Asia/Tokyo"], inspect_edit_clock) is None
+        check_clock_editor_fault(widget)
+        assert settings.writes == [], "T1177: dialog changed settings before caller accepted its row"
+    finally:
+        widget.destroy()
+        if window is not None:
+            window.destroy()
+    return 3
+
+
+def check_clock_editor_fault(widget):
+    inspect = mock.Mock(side_effect=RuntimeError("T1177 inspection failed"))
+    try:
+        run_clock_editor(widget, None, inspect)
+    except AssertionError as error:
+        assert "T1177 inspection failed" in str(error)
+    else:
+        raise AssertionError("T1177: callback failure was swallowed")
 
 
 def check_teardown(widget_type, schema, key, case):
@@ -603,9 +733,11 @@ def run_isolated(directory):
     check_clocks(clocks, schema, fixture)
     check_clock_timezones(clocks, schema)
     check_clock_entry_failure()
+    check_clock_completion_close()
     check_clock_field_failure(clocks, schema)
-    checks += 2
+    checks += 3
     checks += check_clock_lifetime(clocks, schema)
+    checks += check_clock_editor(clocks, schema)
     for case in fixture["weatherNul"]:
         check_weather(weather, schema, case)
         checks += 1
