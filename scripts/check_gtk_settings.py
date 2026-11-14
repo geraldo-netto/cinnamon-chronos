@@ -84,6 +84,55 @@ def check_inline_reason(widget, entry, expected):
     assert (label.get_accessible() in targets) == bool(expected)
 
 
+def check_option_lifetime(schema, key):
+    from chronos_settings_widgets_common import OptionLabelComboBox
+    settings = MemorySettings(schema, key, schema[key]["default"])
+    widget = OptionLabelComboBox(schema[key], key, settings)
+    late = widget._settings_changed_callback
+    try:
+        widget.destroy()
+        assert settings.listeners[key] == [], "T1243: destroyed option retains its listener"
+        settings.set_value(key, "unavailable")
+        late(key, "unavailable")
+        widget.on_my_value_changed(widget.content_widget)
+        assert settings.get_value(key) == "unavailable"
+        assert settings.writes == [(key, "unavailable")]
+    finally:
+        widget.destroy()
+    check_option_constructor(schema, key, False)
+    check_option_constructor(schema, key, True)
+    return 3
+
+
+def check_option_constructor(schema, key, initialize):
+    import chronos_settings_widgets_common as common
+    settings = MemorySettings(schema, key, schema[key]["default"])
+    original = common.ComboBox.__init__
+    failure = RuntimeError("T1243: injected native constructor failure")
+    admitted, destroyed = [], []
+
+    def fail(widget, *args, **kwargs):
+        if initialize:
+            original(widget, *args, **kwargs)
+            admitted.append(widget)
+            widget.connect("destroy", lambda *_args: destroyed.append(True))
+        raise failure
+
+    try:
+        with mock.patch.object(common.ComboBox, "__init__", fail):
+            try:
+                common.OptionLabelComboBox(schema[key], key, settings)
+            except RuntimeError as caught:
+                assert caught is failure and not hasattr(caught, "__notes__")
+            else:
+                raise AssertionError("T1243: injected failure was swallowed")
+        assert settings.listeners.get(key, []) == []
+        assert len(destroyed) == int(initialize)
+    finally:
+        for widget in admitted:
+            widget.destroy()
+
+
 def check_inline_layout(widget_type, schema, key, stored):
     from gi.repository import Gtk
     settings = MemorySettings(schema, key, stored)
@@ -928,6 +977,8 @@ def run_isolated(directory):
             checks += 1
     checks += check_plugin_filenames(directory, schema)
     checks += check_import_lifetime(schema)
+    checks += check_option_lifetime(schema, "weather-units")
+    checks += check_option_lifetime(schema, "region_usa")
     checks += check_import_status_widths(directory, schema)
     checks += check_country_dialog_types(schema)
     print(json.dumps({"checks": checks + 2, "failures": []}), flush=True)

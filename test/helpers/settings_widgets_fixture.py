@@ -152,12 +152,19 @@ class BaseWidget(WidgetOwner):
 
     def __init__(self, **kwargs):
         super().__init__()
+        self._native_constructed = True
         self.kwargs = kwargs
         self.content_widget = BindObject()
         self.bind_prop = "text"
         self.handlers_connected = False
         self.changed = False
         BaseWidget.instances.append(self)
+
+    @property
+    def __grefcount__(self):
+        if not getattr(self, "_native_constructed", False):
+            raise TypeError("GObject instance is not yet created")
+        return 1
 
     def destroy_content(self):
         self.content_widget.destroy()

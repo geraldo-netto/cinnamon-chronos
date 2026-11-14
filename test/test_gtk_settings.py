@@ -215,6 +215,8 @@ class NativeSettingsHarnessTests(unittest.TestCase):
         load.assert_not_called()
 
     def test_fixture_dispatch_covers_unicode_weather_country_and_clock_neighbors(self):
+        import_lifetime = mock.Mock(return_value=1)
+        option_lifetime = mock.Mock(return_value=1)
         with mock.patch.object(CHECK, "verify_isolation"), \
                 mock.patch.object(CHECK, "load_widgets", return_value=("weather", "country", "clocks")), \
                 mock.patch.object(CHECK, "check_inline_layout") as inline_layout, \
@@ -224,7 +226,8 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "check_country") as country, \
                 mock.patch.object(CHECK, "check_teardown") as teardown, \
                 mock.patch.object(CHECK, "check_plugin_filenames", return_value=6) as filenames, \
-                mock.patch.object(CHECK, "check_import_lifetime", return_value=1) as import_lifetime, \
+                mock.patch.multiple(CHECK, check_import_lifetime=import_lifetime,
+                                    check_option_lifetime=option_lifetime), \
                 mock.patch.object(CHECK, "check_import_status_widths", return_value=2) as import_widths, \
                 mock.patch.object(CHECK, "check_country_dialog_types", return_value=21) as country_types, \
                 mock.patch.object(CHECK, "check_clock_entry_failure") as entry_failure, \
@@ -247,6 +250,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
         self.assertEqual(teardown.call_count, 17)
         filenames.assert_called_once()
         import_lifetime.assert_called_once()
+        self.assertEqual(option_lifetime.call_count, 2)
         import_widths.assert_called_once()
         country_types.assert_called_once()
         entry_failure.assert_called_once()

@@ -92,25 +92,69 @@ class OptionLabelComboBox(ComboBox, JSONSettingsBackend):
         self.key = key
         self.settings = settings
         self.default = info.get("default")
+        self._closed = False
         options = [(value, label)
                    for label, value in info.get("options", {}).items()]
 
-        ComboBox.__init__(
-            self, label=info.get("description", ""), options=options,
-            tooltip=info.get("tooltip", ""))
-        self.attach()
+        try:
+            ComboBox.__init__(
+                self, label=info.get("description", ""), options=options,
+                tooltip=info.get("tooltip", ""))
+            self.connect("destroy", self._on_destroy)
+            self.attach()
+        except BaseException as error:
+            self._abort_construction(error)
+            raise
+
+    def _abort_construction(self, original):
+        for release in (self._on_destroy, self._destroy_if_initialized):
+            try:
+                release()
+            except BaseException as error:
+                original.add_note("Option cleanup failed: %s" % error)
+
+    def _destroy_if_initialized(self):
+        # PyGObject exposes the native reference count only after allocation;
+        # destroy() itself is invalid when the parent constructor never got there.
+        try:
+            references = self.__grefcount__
+        except TypeError:
+            return
+        if references:
+            self.destroy()
+
+    def _on_destroy(self, *_args):
+        if self._closed:
+            return
+        self._closed = True
+        # The widget owns this one listener; the settings backend and the
+        # other controls using it outlive this widget. GTK owns its signals.
+        listeners = self.settings.listeners.get(self.key, [])
+        if self._settings_changed_callback in listeners:
+            listeners.remove(self._settings_changed_callback)
+
+    def connect_widget_handlers(self, *args):
+        if not self._closed:
+            ComboBox.connect_widget_handlers(self, *args)
 
     def on_setting_changed(self, *args):
+        if self._closed:
+            return
         value = self.get_value()
         if (not isinstance(value, str) or
                 (value not in self.option_map and self.default in self.option_map)):
             self.set_value(self.default)
-        ComboBox.on_setting_changed(self, *args)
-        sync_option_accessible_name(self)
+        if not self._closed:
+            ComboBox.on_setting_changed(self, *args)
+        if not self._closed:
+            sync_option_accessible_name(self)
 
     def on_my_value_changed(self, widget):
+        if self._closed:
+            return
         ComboBox.on_my_value_changed(self, widget)
-        sync_option_accessible_name(self)
+        if not self._closed:
+            sync_option_accessible_name(self)
 
 
 def folded_completion_key(key) -> str:

@@ -79,6 +79,105 @@ class SettingsWidgetsTest(unittest.TestCase):
         self.assertIs(type(first), type(second))
         self.assertIs(type(first), self.module.ListEditEntry)
 
+    def option_widget(self, settings=None):
+        settings = settings or FakeSettings({"weather-units": "si"})
+        widget = self.module.common.OptionLabelComboBox({
+            "default": "si", "options": {"Celsius": "si", "Fahrenheit": "imperial"},
+        }, "weather-units", settings)
+        self.addCleanup(widget.destroy)
+        return widget, settings
+
+    def test_t1243_destroy_detaches_only_owned_listener_and_blocks_late_callbacks(self):
+        widget, settings = self.option_widget()
+        other = mock.Mock()
+        settings.listen("weather-units", other)
+        late = widget._settings_changed_callback
+        widget.destroy()
+        self.assertEqual(settings.listeners["weather-units"], [other])
+        with mock.patch.object(widget.content_widget, "set_active_iter") as update, \
+                mock.patch.object(widget.content_widget, "get_active_iter") as read:
+            settings.set_value("weather-units", "unknown")
+            late()
+            widget.on_my_value_changed(widget.content_widget)
+        update.assert_not_called()
+        read.assert_not_called()
+        self.assertEqual(settings.values["weather-units"], "unknown")
+        self.assertEqual(settings.writes, [("weather-units", "unknown")])
+        other.assert_called_once()
+
+    def test_t1243_attachment_failure_releases_listener_and_widget(self):
+        for failure in (RuntimeError("attach failed"), KeyboardInterrupt("cancel")):
+            settings = FakeSettings({"weather-units": "si"})
+            other = mock.Mock()
+            settings.listen("weather-units", other)
+            with self.subTest(failure=type(failure)), \
+                    mock.patch.object(self.module.common.OptionLabelComboBox,
+                                      "connect_widget_handlers", side_effect=failure):
+                with self.assertRaises(type(failure)):
+                    self.option_widget(settings)
+            self.assertTrue(BaseWidget.instances[-1].destroyed)
+            self.assertEqual(settings.listeners["weather-units"], [other])
+
+    def test_t1243_failure_before_native_admission_preserves_original_error(self):
+        failure = RuntimeError("native allocation failed")
+        with mock.patch.object(self.module.common.ComboBox, "__init__", side_effect=failure), \
+                mock.patch.object(self.module.common.OptionLabelComboBox, "destroy") as destroy:
+            with self.assertRaises(RuntimeError) as caught:
+                self.option_widget()
+        self.assertIs(caught.exception, failure)
+        destroy.assert_not_called()
+
+    def test_t1243_partial_native_construction_is_destroyed(self):
+        failure = RuntimeError("options failed")
+        with mock.patch.object(self.module.common.ComboBox, "set_options", side_effect=failure):
+            with self.assertRaises(RuntimeError) as caught:
+                self.option_widget()
+        self.assertIs(caught.exception, failure)
+        self.assertTrue(BaseWidget.instances[-1].destroyed)
+
+    def test_t1243_cleanup_failure_preserves_original_and_releases_widget(self):
+        failure = RuntimeError("options failed")
+        with mock.patch.object(self.module.common.ComboBox, "set_options", side_effect=failure), \
+                mock.patch.object(self.module.common.OptionLabelComboBox, "_on_destroy",
+                                  side_effect=RuntimeError("detach failed")):
+            with self.assertRaises(RuntimeError) as caught:
+                self.option_widget()
+        self.assertIs(caught.exception, failure)
+        self.assertEqual(failure.__notes__, ["Option cleanup failed: detach failed"])
+        self.assertTrue(BaseWidget.instances[-1].destroyed)
+
+    def test_t1243_normalization_write_owner_loss_stops_native_access(self):
+        widget, settings = self.option_widget()
+        settings.values["weather-units"] = "unknown"
+        settings.listen("weather-units", widget.destroy)
+        with mock.patch.object(widget.content_widget, "set_active_iter") as update, \
+                mock.patch.object(self.module.common, "sync_option_accessible_name") as accessible:
+            widget.on_setting_changed()
+        self.assertTrue(widget.destroyed)
+        update.assert_not_called()
+        accessible.assert_not_called()
+
+    def test_t1243_control_write_owner_loss_stops_accessibility_update(self):
+        widget, settings = self.option_widget()
+        settings.listen("weather-units", widget.destroy)
+        with mock.patch.object(self.module.common, "sync_option_accessible_name") as accessible:
+            widget.content_widget.set_active_iter(widget.option_map["imperial"])
+        self.assertTrue(widget.destroyed)
+        self.assertEqual(settings.values["weather-units"], "imperial")
+        accessible.assert_not_called()
+
+    def test_t1243_closed_during_attachment_never_connects_native_handlers(self):
+        def close_during_initial_read(widget, *_args):
+            widget.destroy()
+
+        with mock.patch.object(self.module.common.OptionLabelComboBox,
+                               "on_setting_changed", close_during_initial_read), \
+                mock.patch.object(self.module.common.ComboBox, "connect_widget_handlers") as connect:
+            widget, settings = self.option_widget()
+        connect.assert_not_called()
+        self.assertTrue(widget.destroyed)
+        self.assertEqual(settings.listeners["weather-units"], [])
+
     def test_malformed_option_values_recover_on_load_and_external_updates(self):
         info = {"default": "si", "options": {"SI": "si", "Imperial": "imperial"}}
         for value in ([], {}, ["si"], {"unit": "si"}, None, False, 42, 1.5):
