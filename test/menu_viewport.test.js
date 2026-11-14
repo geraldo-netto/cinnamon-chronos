@@ -6,6 +6,61 @@ const { assert, test, path, APPLET_DIR } = require("./helpers/appletFixture");
 const { MenuViewport } = require(path.join(APPLET_DIR, "6.0", "menuViewport.js"));
 const { MenuLayoutController } = require(path.join(APPLET_DIR, "6.0", "menuLayoutController.js"));
 
+function failedViewportFixture(t, failCleanup) {
+    const St = global.imports.gi.St;
+    const Original = St.ScrollView;
+    const handlers = new Map();
+    const failure = new Error("allocation connection failed");
+    const actors = [];
+    const stage = {
+        connect(name, callback) { handlers.set(name, callback); return name; },
+        disconnect(id) { handlers.delete(id); },
+        get_key_focus() { assert.fail("closed viewport read native focus"); }
+    };
+    St.ScrollView = class extends Original {
+        constructor(options) {
+            super(options);
+            actors.push(this);
+            const bar = this.bars[0];
+            const disconnect = bar.disconnect.bind(bar);
+            bar.disconnect = id => {
+                disconnect(id);
+                if (failCleanup) throw new Error("disconnection diagnostic failed");
+            };
+        }
+        connect(name, callback) {
+            if (name === "notify::allocation") throw failure;
+            return super.connect(name, callback);
+        }
+        destroy() { this.destroyed = true; }
+    };
+    t.after(() => { St.ScrollView = Original; });
+    return { stage, handlers, actors, failure };
+}
+
+for (const failCleanup of [false, true]) {
+    test(`T1237: failed viewport rolls back every connection, cleanup error=${failCleanup}`, t => {
+        const fixture = failedViewportFixture(t, failCleanup);
+        assert.throws(() => new MenuViewport({ isOpen: true }, {}, {}, fixture.stage),
+            error => error === fixture.failure);
+        assert.equal(fixture.handlers.size, 0);
+        assert.equal(fixture.actors[0].destroyed, true);
+        for (const bar of fixture.actors[0].bars) assert.equal(bar.signals.size, 0);
+    });
+}
+
+test("T1237: retained viewport callbacks cannot touch disposed actors", () => {
+    const fixture = viewportFixture();
+    const focus = fixture.stage.callback;
+    const scroll = [...fixture.viewport.actor.bars[0].signals.values()][0].callback;
+    fixture.viewport.destroy();
+    fixture.stage.get_key_focus = () => assert.fail("disposed focus read");
+    focus();
+    scroll();
+    assert.equal(fixture.menu.passEvents, false);
+    assert.doesNotThrow(() => fixture.viewport.destroy());
+});
+
 function viewportFixture() {
     const actor = (width, height, horizontalPadding = 0) => ({
         visible: true,

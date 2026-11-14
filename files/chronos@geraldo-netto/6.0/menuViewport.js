@@ -12,6 +12,7 @@
 const St = imports.gi.St;
 const Pango = imports.gi.Pango;
 const MenuLayout = require("./menuLayout");
+const { runTeardownSteps } = require("./appletTeardown");
 
 function horizontalInset(actor) {
     const node = actor.get_theme_node();
@@ -41,6 +42,18 @@ class MenuViewport {
         this._connections = [];
         this._scrolling = new Set();
         this._footer = null;
+        this._destroyed = false;
+        this.actor = null;
+        try {
+            this._build(content);
+        } catch (error) {
+            // Until construction returns, no menu owns this actor subtree.
+            runTeardownSteps([() => this.destroy(), () => this.actor?.destroy()]);
+            throw error;
+        }
+    }
+
+    _build(content) {
         this.actor = new St.ScrollView({
             style_class: "calendar-body-viewport",
             hscrollbar_policy: St.PolicyType.AUTOMATIC,
@@ -53,14 +66,17 @@ class MenuViewport {
             this._connect(bar, "scroll-start", () => this._setScrolling(bar, true));
             this._connect(bar, "scroll-stop", () => this._setScrolling(bar, false));
         }
-        this._connect(stage, "notify::key-focus", () => this.revealFocus());
+        this._connect(this._stage, "notify::key-focus", () => this.revealFocus());
         // Reflow queues allocation before the applet focuses today's cell.
         // Reveal it again once the new viewport geometry is actually allocated.
         this._connect(this.actor, "notify::allocation", () => this.revealFocus());
     }
 
     _connect(actor, signal, callback) {
-        this._connections.push([actor, actor.connect(signal, callback)]);
+        const id = actor.connect(signal, (...args) => {
+            if (!this._destroyed) callback(...args);
+        });
+        this._connections.push([actor, id]);
     }
 
     _setScrolling(bar, scrolling) {
@@ -167,10 +183,9 @@ class MenuViewport {
     }
 
     destroy() {
-        for (const [actor, id] of this._connections) {
-            actor.disconnect(id);
-        }
-        this._connections = [];
+        this._destroyed = true;
+        const connections = this._connections.splice(0);
+        runTeardownSteps(connections.map(([actor, id]) => () => actor.disconnect(id)));
         this._scrolling.clear();
         this._menu.passEvents = false;
     }
