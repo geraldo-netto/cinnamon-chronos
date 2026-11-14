@@ -63,7 +63,8 @@ class AboutPageTests(unittest.TestCase):
             metadata["uuid"],
             metadata["version"],
             metadata["description"],
-            "Authors and credits",
+            "Chronos author and maintainer",
+            "Based on",
         ):
             self.assertIn(expected, visible_text)
 
@@ -76,8 +77,10 @@ class AboutPageTests(unittest.TestCase):
                 "License: GPL 2.0 or later":
                     "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
                 "Geraldo Netto": "https://github.com/geraldo-netto",
-                "Claus Colloseus (ccprog)": "https://github.com/ccprog",
-                "Simon Wiles (simonwiles)": "https://github.com/simonwiles",
+                "calendar@ccprog — Claus Colloseus (ccprog)":
+                    "https://github.com/linuxmint/cinnamon-spices-applets/tree/master/calendar%40ccprog",
+                "calendar@simonwiles.net — Simon Wiles (simonwiles)":
+                    "https://github.com/linuxmint/cinnamon-spices-applets/tree/master/calendar%40simonwiles.net",
                 "Open-Meteo": "https://open-meteo.com/",
                 "Nominatim": "https://nominatim.org/",
                 "OpenStreetMap contributors":
@@ -131,21 +134,17 @@ class AboutPageTests(unittest.TestCase):
                 "License: GPL 2.0 or later",
             ],
         )
-        credits = page.sections[0].rows[1].content_widget
-        self.assertEqual(len(credits.children), 2)
-        contributor_links = credits.children[1]
-        self.assertEqual(contributor_links.kwargs["orientation"], 2)
-        self.assertEqual(
-            [child.label for child in contributor_links.children],
-            [name for name, _uri in self.module.CONTRIBUTOR_LINKS],
-        )
-        self.assertEqual(
-            [name for name, _uri in self.module.CONTRIBUTOR_LINKS],
-            [
-                contributor.strip()
-                for contributor in metadata["contributors"].split(",")
-            ],
-        )
+        # T1191: upstream authors belong only to their own project credits.
+        author = page.sections[0].rows[1].content_widget
+        self.assertEqual(author.children[0].text, "Chronos author and maintainer")
+        self.assertEqual(author.children[1].label, "Geraldo Netto")
+        self.assertEqual(metadata["contributors"], "Geraldo Netto")
+        upstream = page.sections[0].rows[2].content_widget
+        self.assertEqual(upstream.children[0].text, "Based on")
+        self.assertEqual([link.label for link in upstream.children[1:]], [
+            "calendar@ccprog — Claus Colloseus (ccprog)",
+            "calendar@simonwiles.net — Simon Wiles (simonwiles)",
+        ])
 
     def test_service_and_attribution_links_have_separate_rows(self):
         page, _metadata = self.page_and_metadata()

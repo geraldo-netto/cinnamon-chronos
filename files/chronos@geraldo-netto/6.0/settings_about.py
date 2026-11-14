@@ -29,10 +29,16 @@ from chronos_settings_i18n import _  # noqa: E402
 
 PROJECT_URL = "https://github.com/geraldo-netto/cinnamon-chronos"
 LICENSE_URL = "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html"
-CONTRIBUTOR_LINKS = (
-    ("Geraldo Netto", "https://github.com/geraldo-netto"),
-    ("Claus Colloseus (ccprog)", "https://github.com/ccprog"),
-    ("Simon Wiles (simonwiles)", "https://github.com/simonwiles"),
+AUTHOR_LINK = ("Geraldo Netto", "https://github.com/geraldo-netto")
+ORIGINAL_PROJECTS = (
+    (
+        "calendar@ccprog — Claus Colloseus (ccprog)",
+        "https://github.com/linuxmint/cinnamon-spices-applets/tree/master/calendar%40ccprog",
+    ),
+    (
+        "calendar@simonwiles.net — Simon Wiles (simonwiles)",
+        "https://github.com/linuxmint/cinnamon-spices-applets/tree/master/calendar%40simonwiles.net",
+    ),
 )
 OPENSTREETMAP_ATTRIBUTION = (
     _("OpenStreetMap contributors"),
@@ -197,17 +203,14 @@ class AboutPage(SettingsPage):
     def _add_identity(self, metadata):
         section = self.add_section(_("About Chronos"))
         section.add_row(identity_row(metadata))
-        section.add_row(
-            content_row(
-                text_label(_("Authors and credits")),
-                horizontal_group(
-                    *(
-                        link_button(name, uri)
-                        for name, uri in CONTRIBUTOR_LINKS
-                    )
-                ),
-            )
-        )
+        section.add_row(content_row(
+            text_label(_("Chronos author and maintainer")),
+            link_button(*AUTHOR_LINK),
+        ))
+        section.add_row(content_row(
+            text_label(_("Based on")),
+            *(link_button(name, uri) for name, uri in ORIGINAL_PROJECTS),
+        ))
 
     def _add_services(self, title, subtitle, services):
         section = self.add_section(title, subtitle)

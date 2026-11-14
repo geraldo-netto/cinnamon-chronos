@@ -4,10 +4,6 @@
   "description": "Development tooling for Cinnamon Chronos, the Chronos Calendar Cinnamon applet: the test suites, the coverage gate and the linters. The applet itself ships from files/.",
   "license": "GPL-2.0-or-later",
   "author": "Geraldo Netto <geraldonetto@gmail.com> (https://github.com/geraldo-netto)",
-  "contributors": [
-    "Claus Colloseus (ccprog) <ccprog@gmx.de> — original calendar@ccprog applet",
-    "Simon Wiles (simonwiles) — original calendar@simonwiles.net applet"
-  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/geraldo-netto/cinnamon-chronos.git"

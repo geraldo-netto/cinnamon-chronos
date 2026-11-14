@@ -5,7 +5,9 @@
     "max-instances": -1,
     "version": "0.0.1",
     "license": "GPL-2.0-or-later",
-    "contributors": "Geraldo Netto, Claus Colloseus (ccprog), Simon Wiles (simonwiles)",
+    "contributors": "Geraldo Netto",
     "multiversion": true,
-    "cinnamon-version": ["6.6"]
+    "cinnamon-version": [
+        "6.6"
+    ]
 }
