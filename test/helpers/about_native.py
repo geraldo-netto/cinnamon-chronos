@@ -3,10 +3,12 @@
 import importlib.util
 import json
 from pathlib import Path
+from unittest import mock
 
 import gi
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,17 +29,93 @@ def descendants(widget):
             yield from descendants(child)
 
 
+def settle_layout(window):
+    loop = GLib.MainLoop()
+    clock = window.get_frame_clock()
+    paint = clock.connect("after-paint", lambda *_args: loop.quit())
+    closed = 0
+    try:
+        closed = window.connect("destroy", lambda *_args: loop.quit())
+        window.queue_resize()
+        clock.request_phase(Gdk.FrameClockPhase.LAYOUT | Gdk.FrameClockPhase.AFTER_PAINT)
+        loop.run()
+        assert window.get_realized(), "About closed while waiting for layout"
+    finally:
+        if clock.handler_is_connected(paint):
+            clock.disconnect(paint)
+        if closed and window.handler_is_connected(closed):
+            window.disconnect(closed)
+
+
+def inspect_keyboard(window, links):
+    visited = set()
+    for _step in range(len(links) + 4):
+        focus = window.get_focus()
+        if isinstance(focus, Gtk.LinkButton):
+            visited.add(focus)
+        window.child_focus(Gtk.DirectionType.TAB_FORWARD)
+    assert visited == set(links), (len(visited), len(links))
+    return len(visited)
+
+
+def inspect_link_targets(links):
+    activated = []
+
+    def record(link):
+        activated.append(link.get_uri())
+        return True
+
+    handlers = []
+    try:
+        for link in links:
+            handlers.append((link, link.connect("activate-link", record)))
+            link.emit("activate-link")
+    finally:
+        for link, identity in handlers:
+            link.disconnect(identity)
+    assert activated == [link.get_uri() for link in links]
+    return len(activated)
+
+
+def inspect_reflow(window, dpi, links):
+    if dpi != 96:
+        return "large-text profile"
+    target = links[2]
+    target.grab_focus()
+    settings = Gtk.Settings.get_default()
+    original = settings.get_property("gtk-font-name")
+    try:
+        settings.set_property("gtk-font-name", "Sans 20")
+        settle_layout(window)
+        rows = {child.get_allocation().y for child in window.page.sources.get_children()}
+        assert len(rows) == 2, (rows, tuple(window.get_size()), settings.get_property("gtk-font-name"), [child.get_allocated_width() for child in window.page.sources.get_children()])
+        assert window.get_focus() is target
+        return "focus preserved across two-column to one-column reflow"
+    finally:
+        settings.set_property("gtk-font-name", original)
+        settle_layout(window)
+
+
 def snapshot(window, dpi):
     monitor = window.get_display().get_monitor_at_window(window.get_window())
     area = monitor.get_workarea()
     widgets = list(descendants(window))
+    links = [widget for widget in widgets if isinstance(widget, Gtk.LinkButton)]
     return {
         "dpi": dpi,
         "window": list(window.get_size()),
         "workarea": [area.width, area.height],
         "resizable": window.get_resizable(),
-        "links": [widget.get_uri() for widget in widgets
-                  if isinstance(widget, Gtk.LinkButton)],
+        "initialFocus": type(window.get_focus()).__name__,
+        "columns": [[child.get_allocation().x, child.get_allocation().y,
+                     child.get_allocated_width(), child.get_allocated_height()]
+                    for child in window.page.sources.get_children()],
+        "creditsBelowSources": window.page.second_divider.get_allocation().y >=
+            window.page.sources.get_allocation().y + window.page.sources.get_allocated_height(),
+        "links": [widget.get_uri() for widget in links],
+        "keyboardLinks": inspect_keyboard(window, links),
+        "activatedLinks": inspect_link_targets(links),
+        "reflow": inspect_reflow(window, dpi, links),
         "labels": [widget.get_text() for widget in widgets
                    if isinstance(widget, Gtk.Label) and widget.get_visible()],
     }
@@ -48,8 +126,11 @@ def inspect_size(module, dpi):
     window = module.AboutWindow()
     results = []
     failures = []
+    pending = 0
 
     def capture():
+        nonlocal pending
+        pending = 0
         try:
             results.append(snapshot(window, dpi))
         except Exception as failure:  # propagate native callback failure to parent
@@ -58,11 +139,66 @@ def inspect_size(module, dpi):
             window.destroy()
         return False
 
-    window.show_all()
-    GLib.timeout_add(50, capture)
-    Gtk.main()
+    try:
+        window.show_all()
+        pending = GLib.timeout_add(50, capture)
+        Gtk.main()
+    finally:
+        if pending:
+            GLib.source_remove(pending)
+        window.destroy()
     assert not failures, failures
     return results[0]
+
+
+def cancel_during_layout(window, _dpi):
+    pending = 0
+
+    def close():
+        nonlocal pending
+        pending = 0
+        window.destroy()
+        return False
+
+    pending = GLib.idle_add(close, priority=GLib.PRIORITY_HIGH)
+    try:
+        settle_layout(window)
+    finally:
+        if pending:
+            GLib.source_remove(pending)
+
+
+def check_capture_failures(module):
+    cases = ((RuntimeError("snapshot failed"), "snapshot failed"),
+             (cancel_during_layout, "About closed while waiting for layout"))
+    for failure, expected in cases:
+        with mock.patch.dict(globals(), {"snapshot": mock.Mock(side_effect=failure)}):
+            try:
+                inspect_size(module, 96)
+            except AssertionError as error:
+                assert expected in str(error), error
+            else:
+                raise AssertionError("Native capture failure was not propagated")
+
+
+def check_constructor_cancellation(module):
+    before = set(Gtk.Window.list_toplevels())
+    original = module.AboutWindow.connect
+
+    def connect(window, signal, callback):
+        identity = original(window, signal, callback)
+        if signal == "destroy":
+            raise KeyboardInterrupt("cancel after destroy hook")
+        return identity
+
+    with mock.patch.object(module.AboutWindow, "connect", connect):
+        try:
+            module.AboutWindow()
+        except KeyboardInterrupt as error:
+            assert str(error) == "cancel after destroy hook"
+        else:
+            raise AssertionError("Constructor cancellation was swallowed")
+    assert set(Gtk.Window.list_toplevels()) == before
 
 
 def main():
@@ -71,9 +207,15 @@ def main():
         result = inspect_size(module, dpi)
         print(json.dumps(result), flush=True)
         assert result["window"][0] <= result["workarea"][0], result
+        assert result["window"][1] <= result["workarea"][1], result
+        assert result["creditsBelowSources"], result
+        assert result["initialFocus"] == "LinkButton", result
+        assert result["keyboardLinks"] == result["activatedLinks"] == 15, result
         assert not result["resizable"], result
         assert "https://open-meteo.com/" in result["links"], result
         assert any("coordinates" in text for text in result["labels"]), result
+    check_capture_failures(module)
+    check_constructor_cancellation(module)
     return 0
 
 

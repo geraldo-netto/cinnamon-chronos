@@ -340,6 +340,9 @@ class GtkStub:
         self.args = args
         self.kwargs = kwargs
         self.children = []
+        self.parent = None
+        self.destroyed = False
+        self.can_focus = kwargs.get("can_focus", False)
         self.propagate_natural_height = False
         self._style_context = StyleContext()
         self._accessible = AtkObject()
@@ -350,8 +353,15 @@ class GtkStub:
     def get_accessible(self):
         return self._accessible
 
+    def get_parent(self):
+        return self.parent
+
+    def set_can_focus(self, value):
+        self.can_focus = value
+
     def add(self, child):
         self.children.append(child)
+        child.parent = self
 
     def pack_start(self, child, *args):
         self.children.append(child)
@@ -360,6 +370,7 @@ class GtkStub:
         self.children.append(child)
 
     def destroy(self):
+        self.destroyed = True
         for child in self.children:
             destroy = getattr(child, "destroy", None)
             if destroy:
@@ -391,6 +402,13 @@ class GtkStub:
 
     def set_propagate_natural_height(self, propagate):
         self.propagate_natural_height = propagate
+
+
+class GtkFlowBox(GtkStub):
+    def add(self, child):
+        wrapper = GtkStub()
+        wrapper.add(child)
+        super().add(wrapper)
 
 
 class GtkLabel(GtkStub):
@@ -488,6 +506,13 @@ class GtkWindow(GtkStub):
         self.handlers = []
         self.shown = False
         GtkWindow.instances.append(self)
+
+    def get_display(self):
+        monitor = types.SimpleNamespace(get_workarea=lambda: types.SimpleNamespace(width=1024, height=600))
+        return types.SimpleNamespace(get_primary_monitor=lambda: monitor, get_monitor=lambda _index: monitor)
+
+    def set_focus(self, widget):
+        self.focus = widget
 
     def set_default_size(self, width, height):
         self.default_size = (width, height)
@@ -889,6 +914,7 @@ def install_stubs():
         Frame=GtkStub,
         ShadowType=types.SimpleNamespace(IN=1),
         Box=GtkStub,
+        FlowBox=GtkFlowBox,
         Orientation=types.SimpleNamespace(VERTICAL=1, HORIZONTAL=2),
         Separator=GtkStub,
         ListBox=GtkStub,
@@ -909,6 +935,7 @@ def install_stubs():
     gtk.main_calls = 0
     gtk.main = lambda: setattr(gtk, "main_calls", gtk.main_calls + 1)
     gtk.main_quit = lambda: None
+    gtk.main_level = lambda: 0
     repository.Gtk = gtk
     # the accessibility layer every GTK widget answers through; the dialog uses it
     # to tie its validation message to the field the message is about

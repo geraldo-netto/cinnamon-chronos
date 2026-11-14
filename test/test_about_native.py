@@ -29,6 +29,9 @@ class NativeAboutTests(unittest.TestCase):
         reports = [json.loads(line) for line in result.stdout.splitlines()]
         self.assertEqual([report["dpi"] for report in reports], [96, 144, 192])
         self.assertTrue(all(report["workarea"] == [1024, 600] for report in reports))
+        self.assertEqual(reports[0]["columns"][0][1], reports[0]["columns"][1][1])
+        self.assertNotEqual(reports[-1]["columns"][0][1], reports[-1]["columns"][1][1])
+        self.assertEqual(reports[0]["reflow"], "focus preserved across two-column to one-column reflow")
 
 
 if __name__ == "__main__":

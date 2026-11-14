@@ -2,6 +2,7 @@
 
 import json
 import re
+import types
 from unittest import mock
 
 from helpers.settings_widgets_fixture import (
@@ -38,6 +39,14 @@ class AboutPageTests(unittest.TestCase):
             json.loads((APPLET_DIR / "metadata.json").read_text()),
         )
 
+    def test_t1190_sources_precede_implementation_credits_between_two_dividers(self):
+        page, _metadata = self.page_and_metadata()
+        self.assertEqual(page.children, [page.identity, page.first_divider, page.sources,
+                                         page.second_divider, page.credits])
+        self.assertEqual(len(page.sources.children), 2)
+        self.assertFalse(page.sources.can_focus)
+        self.assertTrue(all(not child.can_focus for child in page.sources.children))
+
     def test_about_content_remains_available_outside_configuration(self):
         schema = json.loads(SCHEMA_PATH.read_text())
         for key in schema["layout"]["pages"]:
@@ -46,9 +55,8 @@ class AboutPageTests(unittest.TestCase):
 
         page, _metadata = self.page_and_metadata()
         self.assertEqual(
-            [section.title for section in page.sections],
+            [child.children[0].children[0].text for child in page.sources.children],
             [
-                "About Chronos",
                 "Weather and location services",
                 "Calendar and holiday sources",
             ],
@@ -90,7 +98,7 @@ class AboutPageTests(unittest.TestCase):
                 "Enrico": "https://kayaposoft.com/enrico/",
                 "OpenHolidays API": "https://www.openholidaysapi.org/",
                 "Nager.Date": "https://date.nager.at/",
-                "FUCESP": "https://www.fucesp.com.br/",
+                "FUCESP": "https://www.fucesp.com.br/orixas-na-umbanda",
                 "TUCTVC": "https://tuctvc.com/AUmbanda_OXALA.php",
             },
         )
@@ -117,7 +125,7 @@ class AboutPageTests(unittest.TestCase):
             [str(APPLET_DIR / "icon.png")],
         )
         self.assertEqual(GtkImage.instances[0].valign, 0)
-        identity = page.sections[0].rows[0].content_widget
+        identity = page.identity
         self.assertIs(identity.children[0], GtkImage.instances[0])
         self.assertIn(
             metadata["description"],
@@ -137,11 +145,11 @@ class AboutPageTests(unittest.TestCase):
             ],
         )
         # T1191: upstream authors belong only to their own project credits.
-        author = page.sections[0].rows[1].content_widget
+        author = page.credits.children[0].children[0]
         self.assertEqual(author.children[0].text, "Chronos author and maintainer")
         self.assertEqual(author.children[1].label, "Geraldo Netto")
         self.assertEqual(metadata["contributors"], "Geraldo Netto")
-        upstream = page.sections[0].rows[2].content_widget
+        upstream = page.credits.children[1].children[0]
         self.assertEqual(upstream.children[0].text, "Based on")
         self.assertEqual([link.label for link in upstream.children[1:]], [
             "calendar@ccprog — Claus Colloseus (ccprog)",
@@ -150,26 +158,21 @@ class AboutPageTests(unittest.TestCase):
 
     def test_service_and_attribution_links_have_separate_rows(self):
         page, _metadata = self.page_and_metadata()
-        for section, services in (
-            (page.sections[1], self.module.WEATHER_SERVICES),
-            (page.sections[2], self.module.HOLIDAY_SERVICES + self.module.CALENDAR_REFERENCES),
-        ):
-            rows = iter(section.rows)
-            disclosure = next(rows).content_widget.children[0]
+        for wrapper, services in zip(page.sources.children, (
+                self.module.WEATHER_SERVICES, self.module.HOLIDAY_SERVICES + self.module.CALENDAR_REFERENCES)):
+            column = wrapper.children[0]
+            disclosure = column.children[1]
             self.assertTrue(disclosure.line_wrap)
             self.assertIn("enabled", disclosure.text)
+            rows = iter(column.children[2:])
             for _runtime_name, name, _uri, description, attribution in services:
-                children = next(rows).content_widget.children
-                self.assertEqual(len(children), 1)
-                summary = children[0]
-                self.assertEqual(summary.kwargs["orientation"], 2)
+                summary = next(rows)
+                self.assertEqual(summary.kwargs["orientation"], 1)
                 self.assertEqual(summary.children[0].label, name)
-                self.assertEqual(summary.children[1].text, "— %s" % description)
+                self.assertEqual(summary.children[1].text, description)
                 if attribution:
-                    credit = next(rows).content_widget.children
-                    self.assertEqual(len(credit), 1)
-                    self.assertIsInstance(credit[0], GtkLinkButton)
-                    self.assertEqual((credit[0].label, credit[0].uri), attribution)
+                    credit = next(rows)
+                    self.assertEqual((credit.label, credit.uri), attribution)
             self.assertEqual(list(rows), [])
 
     def test_about_inventory_matches_the_live_service_adapters(self):
@@ -264,23 +267,70 @@ class AboutPageTests(unittest.TestCase):
 
         self.assertIs(window, GtkWindow.instances[-1])
         self.assertEqual(window.title, metadata["name"])
-        self.assertEqual(window.default_size, (800, -1))
+        self.assertEqual(window.default_size, (960, 552))
         self.assertEqual(window.position, 1)
         self.assertEqual(window.icon_path, str(APPLET_DIR / "icon.png"))
         self.assertTrue(window.shown)
         self.assertEqual(window.scroller.policy, (0, 1))
-        self.assertTrue(window.scroller.propagate_natural_height)
+        self.assertFalse(window.scroller.propagate_natural_height)
         self.assertIs(window.scroller.children[0], window.page)
         self.assertIs(window.children[0], window.scroller)
         self.assertEqual(
-            [section.title for section in window.page.sections],
+            [child.children[0].children[0].text for child in window.page.sources.children],
             [
-                "About Chronos",
                 "Weather and location services",
                 "Calendar and holiday sources",
             ],
         )
-        self.assertIs(dict(window.handlers)["destroy"], self.module.Gtk.main_quit)
+        self.assertEqual(dict(window.handlers)["destroy"], window._on_destroy)
+
+    def test_t1211_destroy_only_quits_an_active_gtk_loop(self):
+        window = self.module.AboutWindow()
+        with mock.patch.object(self.module.Gtk, "main_quit") as quit_loop:
+            window._on_destroy(window)
+            quit_loop.assert_not_called()
+            with mock.patch.object(self.module.Gtk, "main_level", return_value=1):
+                window._on_destroy(window)
+            quit_loop.assert_called_once_with()
+
+    def test_t1190_partial_page_and_window_setup_release_owned_widgets(self):
+        failed = []
+
+        def fail(owner):
+            failed.append(owner)
+            raise RuntimeError("sources failed")
+
+        with mock.patch.object(self.module.AboutPage, "_source_columns", fail):
+            with self.assertRaisesRegex(RuntimeError, "sources failed"):
+                self.module.AboutWindow()
+        self.assertTrue(failed[0].destroyed)
+        self.assertTrue(GtkWindow.instances[-1].destroyed)
+
+    def test_t1211_cancelled_about_construction_releases_owned_widgets(self):
+        failed = []
+
+        def cancel(owner):
+            failed.append(owner)
+            raise KeyboardInterrupt("cancel setup")
+
+        with mock.patch.object(self.module.AboutPage, "_source_columns", cancel):
+            with self.assertRaisesRegex(KeyboardInterrupt, "cancel setup"):
+                self.module.AboutWindow()
+        self.assertTrue(failed[0].destroyed)
+        self.assertTrue(GtkWindow.instances[-1].destroyed)
+
+    def test_t1190_window_bounds_follow_monitor_and_missing_primary(self):
+        for width in range(0, 4000, 79):
+            for height in (0, 240, 600, 2160):
+                actual = self.module.about_window_size(width, height)
+                self.assertGreaterEqual(min(actual), 1)
+                self.assertLessEqual(actual[0], min(960, max(1, width)))
+                self.assertLessEqual(actual[1], min(760, max(1, height)))
+        monitor = types.SimpleNamespace(get_workarea=lambda: types.SimpleNamespace(width=640, height=480))
+        display = types.SimpleNamespace(get_primary_monitor=lambda: None, get_monitor=lambda _index: monitor)
+        with mock.patch.object(GtkWindow, "get_display", return_value=display):
+            window = self.module.AboutWindow()
+        self.assertEqual(window.default_size, (592, 432))
 
     def test_about_window_locks_resize_and_maximize(self):
         window = self.module.AboutWindow()

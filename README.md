@@ -455,6 +455,9 @@ the right. Today returns from a selected date to the current day; it remains
 visible but disabled when today is selected. **Chronos Settings** opens this
 applet's preferences, organized into Appearance, Calendar, World clocks, Weather,
 and Calendars & holidays. **About and services** is available under Appearance.
+About uses two service columns when they fit and stacks them at larger text
+sizes. A divider separates those integrations from Chronos and original-project
+credits; the fixed-size window scrolls within the monitor's work area.
 **System Date and Time Settings** opens Cinnamon's
 separate system clock settings. The calendar, agenda and current information
 use adjacent columns when they fit. Current information wraps below first;
