@@ -157,7 +157,7 @@ class NativeImportHarnessTests(unittest.TestCase):
             "T1162 focused empty button", "T1162 external focus",
             "T1172 header order", "T1172 Today Enter", "T1172 Today Space",
             "T1172 Chronos settings routing", "T1173 native responsive columns",
-            "T1173 compact natural width"])
+            "T1173 compact natural width", "T1174 shared time and day columns"])
 
     def test_timeout_terminates_the_whole_private_session_group(self):
         process = mock.Mock(pid=987654)

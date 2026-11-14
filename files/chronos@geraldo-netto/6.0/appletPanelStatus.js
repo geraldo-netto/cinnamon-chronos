@@ -534,6 +534,7 @@ class AppletPanelStatusPresenter {
             popupEntry: {
                 clock: entry.clock,
                 time: entry.time,
+                dayLabel: entry.dayLabel,
                 weather,
                 temperature: weatherCells[0] || ""
             }

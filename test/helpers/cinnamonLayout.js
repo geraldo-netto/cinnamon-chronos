@@ -69,10 +69,45 @@
         checks.push("T1173 compact natural width");
     }
 
+    async function checkClockAlignment() {
+        const clocks = applet._worldclocks;
+        clocks.buildClocks([{ label: "Tokyo", timezone: "Asia/Tokyo" },
+            { label: "São Paulo", timezone: "America/Sao_Paulo" }]);
+        clocks.setVisible(true);
+        clocks.setFormat("%H:%M");
+        const rows = clocks.getClockEntries();
+        rows[2].dayLabel = "Tomorrow";
+        rows[3].dayLabel = "Today";
+        clocks.updateClocks(rows);
+        layout.reflow({ workAreaWidth: 1920, workAreaHeight: 1080 });
+        await settle();
+        const tokyo = rows[2].clock;
+        const saoPaulo = rows[3].clock;
+        assert(tokyo.display.get_transformed_position()[0] + tokyo.display.width ===
+            saoPaulo.display.get_transformed_position()[0] + saoPaulo.display.width,
+        "T1174: unequal day lengths preserve right-aligned time columns");
+        assert(tokyo.day.get_transformed_position()[0] === saoPaulo.day.get_transformed_position()[0],
+            "T1174: unequal day labels share one start position");
+        const read = clocks.getClockEntries;
+        try {
+            clocks.getClockEntries = () => rows;
+            const namespace = imports.ui.appletManager.applets["chronos@geraldo-netto"];
+            applet._calendar.setDate(namespace.dateMath.addCivilDays(applet._calendar.getSelectedDate(), 1), false);
+            await settle();
+            assert(clocks.clocks.map(clock => clock.day.text).join("|") ===
+                rows.map(row => row.dayLabel).join("|"),
+            "T1174: browsing another calendar date does not change current clock days");
+        } finally {
+            clocks.getClockEntries = read;
+        }
+        checks.push("T1174 shared time and day columns");
+    }
+
     async function run() {
         await prepare();
         await checkWidths();
         await checkNaturalWidth();
+        await checkClockAlignment();
         applet.menu.close(false);
         return { checks, allocations, failures: [] };
     }

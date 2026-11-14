@@ -24,7 +24,7 @@
 /*
  * The clock's display name is whatever the user typed in the settings dialog.
  * With no cap it widened the whole popup — the calendar grid included — to fit
- * one long name. It ellipsizes now, and its tooltip gives back what was cut.
+ * one long name. Wrapping preserves the complete label within the column.
  */
 .calendar-world-label {
     max-width: 15em;
@@ -38,6 +38,7 @@
     padding-left: 1em;
     max-width: 14em;
     text-align: right;
+    font-family: monospace;
 }
 
 /* the temperature column: the same muted weight as the time it sits beside, and
@@ -49,6 +50,15 @@
 
 .calendar-world-time-invalid {
     font-style: italic;
+}
+
+.calendar-world-day {
+    padding-left: 0.75em;
+}
+
+.calendar-context-heading {
+    padding-bottom: 0.5em;
+    font-weight: bold;
 }
 
 .calendar-astronomy {

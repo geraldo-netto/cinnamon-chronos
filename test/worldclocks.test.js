@@ -284,7 +284,7 @@ function loadWorldclocks(options = {}) {
         },
         gi: {
             CinnamonDesktop: { WallClock: { lctime_format: (_domain, format) => format } },
-            Pango: { EllipsizeMode: { NONE: 0, END: 3 } },
+            Pango: { EllipsizeMode: { NONE: 0, END: 3 }, WrapMode: { WORD_CHAR: 2 } },
             GLib: {
                 get_language_names: () => ["C"],
                 get_monotonic_time: () => 1000000,
@@ -351,7 +351,8 @@ function reloadWorldclocks() {
         elapsedTime: {
             monotonicSeconds: () => 1
         },
-        dateFormats: require(dateFormatsPath)
+        dateFormats: require(dateFormatsPath),
+        dateMath: require(path.join(path.dirname(dataModulePath), "dateMath.js"))
     };
     global.imports.ui.appletManager = {
         applets: {
@@ -389,6 +390,56 @@ test("constructor adds a grid actor to the supplied box", () => {
     assert.equal(box.added[0].options, undefined);
     assert.equal(worldclocks.actor.options.style_class, "calendar calendar-world-list");
     assert.ok(worldclocks.layout instanceof MockGridLayout);
+});
+
+test("T1174: clock day labels follow civil date boundaries across New Year", () => {
+    const { Worldclocks } = loadWorldclocks();
+    const view = new Worldclocks({ add_actor() {} });
+    view.buildClocks([{ label: "Tokyo", timezone: "Asia/Tokyo" }]);
+    const saved = NOW_MS;
+    try {
+        for (const [instant, expected] of [
+            [Date.UTC(2026, 11, 31, 20), ["Today", "Today", "Tomorrow"]],
+            [Date.UTC(2027, 0, 1, 1), ["Tomorrow", "Today", "Tomorrow"]],
+            [Date.UTC(2027, 0, 1, 3), ["Today", "Today", "Today"]]
+        ]) {
+            NOW_MS = instant;
+            const rows = view.getClockEntries();
+            assert.deepEqual(rows.map(row => row.dayLabel), expected);
+            view.updateClocks(rows);
+            assert.deepEqual(view.clocks.map(clock => clock.day.text), expected);
+        }
+    } finally {
+        NOW_MS = saved;
+        view.destroy();
+    }
+});
+
+test("T1174: all clocks share city, time, day and weather columns", () => {
+    const { Worldclocks } = loadWorldclocks();
+    const view = new Worldclocks({ add_actor() {} });
+    view.buildClocks([{ label: "Tokyo", timezone: "Asia/Tokyo" }]);
+    assert.equal(view.layout.children[0].child.text, "World clocks · Now");
+    assert.equal(view.layout.children[0].width, 4);
+    for (const [index, clock] of view.clocks.entries()) {
+        assert.equal(view.layout.children.find(cell => cell.child === clock.display).column, 1);
+        assert.equal(view.layout.children.find(cell => cell.child === clock.day).column, 2);
+        assert.equal(view.layout.children.find(cell => cell.child === clock.weather).column, 3);
+        assert.equal(view.layout.children.find(cell => cell.child === clock.day).row, index + 1);
+    }
+    view.destroy();
+});
+
+test("T1174: day labels cover the date line and suppress unavailable dates", () => {
+    const { Worldclocks } = loadWorldclocks();
+    const view = new Worldclocks({ add_actor() {} });
+    const civil = day => ({ get_year: () => 2026, get_month: () => 1, get_day_of_month: () => day });
+    const expected = ["2 days ago", "Yesterday", "Today", "Tomorrow", "In 2 days"];
+    expected.forEach((label, index) => assert.equal(view._dayLabel(civil(index + 1), civil(3)), label));
+    assert.equal(view._dayLabel(null, civil(3)), "");
+    assert.equal(view._dayLabel(civil(3), null), "");
+    assert.equal(view._dayLabel(civil(NaN), civil(3)), "");
+    view.destroy();
 });
 
 test("stylesheets define world clock time alignment", () => {
@@ -562,11 +613,11 @@ test("buildClocks caps configured clocks at 8 on top of the built-ins", () => {
 
     assert.equal(worldclocks.actor.visible, true);
     assert.equal(worldclocks.clocks.length, BUILTIN_ROWS + MAX_CLOCKS);
-    // every row attaches a name, a time and the city's temperature
-    assert.equal(worldclocks.layout.children.length, (BUILTIN_ROWS + MAX_CLOCKS) * 3);
+    // One heading precedes rows of city, time, day and temperature.
+    assert.equal(worldclocks.layout.children.length, (BUILTIN_ROWS + MAX_CLOCKS) * 4 + 1);
 
     const firstUserLabel = worldclocks.layout.children
-        .find((cell) => cell.column === 0 && cell.row === BUILTIN_ROWS);
+        .find((cell) => cell.column === 0 && cell.row === BUILTIN_ROWS + 1);
     assert.equal(firstUserLabel.child.text, "Clock 0");
     assert.equal(worldclocks.clocks[BUILTIN_ROWS + 7].tz.get_identifier(), zoneAt(7));
     assert.equal(worldclocks.clocks.some((clock) =>
@@ -776,9 +827,9 @@ test("a very long clock name is cut down to size", () => {
         [{ label: fullLabel, timezone: "Europe/Rome" }])[0];
     assert.equal(selected.label, fullLabel);
     const popupLabel = worldclocks.layout.children
-        .find((cell) => cell.row === BUILTIN_ROWS && cell.column === 0).child;
-    assert.equal(popupLabel.text, long.label, "only the drawn projection is clamped");
-    assert.equal(popupLabel.tooltip_text, fullLabel, "hover reveals the complete saved label");
+        .find((cell) => cell.row === BUILTIN_ROWS + 1 && cell.column === 0).child;
+    assert.equal(popupLabel.text, fullLabel, "popup wraps the complete saved label");
+    assert.equal(popupLabel.accessible_name, fullLabel, "accessible label is complete too");
 
     const oversized = WorldclockData.clockInputLabel(
         "y".repeat(WorldclockData.MAX_CLOCK_INPUT_LABEL_LENGTH + 20));
@@ -1209,6 +1260,8 @@ test("a clock crossing a DST transition reads the new offset, not the old one", 
         NOW_MS = Date.UTC(2026, 2, 29, 1, 0, 0);
         worldclocks.updateClocks();
         assert.equal(worldclocks.clocks[BUILTIN_ROWS].display.text, "03:00", "CEST, UTC+2");
+        assert.equal(worldclocks.clocks[BUILTIN_ROWS].day.text, "Tomorrow",
+            "T1174: DST changes the hour, not its civil-day relation to São Paulo");
 
         // and back the other way, in October: 02:59 CEST, then 02:00 CET again
         NOW_MS = Date.UTC(2026, 9, 25, 0, 59, 0);
@@ -1218,6 +1271,7 @@ test("a clock crossing a DST transition reads the new offset, not the old one", 
         worldclocks.updateClocks();
         assert.equal(worldclocks.clocks[BUILTIN_ROWS].display.text, "02:00",
             "the hour repeats, and the clock repeats with it");
+        assert.equal(worldclocks.clocks[BUILTIN_ROWS].day.text, "Tomorrow");
     } finally {
         NOW_MS = saved;
     }
@@ -1376,8 +1430,8 @@ test("fuzzed clock lists never crash and always respect the cap and invalid mark
         assert.ok(shown.length <= MAX_CLOCKS);
         assert.equal(worldclocks.clocks.length, BUILTIN_ROWS + shown.length);
 
-        // every row attaches a label, a time display and a temperature cell
-        assert.equal(worldclocks.layout.children.length, (BUILTIN_ROWS + shown.length) * 3);
+        // Each clock has city, time, day and temperature cells below the heading.
+        assert.equal(worldclocks.layout.children.length, (BUILTIN_ROWS + shown.length) * 4 + 1);
 
         shown.forEach((entry, index) =>
             assertClockMatchesEntry(worldclocks.clocks[BUILTIN_ROWS + index], entry));
@@ -1642,7 +1696,7 @@ test("builtInTimezoneKeys skips zones that do not resolve and always holds Etc/U
 // no max-width, no ellipsize and no tooltip, so a long one ("Mom's place in
 // Buenos Aires") widened the whole popup — the calendar grid with it — to fit one
 // name. The 24-character clamp applies to the *panel* label, not to this one.
-test("a long clock name ellipsizes instead of widening the popup", () => {
+test("T1174: a long clock name wraps instead of widening the popup", () => {
     const { Worldclocks } = loadWorldclocks();
     const Pango = global.imports.gi.Pango;
     const worldclocks = new Worldclocks({ add_actor() {} });
@@ -1656,29 +1710,29 @@ test("a long clock name ellipsizes instead of widening the popup", () => {
     const long = nameLabels.find((label) => label.text.startsWith("Mom's place"));
 
     assert.ok(long, "the clock is on the grid");
-    assert.equal(long.get_clutter_text().ellipsize, Pango.EllipsizeMode.END,
-        "it is cut, not allowed to widen the popup");
+    assert.equal(long.get_clutter_text().line_wrap_mode, Pango.WrapMode.WORD_CHAR);
+    assert.equal(long.get_clutter_text().line_wrap, true);
     assert.equal(long.options.style_class, "calendar-world-label",
         "and the width it is cut to comes from the stylesheet");
 
-    // ellipsized text is text the user cannot read: the hover gives it back
+    // Wrapping and the CSS cap preserve the full text within the popup.
     const css = fs.readFileSync(
         path.join(__dirname, "..", "files", "chronos@geraldo-netto", "6.0", "stylesheet.css"),
         "utf8");
     assert.match(css, /\.calendar-world-label\s*\{[^}]*max-width/);
 });
 
-test("a truncated clock label accepts hover through its parent without becoming an action", () => {
+test("T1174: full clock labels are visible without hover or an extra action", () => {
     const { Worldclocks } = loadWorldclocks();
     const worldclocks = new Worldclocks({ add_actor() {} });
     const fullLabel = "A deliberately long Tokyo world clock label beyond the display limit";
     worldclocks.buildClocks([{ label: fullLabel, timezone: "Asia/Tokyo" }]);
     const label = worldclocks.layout.children.find((cell) =>
-        cell.column === 0 && cell.row === BUILTIN_ROWS).child;
-    assert.notEqual(label.text, fullLabel);
+        cell.column === 0 && cell.row === BUILTIN_ROWS + 1).child;
+    assert.equal(label.text, fullLabel);
     assert.equal(label.parent, worldclocks.actor);
-    label.pointerEnter();
-    assert.equal(label.visible_tooltip, fullLabel, "both label and parent must participate in picking");
+    assert.equal(label.accessible_name, fullLabel);
+    assert.equal(label.get_clutter_text().line_wrap, true);
     assert.equal(worldclocks.actor.options.can_focus, false);
     assert.equal(label.options.can_focus, false);
     assert.ok(label instanceof MockLabel, "the hover target remains a label, not a button");

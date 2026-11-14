@@ -444,8 +444,11 @@ Public holidays are underlined in the calendar grid and styled as non-working
 days like the weekend. Optional religious observances are also underlined, but
 remain working days unless a public holiday falls on the same date. Hovering a
 marked day names every matching holiday or observance. World clocks show
-additional time zones, and the event view works like the stock Cinnamon
-calendar.
+additional time zones with aligned time/day columns relative to the main
+local clock. Their Now heading and the astronomy Today heading distinguish
+current information from the selected calendar date. Long city labels wrap
+within the column rather than requiring hover. The event view works like the
+stock Cinnamon calendar.
 
 Choose the country and region under **Public Holidays → Get Public Holidays for**
 in Configure. For a new settings profile, the country defaults from the machine's

@@ -13,13 +13,13 @@
 const GjsImports = typeof imports === "undefined" ? globalThis.imports : imports;
 const Clutter = GjsImports.gi.Clutter;
 const Pango = GjsImports.gi.Pango;
-const Tooltips = GjsImports.ui.tooltips;
 const GLib = GjsImports.gi.GLib;
 const St = GjsImports.gi.St;
 // same-dir shim like every other 6.0 module: it hands back the single
 // importer-loaded root module instead of a second CJS copy of it
 const WorldclockData = require("./worldclockData");
 const DateFormats = require("./dateFormats");
+const DateMath = require("./dateMath");
 const ElapsedTime = require("./elapsedTime");
 const LocaleText = require("./localeText");
 const TextUtils = require("./textUtils");
@@ -37,7 +37,15 @@ const LOCAL_TIMEZONE_RECHECK_SECONDS = 60;
 const builtinClocks = WorldclockData.builtinClocks;
 const timezoneIdentity = WorldclockData.timezoneIdentity;
 const selectUserClocks = WorldclockData.selectUserClocks;
+const DAY_LABELS = Object.freeze([
+    _("2 days ago"), _("Yesterday"), _("Today"), _("Tomorrow"), _("In 2 days")
+]);
 const clockDisplayLabel = WorldclockData.clockDisplayLabel;
+
+function civilDay(time) {
+    return DateMath.civilDayNumber({ year: time.get_year(),
+        month: time.get_month(), day: time.get_day_of_month() });
+}
 
 var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
     constructor(box, params = {}) {
@@ -67,6 +75,8 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
         }
         this.actor.destroy_all_children();
         this.clocks = [];
+        this.layout.attach(new St.Label({ text: _("World clocks · Now"),
+            style_class: "calendar-context-heading" }), 0, 0, 4, 1);
         // remembered so the timezone recheck below can re-run this exact call:
         // re-resolving the local zone in place is not enough, because which
         // configured rows survive selectUserClocks depends on that zone
@@ -85,31 +95,31 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
             const fullLabel = item.label;
             const visibleLabel = builtin ? fullLabel : clockDisplayLabel(fullLabel);
 
-            // The display name is free text from the settings dialog, and this
-            // label had no max-width, no ellipsize and no tooltip — so a long one
-            // ("Mom's place in Buenos Aires") widened the whole popup and pushed
-            // the calendar grid across the screen. The clamp above is
-            // worldclockData's MAX_CLOCK_LABEL_CELLS, which exists for this
-            // label; see the note there for why it is counted in cells.
+            // Wrap within the column cap so the full city label is available
+            // without hover. Panel/tooltip projections keep their own bound.
             let label = new St.Label({
-                text: visibleLabel,
+                text: fullLabel,
                 reactive: true,
                 can_focus: false,
                 x_expand: false,
                 x_align: Clutter.ActorAlign.START,
                 style_class: "calendar-world-label"
             });
-            label.get_clutter_text().ellipsize = Pango.EllipsizeMode.END;
-            // ellipsized text is text the user cannot read: the hover gives it back
-            new Tooltips.Tooltip(label, fullLabel); // NOSONAR [S1848] -- constructor registers handlers
-            this.layout.attach(label, 0, i, 1, 1);
+            label.get_clutter_text().single_line_mode = false;
+            label.get_clutter_text().line_wrap = true;
+            label.get_clutter_text().line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+            label.set_accessible_name(fullLabel);
+            this.layout.attach(label, 0, i + 1, 1, 1);
 
             let display = new St.Label({
                 x_align: Clutter.ActorAlign.END,
                 style_class: tz ? "calendar-world-time" : "calendar-world-time calendar-world-time-invalid"
             });
             display.get_clutter_text().ellipsize = Pango.EllipsizeMode.END;
-            this.layout.attach(display, 1, i, 1, 1);
+            this.layout.attach(display, 1, i + 1, 1, 1);
+            const day = new St.Label({ style_class: "calendar-world-day",
+                x_align: Clutter.ActorAlign.START });
+            this.layout.attach(day, 2, i + 1, 1, 1);
 
             // The temperature the settings dialog promises "beside each world
             // clock". It existed in the row's accessible name and in the panel's
@@ -119,19 +129,20 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
                 x_align: Clutter.ActorAlign.END,
                 style_class: "calendar-world-weather"
             });
-            this.layout.attach(weather, 2, i, 1, 1);
+            this.layout.attach(weather, 3, i + 1, 1, 1);
 
             this.clocks.push({
                 label: visibleLabel, full_label: fullLabel, timezone: item.timezone,
-                display, weather, tz, builtin,
-                rendered_time: null, rendered_name: null, rendered_weather: null
+                display, day, weather, tz, builtin,
+                rendered_time: null, rendered_name: null, rendered_weather: null,
+                rendered_day: null
             });
         });
     }
 
     // The actors go with the menu, but the rows above do not, and the applet
     // that holds this view outlives its removal from the panel: up to ten
-    // records, each keeping a GLib.TimeZone alive and three St.Label handles
+    // records, each keeping a GLib.TimeZone alive and four St.Label handles
     // that are about to be disposed. Dropping them also leaves updateClocks and
     // getClockEntries nothing to walk, so a tick that arrives after teardown
     // cannot write into one of those labels — the same property the footer
@@ -244,12 +255,19 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
         }
     }
 
+    _dayLabel(time, reference) {
+        if (!time || !reference) return "";
+        return DAY_LABELS[civilDay(time) - civilDay(reference) + 2] || "";
+    }
+
     getClockEntries() {
         if (this._destroyed) {
             return [];
         }
         const time = GLib.DateTime.new_now_utc();
         this._refreshLocalTimezone();
+        const local = this.clocks.find(clock => clock.timezone === LOCAL_TIMEZONE);
+        const reference = local && local.tz ? time.to_timezone(local.tz) : null;
 
         return this.clocks.map((clock) => {
             const localTime = clock.tz ? time.to_timezone(clock.tz) : null;
@@ -259,6 +277,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
                 label: clock.label,
                 timezone: clock.timezone,
                 time: text,
+                dayLabel: this._dayLabel(localTime, reference),
                 localTime,
                 builtin: clock.builtin
             };
@@ -283,11 +302,15 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
     // just went blank. That is the failure the comment below records having
     // been fixed once already - the fix corrected the consumer and left the
     // contract open.
-    renderRow(clock, { time, weather = "", temperature = "" } = {}) {
+    renderRow(clock, { time, dayLabel = "", weather = "", temperature = "" } = {}) {
         if (this._destroyed) {
             return;
         }
         const text = time;
+        if (clock.rendered_day !== dayLabel) {
+            clock.rendered_day = dayLabel;
+            clock.day.set_text(dayLabel);
+        }
 
         // a tick is a change in the *panel* clock's rendered string, and a
         // zone on a half-hour offset rolls its minute somewhere else in the

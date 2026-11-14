@@ -57,6 +57,9 @@ class AstronomyView {
             x_align: Clutter.ActorAlign.START,
             style_class: "calendar-astronomy"
         });
+        this.heading = new St.Label({ style_class: "calendar-context-heading" });
+        this.heading.get_clutter_text().line_wrap = true;
+        this.actor.add_actor(this.heading);
         this.zoneLabel = new St.Label({
             style_class: "calendar-astronomy-zone",
             visible: false
@@ -177,6 +180,7 @@ class AstronomyView {
 
     _render(events, use24h, day) {
         const timezone = day.timezone;
+        this.heading.set_text(_("Today") + " · " + WorldclockData.timezoneIdentity(timezone));
         const formatTime = (timestamp) => this._formatTime(timestamp, use24h, timezone);
         // Neither geocoder could name the place's zone and the forecast did not
         // either, so these are the viewer's own hours applied to somebody else's

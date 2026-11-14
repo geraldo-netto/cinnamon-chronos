@@ -2004,3 +2004,23 @@ msgstr ""
 #: files/chronos@geraldo-netto/6.0/appletMenuBuilder.js:369
 msgid "System Date and Time Settings"
 msgstr ""
+
+#: files/chronos@geraldo-netto/6.0/worldclocks.js:41
+msgid "2 days ago"
+msgstr ""
+
+#: files/chronos@geraldo-netto/6.0/worldclocks.js:41
+msgid "Yesterday"
+msgstr ""
+
+#: files/chronos@geraldo-netto/6.0/worldclocks.js:41
+msgid "Tomorrow"
+msgstr ""
+
+#: files/chronos@geraldo-netto/6.0/worldclocks.js:41
+msgid "In 2 days"
+msgstr ""
+
+#: files/chronos@geraldo-netto/6.0/worldclocks.js:78
+msgid "World clocks · Now"
+msgstr ""
