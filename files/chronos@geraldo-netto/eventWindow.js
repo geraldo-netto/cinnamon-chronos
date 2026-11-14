@@ -29,6 +29,7 @@ var EventWindowCoordinator = class EventWindowCoordinator { // NOSONAR [S3504] -
         this.current_selected_date = GLib.DateTime.new_from_unix_local(0);
         this.current_selected_civil = null;
         this.current_selected_signature = null;
+        this._selectionRevision = 0;
     }
 
     fetchMonthEvents(month_year, force, setTimeRange, timestampNow,
@@ -79,10 +80,23 @@ var EventWindowCoordinator = class EventWindowCoordinator { // NOSONAR [S3504] -
             return;
         }
 
+        const current = this._beginSelection(isActive);
         const timezone = GLib.TimeZone.new_local();
         const gdate_only = CivilTime.projectCivilDate(date, timezone);
         const month_year = CivilTime.civilDayStart(date.year, date.month, 1, timezone);
         fetchMonthEvents(month_year, force);
+        if (!current()) return;
+        this._commitSelection(date, gdate_only, selectedSignature, current, emit);
+    }
+
+    // Each admitted selection/reload has its own identity, even A→B→A. The
+    // activity port belongs to the fetch owner; this token owns only navigation.
+    _beginSelection(isActive) {
+        const revision = ++this._selectionRevision;
+        return () => revision === this._selectionRevision && isActive();
+    }
+
+    _commitSelection(date, gdate_only, selectedSignature, current, emit) {
         const previous = this.current_selected_civil;
         const delay_no_events_box = Boolean(gdate_only) && (!previous ||
             previous.year !== date.year || previous.month !== date.month);
@@ -90,11 +104,14 @@ var EventWindowCoordinator = class EventWindowCoordinator { // NOSONAR [S3504] -
         this.current_selected_civil = { ...date };
         this.current_selected_date = gdate_only;
         this.current_selected_signature = selectedSignature;
-        emit("selected-date-changed", { ...date }, gdate_only);
+        this._announceSelection(date, gdate_only, delay_no_events_box, current, emit);
+    }
+
+    _announceSelection(date, selected, delay, current, emit) {
+        emit("selected-date-changed", { ...date }, selected);
+        if (!current()) return;
         emit("selected-date-events-changed",
-            this.index.get(gdate_only),
-            delay_no_events_box,
-            Boolean(gdate_only && this.index.overflowed));
+            this.index.get(selected), delay, Boolean(selected && this.index.overflowed));
     }
 
     // Re-project the retained civil date without borrowing the next day when
@@ -104,6 +121,7 @@ var EventWindowCoordinator = class EventWindowCoordinator { // NOSONAR [S3504] -
         if (this.current_selected_signature === null) {
             return;
         }
+        this._selectionRevision++;
         this.current_selected_date = CivilTime.projectCivilDate(
             this.current_selected_civil, GLib.TimeZone.new_local());
     }
@@ -116,13 +134,12 @@ var EventWindowCoordinator = class EventWindowCoordinator { // NOSONAR [S3504] -
             return;
         }
 
+        const current = this._beginSelection(isActive);
         const selected = this.current_selected_date;
         const civil = this.current_selected_civil;
         fetchMonthEvents(CivilTime.civilDayStart(civil.year, civil.month, 1,
             GLib.TimeZone.new_local()), true);
-        emit("selected-date-changed", { ...civil }, selected);
-        emit("selected-date-events-changed",
-            this.index.get(selected), false, Boolean(selected && this.index.overflowed));
+        if (current()) this._announceSelection(civil, selected, false, current, emit);
     }
 };
 

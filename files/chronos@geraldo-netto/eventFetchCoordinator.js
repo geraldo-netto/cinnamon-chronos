@@ -158,7 +158,7 @@ var EventFetchCoordinator = class EventFetchCoordinator { // NOSONAR [S3504] -- 
     }
 
     fetchMonthEvents(monthYear, force, retry = false) {
-        const timestamp = this._windowCoordinator.fetchMonthEvents(
+        this._windowCoordinator.fetchMonthEvents(
             monthYear,
             force,
             (start, end, forceReload, cancellable, watermark) => this._dispatch(
@@ -168,9 +168,8 @@ var EventFetchCoordinator = class EventFetchCoordinator { // NOSONAR [S3504] -- 
             this._fetchCancellable
         );
 
-        if (timestamp !== null) {
-            this._lastUpdateTimestamp = timestamp;
-        }
+        // _dispatch installs the watermark before any callback can reenter.
+        // A returning older fetch must not overwrite a newer nested dispatch.
     }
 
     _dispatch(retry, start, end, force, cancellable, watermark) {
@@ -326,7 +325,7 @@ var EventFetchCoordinator = class EventFetchCoordinator { // NOSONAR [S3504] -- 
     idleDoReloadSelected() {
         this._reloadSelectedId = 0;
         this._windowCoordinator.reloadSelected(
-            this._isActive,
+            this._activityCheck(),
             (monthYear, force) => this.fetchMonthEvents(monthYear, force),
             this._emit);
         this.retireStrandedResyncOverflow();
@@ -348,10 +347,15 @@ var EventFetchCoordinator = class EventFetchCoordinator { // NOSONAR [S3504] -- 
         this._windowCoordinator.selectDate(
             date,
             force,
-            this._isActive,
+            this._activityCheck(),
             (monthYear, fetchForce) => this.fetchMonthEvents(monthYear, fetchForce),
             this._emit
         );
+    }
+
+    _activityCheck() {
+        const revision = this.activityRevision;
+        return () => this.ownsActivity(revision) && this._isActive();
     }
 
     refreshForTimezoneChange() {

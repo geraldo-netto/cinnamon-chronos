@@ -3705,3 +3705,111 @@ test("an equal or newer revision still applies, and unordered ones fall through"
     assert.equal(manager._event_index.get(new FakeDateTime(11 * DAY_US))
         .get_event_list()[0].summary, "unordered");
 });
+
+function selectionOwnershipFixture(t, reload) {
+    const manager = readyManager();
+    manager.select_date(civilAt(10 * DAY_S * 1000), true);
+    const agenda = [];
+    manager._event_index.get = date => { agenda.push(date?.get_day_of_month()); return null; };
+    t.after(() => manager.destroy());
+    const date = civilAt((reload ? 10 : 20) * DAY_S * 1000);
+    const run = () => reload ? manager._fetch_coordinator.idleDoReloadSelected() : manager.select_date(date, true);
+    return { manager, agenda, date, run };
+}
+
+function installSelectionHandoff(manager, phase, callback) {
+    let used = false;
+    const invoke = () => {
+        if (used) return;
+        used = true;
+        callback();
+    };
+    if (phase === "notification") {
+        manager.connect("selected-date-changed", invoke);
+        return;
+    }
+    const connection = manager._server_connection;
+    const original = connection.setTimeRange.bind(connection);
+    connection.setTimeRange = (...args) => { original(...args); invoke(); };
+}
+
+for (const reload of [false, true]) {
+    for (const phase of ["fetch", "notification"]) {
+        test(`T1242: newest selection survives ${phase} reentry, reload=${reload}`, t => {
+            const fixture = selectionOwnershipFixture(t, reload);
+            let watermark;
+            installSelectionHandoff(fixture.manager, phase, () => {
+                fixture.manager.select_date(civilAt(25 * DAY_S * 1000), true);
+                watermark = fixture.manager.last_update_timestamp;
+            });
+            fixture.run();
+            assert.equal(fixture.manager.current_selected_date.get_day_of_month(), 25);
+            assert.deepEqual(fixture.agenda, [25]);
+            assert.equal(fixture.manager.last_update_timestamp, watermark);
+        });
+
+        test(`T1242: A to B to A cannot revive the original ${phase} continuation, reload=${reload}`, t => {
+            const fixture = selectionOwnershipFixture(t, reload);
+            installSelectionHandoff(fixture.manager, phase, () => {
+                fixture.manager.select_date(civilAt(25 * DAY_S * 1000), true);
+                fixture.manager.select_date(fixture.date, true);
+            });
+            fixture.run();
+            assert.deepEqual(fixture.agenda, [25, fixture.date.day]);
+        });
+
+        test(`T1242: synchronous reload owns the final ${phase} notification, reload=${reload}`, t => {
+            const fixture = selectionOwnershipFixture(t, reload);
+            installSelectionHandoff(fixture.manager, phase, () =>
+                fixture.manager._fetch_coordinator.idleDoReloadSelected());
+            fixture.run();
+            assert.deepEqual(fixture.agenda, [phase === "fetch" ? 10 : fixture.date.day]);
+        });
+
+        for (const close of ["destroy", "disable-reenable"]) {
+            test(`T1242: ${close} cuts off ${phase} notifications, reload=${reload}`, t => {
+                const fixture = selectionOwnershipFixture(t, reload);
+                installSelectionHandoff(fixture.manager, phase, () => {
+                    if (close === "destroy") fixture.manager.destroy();
+                    else {
+                        fixture.manager.settings.showEvents = false;
+                        fixture.manager.disableIfOff(false);
+                        fixture.manager.settings.showEvents = true;
+                    }
+                });
+                fixture.run();
+                assert.deepEqual(fixture.agenda, []);
+            });
+        }
+
+        test(`T1242: ${phase} callback exception retains its identity, reload=${reload}`, t => {
+            const fixture = selectionOwnershipFixture(t, reload);
+            const failure = new Error("Selection consumer failed");
+            installSelectionHandoff(fixture.manager, phase, () => { throw failure; });
+            assert.throws(fixture.run, error => error === failure);
+            assert.deepEqual(fixture.agenda, []);
+        });
+    }
+}
+
+test("T1242: timezone reprojection retires an in-progress agenda announcement", t => {
+    const fixture = selectionOwnershipFixture(t, false);
+    installSelectionHandoff(fixture.manager, "notification", () => fixture.manager.refresh_for_timezone_change());
+    fixture.run();
+    assert.deepEqual(fixture.agenda, []);
+    fireTimer(fixture.manager._fetch_coordinator._reloadSelectedId);
+    assert.deepEqual(fixture.agenda, [20]);
+});
+
+for (const closed of [false, true]) {
+    test(`T1242: obsolete selection never queries a released activity port, closed=${closed}`, t => {
+        const fixture = selectionOwnershipFixture(t, false);
+        installSelectionHandoff(fixture.manager, "notification", () => {
+            if (closed) fixture.manager.destroy();
+            else fixture.manager.select_date(civilAt(25 * DAY_S * 1000), true);
+            fixture.manager._fetch_coordinator._isActive = () => assert.fail("obsolete backend access");
+        });
+        assert.doesNotThrow(fixture.run);
+        assert.deepEqual(fixture.agenda, closed ? [] : [25]);
+    });
+}
