@@ -234,7 +234,7 @@ test("T1152 same-name city readings, errors, staleness, and removal use the hint
         assert.equal(provider.errorFor("San Juan", AR_HINT), Weather.WEATHER_ERRORS.OFFLINE);
         assert.equal(provider.errorFor("San Juan", PR_HINT), "");
         assert.equal(provider.recordFor("San Juan", PR_HINT), null);
-        assert.equal(provider.providerFor("San Juan", AR_HINT), "Open-Meteo");
+        assert.equal(provider.recordFor("San Juan", AR_HINT).temperatureC, 12);
     } finally {
         provider.destroy();
         repository.destroy();

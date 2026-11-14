@@ -2276,7 +2276,6 @@ test("constructor registers desktop and lifecycle callbacks", () => {
         setFormat() {}
         updateClocks() {}
         setVisible() {}
-        setWeatherSource() {}
         getClockEntries() { return []; }
     };
 

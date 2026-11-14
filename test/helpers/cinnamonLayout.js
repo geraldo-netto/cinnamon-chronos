@@ -102,6 +102,8 @@
 
     async function checkClockAlignment() {
         const clocks = applet._worldclocks;
+        assert(clocks.actor.get_accessible_name() === "World clocks",
+            "T1225: world-clock accessible group name excludes provider credits");
         clocks.buildClocks([{ label: "Tokyo", timezone: "Asia/Tokyo" },
             { label: "São Paulo", timezone: "America/Sao_Paulo" }]);
         clocks.setVisible(true);

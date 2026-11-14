@@ -195,11 +195,6 @@ var CityWeatherProvider = class CityWeatherProvider extends WeatherConsumer.Weat
         return key ? this._reading_store.recordFor(key) : null;
     }
 
-    providerFor(city, hint = null) {
-        const key = this._readingKey(city, hint);
-        return key ? this._reading_store.providerFor(key) : "";
-    }
-
     errorFor(city, hint = null) {
         if (typeof city !== "string" || !city.trim()) {
             return "";

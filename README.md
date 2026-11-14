@@ -285,6 +285,9 @@ retains the full rendered text.
 
 **Weather page**
 
+Weather-service credits and links are in About. Popup and tooltip weather
+descriptions contain conditions and status without provider footers.
+
 | Setting | Default | What it does |
 |---|---|---|
 | Show weather on the panel | off | A small weather readout in the applet label (see below), next to the local time on every panel orientation. |

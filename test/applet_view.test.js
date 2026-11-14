@@ -126,14 +126,13 @@ test("an invalid runtime timezone never reaches a weather geocoder", () => {
     }
 });
 
-test("city weather readings and provider name come from the city provider", () => {
+test("city weather readings, staleness and errors come from the city provider", () => {
     const coordinator = new CoordinatorModule.AppletWeatherCoordinator({
         weatherProvider: {},
         cityWeatherProvider: {
             recordFor: (city) => (city === "Tokyo" ? { condition: "☀", temperatureC: 30 } : null),
             staleFor: (city) => city === "Tokyo",
             errorFor: (city) => city === "Tokyo" ? "service-unavailable" : "",
-            providerFor: (city) => city === "Tokyo" ? "Open-Meteo" : ""
         },
         settings: () => ({}),
         worldclocks: () => [],
@@ -145,8 +144,6 @@ test("city weather readings and provider name come from the city provider", () =
     assert.equal(coordinator.cityStale("Asia/Tokyo"), true);
     assert.equal(coordinator.cityError("Asia/Tokyo"), "service-unavailable");
     assert.equal(coordinator.cityError("Nowhere"), "");
-    assert.equal(coordinator.cityProviderName("Asia/Tokyo"), "Open-Meteo");
-    assert.equal(coordinator.cityProviderName("Nowhere"), "");
 
     const withoutCityProvider = new CoordinatorModule.AppletWeatherCoordinator({
         weatherProvider: {},
@@ -159,7 +156,6 @@ test("city weather readings and provider name come from the city provider", () =
     assert.equal(withoutCityProvider.cityReading("Asia/Tokyo"), null);
     assert.equal(withoutCityProvider.cityStale("Asia/Tokyo"), false);
     assert.equal(withoutCityProvider.cityError("Asia/Tokyo"), "");
-    assert.equal(withoutCityProvider.cityProviderName("Asia/Tokyo"), "");
 });
 
 test("city weather contracts fail loudly when a double is incomplete", () => {
@@ -226,7 +222,7 @@ test("the tooltip says when a city's temperature is no longer current", () => {
         "but it is not passed off as the weather now");
 });
 
-test("the weather coordinator clears a provider name when a refresh reports none", () => {
+test("T1225: provider identity does not become presentation state", () => {
     const coordinator = new CoordinatorModule.AppletWeatherCoordinator({
         weatherProvider: {},
         cityWeatherProvider: null,
@@ -235,12 +231,13 @@ test("the weather coordinator clears a provider name when a refresh reports none
         onChanged: () => {},
         guard: (source, fn) => fn()
     });
-    coordinator.providerName = "Open-Meteo";
+    coordinator.setStatus({ temperatureC: 20, condition: "☀" }, "", "Open-Meteo");
 
-    // a failed refresh carries no provider: the tooltip must not keep naming
-    // the source of a reading that is gone
+    // A failed refresh still clears the displayed reading. Credits live in About.
     coordinator.setStatus(null, "Weather service unavailable");
-    assert.equal(coordinator.providerName, "");
+    assert.equal(coordinator.reading, null);
+    assert.equal(coordinator.error, "Weather service unavailable");
+    assert.equal(Object.hasOwn(coordinator, "providerName"), false);
 });
 
 test("astronomy coordinates come only from the current enabled weather location", () => {
@@ -475,7 +472,7 @@ test("the tooltip key ignores seconds so an unchanged tooltip is not rebuilt", (
         "the second must not change the key when the rendered tooltip is the same");
 });
 
-test("a clock model names no source when no displayed reading has one", () => {
+test("T1225: clock models omit provider metadata even before readings arrive", () => {
     // a plain object, not an applet: a half-built applet has no city provider
     // methods at all
     const stub = {
@@ -488,11 +485,11 @@ test("a clock model names no source when no displayed reading has one", () => {
     };
     // a half-built applet has no city provider to ask, and the panel provider
     // has not landed a reading yet: the tooltip simply has no Source line
-    assert.deepEqual(panelStatus(stub)._clockRenderModel([]).sources, []);
+    assert.equal(Object.hasOwn(panelStatus(stub)._clockRenderModel([]), "sources"), false);
     assert.doesNotMatch(panelStatus(stub).buildTooltipText([]), /Source/);
 
     stub.cityWeatherProviderName = () => "";
-    assert.deepEqual(panelStatus(stub)._clockRenderModel([]).sources, []);
+    assert.equal(Object.hasOwn(panelStatus(stub)._clockRenderModel([]), "sources"), false);
 });
 
 test("translateWeatherError translates the known failures and passes others through", () => {
@@ -629,8 +626,7 @@ test("the tooltip is exactly the UTC/local/city table", () => {
 });
 
 // The tooltip contains only the table. The provider credit used to hang under it
-// past a blank line: two lines that belong to no column. Attribution lives in
-// the world-clock popup's accessible name and in the README.
+// past a blank line: two lines that belong to no column. Attribution lives in About.
 test("nothing hangs off the bottom of the tooltip table", () => {
     const stub = Object.assign(Object.create(Proto), {
         show_weather: true,
@@ -657,7 +653,7 @@ test("nothing hangs off the bottom of the tooltip table", () => {
     });
 
     // ...and it stays a table when the provider is the only thing that changed
-    stub._weatherCoordinator.providerName = "MET Norway";
+    stub._weatherCoordinator.setStatus(stub._weatherCoordinator.reading, "", "MET Norway");
     const relabelled = panelStatus(stub).buildTooltipText(entries).split("\n");
     assert.deepEqual(relabelled, lines, "the tooltip does not depend on who answered");
 });
@@ -1063,7 +1059,7 @@ test("an empty clock list formats no clocks while the menu is closed", () => {
 // The seam is only worth having if it is the only way through. The presenter used
 // to read about fifteen applet privates straight past it, so renaming any of them
 // threw nothing — `undefined` is falsy, and the panel suffix, the tooltip's
-// temperature column, the accessible name and the "Source:" credit all just went
+// temperature column and accessible name both went
 // blank. This is what that looks like from the outside.
 test("the panel presenter goes through the view for every read", () => {
     const source = fs.readFileSync(
@@ -1076,7 +1072,7 @@ test("the panel presenter goes through the view for every read", () => {
 
     assert.doesNotMatch(presenter, /this\.applet|_weather_reading/,
         "the presenter holds no applet: everything it knows comes through the port");
-    assert.match(presenter, /this\.port\.weatherReading\(\)/);
+    assert.match(presenter, /port\.weatherReading\(\)/);
     assert.match(presenter, /port\.setWorldclockFormat\(/);
     // T959: and the seam is the port literal, not a class of pass-throughs over
     // it. Twenty-two of PanelView's twenty-six members were `return
@@ -1142,11 +1138,7 @@ test("a panel view can be substituted whole", () => {
     assert.ok(reads.includes("weatherReading"));
 });
 
-// T966: the provider credit lives in the world-clock popup's accessible name,
-// which is inside the block `show_worldclocks` hides, and in the per-row source
-// of a table that has no rows when the clocks are off. So with clocks off no
-// surface credited the data services at all.
-test("the weather service is credited with the world clocks switched off", () => {
+test("T1225: About owns attribution when world clocks are off", () => {
     const port = panelPort({
         showWeather: true,
         worldclocksEnabled: false,
@@ -1161,12 +1153,10 @@ test("the weather service is credited with the world clocks switched off", () =>
     const presenter = new PanelStatusModule.AppletPanelStatusPresenter(port);
 
     const tooltip = presenter.buildTooltipText([]);
-    assert.match(tooltip, /Source: Open-Meteo/,
-        "with no table to intrude on, the footer is the surface left");
+    assert.doesNotMatch(tooltip, /Source:|Open-Meteo/);
     assert.equal(tooltip.split("\n")[0], "14:03", "and it follows the stamp");
 
-    // a table of clocks carries the credit in its own rows and in the popup,
-    // so the footer stays out of it
+    // Credit text stays out of clock rows too.
     const entry = {
         label: "Tokyo", timezone: "Asia/Tokyo", builtin: false,
         localTime: { format: () => "22:03" }

@@ -44,6 +44,7 @@ class MockWidget {
     constructor(options) {
         this.options = options;
         this.options.layout_manager.owner = this;
+        this.accessible_name = options.accessible_name;
         this.children = [];
         this.visible = true;
     }
@@ -1057,26 +1058,16 @@ test("a clock row whose weather failed leaves the temperature column empty", () 
         "the row still says why, where there is room to say it");
 });
 
-test("the clock list names the weather service that answered", () => {
+test("T1225: world-clock group has a stable accessible name", () => {
     const { Worldclocks } = loadWorldclocks();
     const worldclocks = new Worldclocks({ add_actor() {} });
-
-    worldclocks.setWeatherSource("Open-Meteo");
-    assert.match(worldclocks.actor.accessible_name, /World clocks/);
-    assert.match(worldclocks.actor.accessible_name, /Open-Meteo/);
-
-    worldclocks.setWeatherSource("Open-Meteo, MET Norway");
-    assert.match(worldclocks.actor.accessible_name, /Open-Meteo, MET Norway/,
-        "mixed displayed readings credit every distinct provider");
-
-    // written once: the name is rebuilt every tick and St compares by pointer
-    const first = worldclocks.actor.accessible_name;
-    worldclocks.setWeatherSource("Open-Meteo, MET Norway");
-    assert.equal(worldclocks.actor.accessible_name, first);
-
-    // with weather off there is no source, and the list is just the list
-    worldclocks.setWeatherSource("");
     assert.equal(worldclocks.actor.accessible_name, "World clocks");
+    worldclocks.buildClocks([{ label: "Tokyo", timezone: "Asia/Tokyo" }]);
+    const clock = worldclocks.clocks.at(-1);
+    worldclocks.updateClocks([{ clock, label: "Tokyo", time: "18:00",
+        weather: "12°C, Rain", temperature: "12°C" }]);
+    assert.equal(worldclocks.actor.accessible_name, "World clocks");
+    assert.match(clock.display.accessible_name, /Rain/);
 });
 
 // The point of a world clock is that Tokyo is not London. Nothing in this file
@@ -2458,8 +2449,6 @@ test("every public method of a destroyed view is a no-op", () => {
     assert.equal(worldclocks.format, format, "and no render state moves");
     worldclocks.setVisible(false);
     assert.equal(worldclocks.actor.visible, true, "the disposed actor is not touched");
-    worldclocks.setWeatherSource("Open-Meteo");
-    assert.equal(worldclocks._rendered_source, undefined);
     worldclocks.renderRow(tokyo, { time: "09:00", temperature: "5°" });
     assert.equal(tokyo.display.text, "", "a late row render writes nothing");
     assert.doesNotThrow(() => worldclocks.refreshTimezone());

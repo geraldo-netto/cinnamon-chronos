@@ -263,10 +263,8 @@ test("T1162 disabling events without a stage still hides the column", t => {
     assert.equal(state.visible, false);
 });
 
-// The per-city temperature, the condition in words and the service that answered
-// existed only in the panel's mouse tooltip: a keyboard-only or screen-reader
-// user got none of it, and the provider credit is a courtesy the services are
-// owed.
+// Per-city temperatures and conditions must remain available in the popup
+// to keyboard and screen-reader users.
 test("the popup clock rows carry the weather, not just the tooltip", () => {
     const { stub, calls } = updateStub({ menuOpen: true });
     Object.assign(stub, {
@@ -277,11 +275,9 @@ test("the popup clock rows carry the weather, not just the tooltip", () => {
     });
     Object.assign(stub._weatherCoordinator, {
         reading: { condition: "\u2600", temperatureC: 20 },
-        providerName: "Open-Meteo",
         cityReading: (timezone) => (timezone === "Asia/Tokyo" ?
             { condition: "\ud83c\udf27", temperatureC: 12 } : null),
-        cityStale: () => false,
-        cityProviderName: (timezone) => timezone === "Asia/Tokyo" ? "Aviation Weather" : ""
+        cityStale: () => false
     });
 
     Proto._updateClockAndDate.call(stub);
@@ -290,11 +286,10 @@ test("the popup clock rows carry the weather, not just the tooltip", () => {
     assert.ok(tokyo.weather.includes("12\u00b0C"), "the row carries the city's own reading");
     assert.ok(tokyo.weather.includes("Rain"), "and the condition in words, not an emoji");
 
-    assert.equal(calls.weatherSource, "Aviation Weather",
-        "the city source is named without borrowing the unrelated panel source");
+    assert.doesNotMatch(tokyo.weather, /Aviation Weather|Open-Meteo/);
 });
 
-test("world-clock attribution aggregates the providers of displayed readings", () => {
+test("T1225: clock rendering omits provider attribution metadata", () => {
     const stub = Object.assign(Object.create(Proto), {
         show_weather: true,
         weather_units: "si",
@@ -316,8 +311,24 @@ test("world-clock attribution aggregates the providers of displayed readings", (
         tooltipEntry("Tokyo", "Asia/Tokyo", "12 Jul 11:52", false)
     ];
 
-    assert.deepEqual(panelStatus(stub)._clockRenderModel(entries).sources,
-        ["Open-Meteo", "Aviation Weather", "MET Norway"]);
+    const model = panelStatus(stub)._clockRenderModel(entries);
+    assert.equal(Object.hasOwn(model, "sources"), false);
+    assert.equal(model.rows.length, 4);
+    assert.doesNotMatch(JSON.stringify(model), /Open-Meteo|Aviation Weather|MET Norway/);
+});
+
+test("T1225: provider-only changes do not rewrite the tooltip", () => {
+    const { stub, calls } = updateStub({ menuOpen: true });
+    stub.show_weather = true;
+    stub.show_worldclocks = false;
+    const reading = { condition: "☀", temperatureC: 20 };
+    stub._weatherCoordinator.setStatus(reading, "", "Open-Meteo");
+    Proto._updateClockAndDate.call(stub);
+    const count = calls.tooltip.length;
+    stub._weatherCoordinator.setStatus(reading, "", "MET Norway");
+    Proto._updateClockAndDate.call(stub);
+    assert.equal(calls.tooltip.length, count);
+    assert.doesNotMatch(calls.tooltip.join("\n"), /Source:|Open-Meteo|MET Norway/);
 });
 
 test("one render model serves tooltip and popup weather", () => {
@@ -801,7 +812,6 @@ test("the panel presenter reads and writes through a view it is given", () => {
         todaySelected: () => true,
         getClockEntries: () => [],
         updateWorldclocks: () => written.push(["clocks"]),
-        setWeatherSource: (source) => written.push(["source", source]),
         setWeatherStatus: (text) => written.push(["weather-status", text]),
         setLabel: (text) => written.push(["label", text]),
         setTooltip: (text) => written.push(["tooltip", text]),
@@ -1066,7 +1076,7 @@ test("the weather coordinator stores state and refreshes the clock line", () => 
     assert.deepEqual(coordinator.reading, { condition: "☀", temperatureC: 20 });
     assert.equal(coordinator.pending, false);
     assert.equal(coordinator.error, "err");
-    assert.equal(coordinator.providerName, "prov");
+    assert.equal(Object.hasOwn(coordinator, "providerName"), false);
     assert.equal(updated, 1);
 
     // the reserved first-fetch slot and the switched-off state carry no record;
@@ -1197,7 +1207,6 @@ test("world-clock setting changes repaint retained weather through the presenter
                 ops.push(["render"]);
                 rendered.push(entries);
             },
-            setWeatherSource() {}
         }
     });
     stub._weatherCoordinator.cityReading = (timezone) => timezone === "Asia/Tokyo" ?

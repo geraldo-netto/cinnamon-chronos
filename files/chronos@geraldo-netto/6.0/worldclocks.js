@@ -22,11 +22,9 @@ const DateFormats = require("./dateFormats");
 const DateMath = require("./dateMath");
 const ElapsedTime = require("./elapsedTime");
 const LocaleText = require("./localeText");
-const TextUtils = require("./textUtils");
 
 const _ = LocaleText.translate;
 const joinPhrases = LocaleText.joinPhrases;
-const fillTemplate = TextUtils.fillTemplate;
 
 const MAX_CLOCKS = WorldclockData.MAX_CLOCKS;
 const INVALID_TIMEZONE_TEXT = WorldclockData.INVALID_TIMEZONE_TEXT;
@@ -58,6 +56,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
         this.layout = new Clutter.GridLayout();
         this.actor = new St.Widget({
             layout_manager: this.layout,
+            accessible_name: _("World clocks"),
             style_class: "calendar calendar-world-list",
             reactive: true,
             can_focus: false,
@@ -348,25 +347,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
         }
     }
 
-    // the service that answered is a courtesy the data providers are owed, and
-    // it was named only in the tooltip
-    setWeatherSource(source) {
-        if (this._destroyed) {
-            return;
-        }
-        const name = source ?
-            joinPhrases(_("World clocks"), fillTemplate(_("Source: %s"), [source])) :
-            _("World clocks");
 
-        if (this._rendered_source === name) {
-            return;
-        }
-        this._rendered_source = name;
-
-        if (this.actor.set_accessible_name) {
-            this.actor.set_accessible_name(name);
-        }
-    }
 };
 
 if (typeof module !== "undefined") {

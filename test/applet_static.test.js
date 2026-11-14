@@ -401,21 +401,13 @@ test("applets surface weather provider failures", () => {
     const coordinators = source("6.0/appletCoordinators.js");
     const panelStatus = source("6.0/appletPanelStatus.js");
     assert.match(coordinators, /this\.error = "";/);
-    assert.match(coordinators, /this\.providerName = "";/);
-    assert.match(coordinators, /setStatus\(reading = null, error = "", providerName = "", pending = false\) \{[\s\S]*?this\.reading = reading \|\| null;[\s\S]*?this\.pending = pending;[\s\S]*?this\.error = error;[\s\S]*?this\.providerName = providerName \|\| "";/);
+    assert.match(coordinators, /setStatus\(reading = null, error = "", _providerName = "", pending = false\) \{[\s\S]*?this\.reading = reading \|\| null;[\s\S]*?this\.pending = pending;[\s\S]*?this\.error = error;/);
     assert.doesNotMatch(code, /_setWeatherStatus/,
         "weather completions bind directly to the coordinator");
     assert.match(panelStatus, /WeatherFormat\.WEATHER_ERROR_MARKER\);\n/);
     assert.match(panelStatus, /function markedWeatherError\(error\)/);
     assert.match(panelStatus, /return text \? WeatherFormat\.WEATHER_ERROR_MARKER \+ " " \+ text : "";/);
     assert.match(panelStatus, /_\("Set a weather location"\)/);
-    // the tooltip is a clock table and nothing else, so the provider credit is
-    // not under a blank line at its foot — it is in the world-clock popup's
-    // accessible name. T966: except when the clocks are off, where there is no
-    // table and the popup that carries the credit is hidden, and the footer is
-    // the only surface left.
-    assert.match(panelStatus,
-        /!model\.rows\.length && model\.sources\.length[\s\S]*?_\("Source: %s"\)/);
     assert.match(coordinators, /this\.weatherProvider\.schedule\(this\._request\(\), this\.setStatus\.bind\(this\)\);/);
     assert.match(coordinators, /this\.weatherProvider\.queue\(this\._request\(\), this\.setStatus\.bind\(this\)\);/);
 });

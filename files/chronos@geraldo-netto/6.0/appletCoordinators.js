@@ -23,7 +23,6 @@ class AppletWeatherCoordinator {
         this.reading = null;
         this.pending = false;
         this.error = "";
-        this.providerName = "";
         // undefined, not false: the first applyShowWorldclocks must schedule
         // whichever way the setting reads, the way the event coordinator does
         this._appliedShowWorldclocks = undefined;
@@ -79,12 +78,11 @@ class AppletWeatherCoordinator {
         }, this.onChanged, force);
     }
 
-    setStatus(reading = null, error = "", providerName = "", pending = false) {
+    setStatus(reading = null, error = "", _providerName = "", pending = false) {
         this.guard("weather-status", () => {
             this.reading = reading || null;
             this.pending = pending;
             this.error = error;
-            this.providerName = providerName || "";
             this.onChanged();
         });
     }
@@ -115,11 +113,7 @@ class AppletWeatherCoordinator {
             this.cityWeatherProvider.errorFor(request.query, request.hint) : "";
     }
 
-    cityProviderName(timezone) {
-        const request = WorldclockData.timezoneWeatherRequest(timezone);
-        return request && this.cityWeatherProvider ?
-            this.cityWeatherProvider.providerFor(request.query, request.hint) : "";
-    }
+
 }
 
 // Owns the event-column visibility/unavailable policy and forced reselection.

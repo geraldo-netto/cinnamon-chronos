@@ -353,19 +353,16 @@ function weatherCoordinator(overrides = {}) {
         reading: null,
         pending: false,
         error: "",
-        providerName: "",
         schedule() {},
         queue() {},
         scheduleCities() {},
         cityReading: () => null,
         cityStale: () => false,
         cityError: () => "",
-        cityProviderName: () => "",
-        setStatus(reading = null, error = "", providerName = "", pending = false) {
+        setStatus(reading = null, error = "", _providerName = "", pending = false) {
             this.reading = reading || null;
             this.pending = pending;
             this.error = error;
-            this.providerName = providerName || "";
         }
     }, overrides);
 }
@@ -379,19 +376,13 @@ function legacyCityStale(applet, city) {
         applet.cityWeatherStale(city));
 }
 
-function legacyCityProviderName(applet, city) {
-    return applet.cityWeatherProviderName ? applet.cityWeatherProviderName(city) : "";
-}
-
 function legacyWeatherCoordinator(applet) {
     return weatherCoordinator({
         reading: applet.weatherReading || null,
         pending: Boolean(applet.weatherPending),
         error: applet.weatherError || "",
-        providerName: applet.weatherProvider || "",
         cityReading: (city) => legacyCityReading(applet, city),
-        cityStale: (city) => legacyCityStale(applet, city),
-        cityProviderName: (city) => legacyCityProviderName(applet, city)
+        cityStale: (city) => legacyCityStale(applet, city)
     });
 }
 
@@ -405,12 +396,12 @@ function legacyWeatherCoordinator(applet) {
 const PANEL_PORT_MEMBERS = [
     "showWeather", "worldclocksEnabled", "customFormat", "customTooltipFormat",
     "panelHovered", "menuOpen", "desktopSettings", "weatherReading",
-    "weatherPending", "weatherUnits", "weatherError", "weatherProvider",
+    "weatherPending", "weatherUnits", "weatherError",
     "cityWeatherReading", "cityWeatherStale", "cityWeatherError",
-    "cityWeatherProviderName", "formattedClock", "formatClock",
+    "formattedClock", "formatClock",
     "setClockFormatString", "setLabel", "setTooltip", "actor", "headerDate",
     "setWorldclockFormat", "setWorldclocksVisible",
-    "updateWorldclocks", "setWeatherSource", "setWeatherStatus",
+    "updateWorldclocks", "setWeatherStatus",
     "getClockEntries", "todaySelected", "homeButton", "focusSelectedDay"
 ];
 
@@ -443,7 +434,6 @@ function suffixStub(overrides = {}) {
         weatherReading = null,
         weatherPending = false,
         weatherError = "",
-        weatherProvider = "",
         ...appletOverrides
     } = overrides;
     return Object.assign({ // NOSONAR [S6661] -- deliberate test seam
@@ -452,8 +442,7 @@ function suffixStub(overrides = {}) {
         _weatherCoordinator: weatherCoordinator({
             reading: weatherReading,
             pending: weatherPending,
-            error: weatherError,
-            providerName: weatherProvider
+            error: weatherError
         }),
         worldclocks: []
     }, appletOverrides);
@@ -490,9 +479,6 @@ function updateStub({ menuOpen = false } = {}) {
             updateClocks: (entries) => {
                 calls.worldTicks++;
                 calls.lastEntries = entries;
-            },
-            setWeatherSource: (source) => {
-                calls.weatherSource = source;
             }
         },
         _calendar: { todaySelected: () => true, getSelectedDate: () => rootModules.dateMath.localDateParts(new Date()) },

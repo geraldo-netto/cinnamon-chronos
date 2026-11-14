@@ -467,7 +467,7 @@ class AppletPanelStatusPresenter {
         // still in flight and a fetch that failed said, so the row looked broken
         // rather than inapplicable.
         if (!request) {
-            return { cells: ["", _("No weather for this timezone")], issue: "", source: "" };
+            return { cells: ["", _("No weather for this timezone")], issue: "" };
         }
 
         const record = port.cityWeatherReading(entry.timezone);
@@ -486,22 +486,8 @@ class AppletPanelStatusPresenter {
 
         return {
             cells: record ? this._readingCells(record, rowError) : ["", rowError],
-            issue,
-            source: record ? port.cityWeatherProviderName(entry.timezone) : ""
+            issue
         };
-    }
-
-    _weatherSource(entry, cityModel, showWeather) {
-        if (!showWeather) {
-            return "";
-        }
-        if (cityModel) {
-            return cityModel.source;
-        }
-        if (entry.timezone === WorldclockData.UTC_TIMEZONE || !this.port.weatherReading()) {
-            return "";
-        }
-        return this.port.weatherProvider();
     }
 
     _clockRenderRow(entry, showWeather) {
@@ -530,7 +516,6 @@ class AppletPanelStatusPresenter {
         return {
             cells: cells.concat(weatherCells),
             issue: cityModel ? cityModel.issue : "",
-            source: this._weatherSource(entry, cityModel, showWeather),
             popupEntry: {
                 clock: entry.clock,
                 time: entry.time,
@@ -541,25 +526,11 @@ class AppletPanelStatusPresenter {
         };
     }
 
-    // With the world clocks switched off there is no row to carry a provider
-    // name, and the popup's own credit is written into the accessible name of
-    // the block `show_worldclocks` hides — so nothing credited the services at
-    // all. The panel's own reading still came from somewhere.
-    _panelWeatherSources() {
-        const port = this.port;
-        const provider = port.showWeather() && port.weatherReading() ?
-            port.weatherProvider() : "";
-        return provider ? [provider] : [];
-    }
-
-    _clockModelKey(rows, localStamp, status, sources) {
+    _clockModelKey(rows, localStamp, status) {
         return [
             rows.map((row) => row.cells.join("\u0001")).join("\u0002"),
             localStamp,
-            status,
-            // the credit is part of the rendered text when there is no table,
-            // so a provider that changed without the cells changing is a rewrite
-            sources.join("\u0001")
+            status
         ].join("\u0003");
     }
 
@@ -575,16 +546,12 @@ class AppletPanelStatusPresenter {
         // the built-in "Local time" clock — so a header line above it would say
         // the same thing twice. With no table it is the tooltip.
         const localStamp = rows.length ? "" : this.tooltipLocalStamp();
-        const sources = rows.length ?
-            [...new Set(rows.map((row) => row.source).filter(Boolean))] :
-            this._panelWeatherSources();
 
         return {
-            key: this._clockModelKey(rows, localStamp, status, sources),
+            key: this._clockModelKey(rows, localStamp, status),
             popupEntries: rows.map((row) => row.popupEntry),
             rows: rows.map((row) => row.cells),
             issues: rows.map((row) => row.issue).filter(Boolean),
-            sources,
             localStamp,
             status
         };
@@ -625,19 +592,6 @@ class AppletPanelStatusPresenter {
         // in the one configuration where the panel has nothing else to say.
         if (model.status) {
             lines.push(model.status);
-        }
-
-        // The provider is credited in the world-clock popup's accessible name
-        // and in the README — the tooltip is a table of times, and a footer is
-        // not part of the table.
-        //
-        // But the popup's credit is written into the accessible name of the
-        // block `show_worldclocks` hides, and there are no rows to carry a
-        // per-row provider either, so with the world clocks switched off no
-        // surface credited the data services at all. With no table there is no
-        // table for a footer to intrude on, and this is the one surface left.
-        if (!model.rows.length && model.sources.length) {
-            lines.push(fillTemplate(_("Source: %s"), [model.sources.join(", ")]));
         }
 
         return lines.join("\n");
@@ -807,12 +761,8 @@ class AppletPanelStatusPresenter {
         // and remains present when the world-clock block is switched off.
         port.setWeatherStatus(this.issueStatus(clockEntries, clockModel.issues));
 
-        // The per-city temperature, the condition in words and the service that
-        // answered lived only in the panel's mouse tooltip, so a keyboard-only
-        // or screen-reader user never got any of it — and the provider credit is
-        // a courtesy the data services are owed.
+        // Keep per-city conditions and errors available to keyboard and screen-reader users.
         port.updateWorldclocks(clockModel.popupEntries);
-        port.setWeatherSource(port.showWeather() ? clockModel.sources.join(", ") : "");
     }
 }
 
