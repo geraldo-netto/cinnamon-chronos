@@ -57,6 +57,10 @@ with the applet:
 | pyflakes | any | `npm run lint:py` — a gate: the step fails when it is missing | `python3 -m pip install pyflakes` |
 | cinnamon-xlet-makepot | ships with Cinnamon | regenerating the template and merging `po/*.po` via `po/makepot` | part of the `cinnamon` package |
 | gettext | any | compiling catalogs (`msgfmt`) and rejecting active fuzzy entries (`msgattrib`) | `sudo apt install gettext` |
+| Cinnamon and CJS | 6.6 / the CJS it ships | `npm run test:py`: the native sessions start a disposable Cinnamon and load every module through its importer | part of the `cinnamon` package |
+| csd-xsettings | ships with Cinnamon | `npm run test:py`: the native settings sessions | part of `cinnamon-settings-daemon` |
+| xvfb-run and dbus-run-session | any | `npm run test:py`: each native session gets its own display and D-Bus | `sudo apt install xvfb xauth dbus-x11` |
+| python3-gi, python3-xapp and pytz | distribution packages | `npm run test:py`: the settings widgets and their native sessions | `sudo apt install python3-gi python3-xapp python3-tz` |
 
 Linux Mint's package repository can provide a different Node.js release.
 Install [Node Version Manager
@@ -385,8 +389,13 @@ From the repository root, after `npm ci`, using Node 24.18.0 and Python 3.12:
 ```sh
 npm test          # both suites, behind the coverage gate
 npm run test:js   # JS only
-npm run test:py   # Python settings widgets only
+npm run test:py   # the whole Python suite, including the native sessions
 ```
+
+`test:py` runs every `test/test_*.py`: the settings widgets, and the native
+sessions that start a disposable Cinnamon, settings windows and About dialog on a
+private display. A missing native tool from the
+[Requirements](#to-work-on-the-applet) table fails the run rather than skipping it.
 
 Run the input fuzz audit separately:
 
@@ -437,7 +446,8 @@ runs, not by an unattended weekly audit.
 
 The [native import check](https://github.com/geraldo-netto/cinnamon-chronos/blob/develop/docs/native-imports.md)
 constructs the applet and loads every JavaScript module in a disposable
-Cinnamon desktop. Run it separately when changing module boundaries or loaders.
+Cinnamon desktop. `npm test` and `npm run test:py` run it; run it on its own
+with the command on that page to read its JSON report.
 
 An [optional manual mutation runner](https://github.com/geraldo-netto/cinnamon-chronos/blob/develop/docs/mutation-testing.md) provides bounded
 scopes and configuration previews. Mutation campaigns and report interpretation
