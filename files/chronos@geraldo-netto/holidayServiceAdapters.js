@@ -162,6 +162,14 @@ var EnricoServiceAdapter = class EnricoServiceAdapter { // NOSONAR [S3504] -- GJ
         return !HolidayConstants.openHolidaysOnlyRegion(country, region);
     }
 
+    // Enrico's nationwide answer for a country it divides into regions leaves
+    // out what does not hold in every region, and files the United States'
+    // federal holidays as postal ones: in 2026 it lists Juneteenth alone for the
+    // USA, three days for Canada and five for the UK, New Year's Day missing.
+    answersNationwide(country) {
+        return !Object.hasOwn(HolidayConstants.ISO_REGION_TO_SUBDIVISION, country);
+    }
+
     fetchYear(country, region, year, callback) {
         if (declinedRegion(this, country, region, year, callback)) {
             return;

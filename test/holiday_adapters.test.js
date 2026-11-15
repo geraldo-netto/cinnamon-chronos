@@ -1669,3 +1669,34 @@ test("T1286: a failure for a subdivision only OpenHolidays answers is OpenHolida
         assert.deepEqual(reports, ["OpenHolidays"], `the report names the service asked (${JSON.stringify(answer)})`);
     }
 });
+
+// T1298: Enrico's national answer for a country it divides into regions omits
+// what is not in every region (recorded 2026: usa returns Juneteenth only).
+const USA_NAGER_2026 = ["2026-01-01", "2026-07-03", "2026-12-25"].map((date) => ({
+    date, localName: "Federal", name: "Federal holiday", countryCode: "US",
+    global: true, counties: null, types: ["Public"] }));
+
+test("T1298: nationwide holidays in a region country come from Nager.Date first", () => {
+    const { EnricoServiceAdapter, NagerDateServiceAdapter, OpenHolidaysServiceAdapter,
+        HolidayRecordContract, createHolidayServiceChain } = loadHolidays();
+    const enrico = recordingLoader([{ date: { day: 19, month: 6, year: 2026, dayOfWeek: 5 },
+        name: [{ lang: "en", text: "Juneteenth" }], holidayType: "public_holiday" }]);
+    const nager = recordingLoader(USA_NAGER_2026);
+    const chain = createHolidayServiceChain(new EnricoServiceAdapter(enrico.load),
+        [new OpenHolidaysServiceAdapter(recordingLoader([]).load, "en"),
+            new NagerDateServiceAdapter(nager.load)], new HolidayRecordContract());
+    const answers = [];
+    const keep = (data, params) => answers.push([params.providerName, data.length]);
+
+    chain.fetchYear("usa", "ny", 2026, keep);
+    chain.fetchYear("usa", "global", 2026, keep);
+    createHolidayServiceChain(new EnricoServiceAdapter(recordingLoader([{
+        date: { day: 2, month: 6, year: 2026, dayOfWeek: 2 }, name: [{ lang: "en", text: "Republic Day" }],
+        holidayType: "public_holiday" }]).load), [new NagerDateServiceAdapter(nager.load)],
+    new HolidayRecordContract()).fetchYear("ita", "global", 2026, keep);
+
+    assert.deepEqual(answers[0], ["Enrico", 1], "a state is still Enrico's first");
+    assert.deepEqual(answers[1], ["Nager.Date", 3],
+        "nationwide is Nager.Date's first, even right after Enrico answered");
+    assert.equal(answers[2][0], "Enrico", "a country without regions keeps Enrico first");
+});

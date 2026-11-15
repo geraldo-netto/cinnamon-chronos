@@ -97,7 +97,7 @@ HOLIDAY_SERVICES = (
         "Nager.Date",
         "Nager.Date",
         "https://date.nager.at/",
-        _("Final fallback public-holiday service."),
+        _("Final fallback public-holiday service, and the first one asked for nationwide holidays in countries Enrico divides into regions."),
         None,
     ),
 )

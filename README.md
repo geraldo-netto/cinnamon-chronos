@@ -601,8 +601,12 @@ country-only limit of the fallback provider.
 
 Public-holiday data are obtained from the web service [Enrico](https://kayaposoft.com/enrico/)
 by Kayaposoft.com, with [OpenHolidays](https://www.openholidaysapi.org/) and
-[Nager.Date](https://date.nager.at/) as fallbacks. After a provider answers, it
-is tried first for the rest of the session. When the operating-system timezone
+[Nager.Date](https://date.nager.at/) as fallbacks. For nationwide holidays in a
+country Enrico divides into regions — Australia, Belgium, Canada, Germany, New
+Zealand, Slovakia, Spain, Switzerland, the United Kingdom and the United States —
+Nager.Date is asked first and Enrico last, because Enrico's nationwide answer
+there leaves out holidays that do not hold in every region. After a provider
+answers, it is tried first for the rest of the session, within that order. When the operating-system timezone
 supplies the initial holiday country, lookup starts automatically; otherwise
 nothing is sent until you pick one. The selected country, and the region where
 a provider supports it, are sent to the providers at most once every 50 days

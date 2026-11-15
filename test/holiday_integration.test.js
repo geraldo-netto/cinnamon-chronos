@@ -1036,7 +1036,8 @@ function expansionPipeline(fallback, initial = { years: {}, holidays: [] }, prim
     const saves = [];
     const cache = new modules.HolidayCache((_country, done) => done(initial),
         (_country, saved) => saves.push(saved));
-    cache.setPlace("usa", "global");
+    // Enrico is first for a country it does not divide into regions (T1298)
+    cache.setPlace("ita", "global");
     const service = new modules.HolidayService(chain, cache, { record });
     return { service, cache, saves, calls, modules };
 }

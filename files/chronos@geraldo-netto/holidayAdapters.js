@@ -107,10 +107,16 @@ var HolidayFallbackChain = class HolidayFallbackChain { // NOSONAR [S3504] -- GJ
 
     // A provider that declines the place is not asked, so its decline is never
     // the failure reported for a place only another provider answers (T1286).
+    // A provider whose nationwide answer is incomplete for this country goes
+    // last for a nationwide request, after the last-success preference (T1298).
     _orderedProviders(country, region) {
         const providers = [this.primary].concat(this.fallbacks).filter((provider) =>
             typeof provider.answersRegion !== "function" || provider.answersRegion(country, region));
-        return ProviderUtils.orderProvidersByLastSuccess(providers, this._last_provider);
+        const ordered = ProviderUtils.orderProvidersByLastSuccess(providers, this._last_provider);
+        if ((region || "global") !== "global") return ordered;
+        const partial = (provider) => typeof provider.answersNationwide === "function" &&
+            !provider.answersNationwide(country);
+        return ordered.filter((provider) => !partial(provider)).concat(ordered.filter(partial));
     }
 
     _sourceParams(provider, params) {
