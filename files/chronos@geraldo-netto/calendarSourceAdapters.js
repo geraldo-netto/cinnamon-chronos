@@ -92,8 +92,11 @@ function manifestCalendar(manifest) {
     };
 }
 
-function countryCalendarName(country, region) {
-    const name = new Intl.DisplayNames(["en"], { type: "region" })
+// In the session's message language, with English behind it for a language
+// ICU has no region names for (T1264). The locale module is looked up when a
+// name is asked for: it reads GLib at load time.
+function countryCalendarName(country, region, language = sibling("localeQuery").messageLanguage()) {
+    const name = new Intl.DisplayNames([language, "en"], { type: "region" })
         .of(Constants.COUNTRY_TO_ISO2[country]);
     return region === "global" ? name : `${name} / ${region.toUpperCase()}`;
 }

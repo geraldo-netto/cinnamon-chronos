@@ -816,3 +816,10 @@ test("T1262: every line of a joined extra-country day carries its country", () =
     assert.deepEqual(lines, ["Ascension Day (Germany)", "Labour Day (Germany)"],
         "T1262: no line of another country reads as a primary-country holiday");
 });
+
+test("T1264: extra-country names follow the message language, with English behind it", () => {
+    assert.equal(countryCalendarName("deu", "global", "it"), "Germania");
+    assert.equal(countryCalendarName("usa", "ma", "de"), "Vereinigte Staaten / MA");
+    assert.equal(countryCalendarName("deu", "global", "zz"), "Germany", "an unknown language falls back to English");
+    assert.equal(countryCalendarName("deu", "global"), "Germany", "the C test locale reads as English");
+});

@@ -174,7 +174,7 @@ function manifestMonthMap(manifest, year, month) {
     }
     for (const event of manifest.events.filter((row) => eventMatches(row, year, month))) {
         const key = `${month}/${event.day}`;
-        const flag = event.nonWorking ? HolidayConstants.PUBLIC_HOLIDAY_FLAG : "calendar_observance";
+        const flag = event.nonWorking ? HolidayConstants.PUBLIC_HOLIDAY_FLAG : HolidayConstants.CALENDAR_OBSERVANCE_FLAG;
         holidays.set(key, HolidayRecord.joinHolidayEntry(holidays.get(key),
             `${event.name} (${manifest.name})`, [flag]));
     }

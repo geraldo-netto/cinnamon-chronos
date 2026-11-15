@@ -1930,3 +1930,22 @@ test("T1175: a refresh failure is said beside the stale events and clears on rec
     assert.equal(list.events_refresh_label.visible, false, "T1175: recovery clears the local status");
     assert.equal(issues.get("events-refresh"), "");
 });
+
+test("T1264: the agenda's calendar-observance label is translated", () => {
+    const LocaleText = require(path.join(APPLET_DIR, "localeText.js"));
+    const original = LocaleText.translate;
+    const seen = [];
+    const agendaPath = require.resolve(path.join(APPLET_DIR, "6.0", "selectedDayAgenda.js"));
+    delete require.cache[agendaPath];
+    LocaleText.translate = (text) => { seen.push(text); return `«${text}»`; };
+    try {
+        const { holidayAgendaType } = require(agendaPath);
+        assert.equal(holidayAgendaType(["calendar_observance"]), "«Calendar observance»");
+    } finally {
+        LocaleText.translate = original;
+        delete require.cache[agendaPath];
+    }
+    const pot = require("node:fs").readFileSync(
+        path.join(APPLET_DIR, "po", "chronos@geraldo-netto.pot"), "utf8");
+    assert.match(pot, /^msgid "Calendar observance"$/m, "T1264: the msgid reaches translators");
+});

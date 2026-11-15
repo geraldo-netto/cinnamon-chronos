@@ -52,6 +52,8 @@ function monthHolidayEntry(name, flags) {
 
 var PUBLIC_HOLIDAY_FLAG = "public_holiday"; // NOSONAR [S3504] -- GJS importer export
 var RELIGIOUS_HOLIDAY_FLAG = "religious_holiday"; // NOSONAR [S3504] -- GJS importer export
+// an imported calendar's event that makes no non-working claim
+var CALENDAR_OBSERVANCE_FLAG = "calendar_observance"; // NOSONAR [S3504] -- GJS importer export
 // Enrico's own token, and the only holiday flag this applet does not mint
 // itself. Its v2.0 rows carry an optional `flags` array beside `holidayType`,
 // and EnricoServiceAdapter._flags keeps that array verbatim when it is present;
@@ -456,5 +458,5 @@ var REGION_COUNTRIES = Object.keys(REGION_TO_SUBDIVISION); // NOSONAR [S3504] --
 
 if (typeof module !== "undefined") {
     module.exports = { HOLIDAY_ERRORS, isHolidayErrorCode, HOLIDAY_PROVIDER_NAMES, GLOBAL_REGION, PUBLIC_HOLIDAY_FLAG, PART_DAY_HOLIDAY,
-        monthHolidayEntry, RELIGIOUS_HOLIDAY_FLAG, SUPPORTED_COUNTRIES, OPEN_HOLIDAYS_COUNTRIES, COUNTRY_TO_ISO2, ISO2_TO_COUNTRY, countryFromIso2, REGION_TO_SUBDIVISION, REGION_COUNTRIES, COUNTRY_TO_LANGUAGE };
+        monthHolidayEntry, RELIGIOUS_HOLIDAY_FLAG, CALENDAR_OBSERVANCE_FLAG, SUPPORTED_COUNTRIES, OPEN_HOLIDAYS_COUNTRIES, COUNTRY_TO_ISO2, ISO2_TO_COUNTRY, countryFromIso2, REGION_TO_SUBDIVISION, REGION_COUNTRIES, COUNTRY_TO_LANGUAGE };
 }

@@ -36,8 +36,8 @@ function holidayAgendaType(flags = []) {
     if (religiousHoliday) {
         return _("Religious observance");
     }
-    if (flags.includes("calendar_observance")) {
-        return "Calendar observance";
+    if (flags.includes(HolidayConstants.CALENDAR_OBSERVANCE_FLAG)) {
+        return _("Calendar observance");
     }
     return _("Holiday");
 }
