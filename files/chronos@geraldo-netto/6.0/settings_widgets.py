@@ -22,8 +22,8 @@ if _APPLET_DIR not in sys.path:
 
 # Cinnamon's create_custom_widget instantiates only the name the schema's
 # "widget" field gives it. list_edit_factory was re-exported here too and nothing
-# outside chronos_settings_widgets_common has ever called it: the tests import that
-# module directly.
+# outside chronos_settings_widgets_worldclocks has ever called it: the tests import
+# that module directly.
 from chronos_settings_widgets_formats import FormatEditor
 from chronos_settings_widgets_holidays import CountryComboBox
 from chronos_settings_widgets_common import OptionLabelComboBox

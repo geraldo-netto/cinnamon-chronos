@@ -631,7 +631,7 @@ class SettingsWindowCenterer:
     a widget is the only foothold an xlet has in that window.
 
     A widget's own "map" cannot handle every opening: Show World Times lives on
-    the Calendar tab, so the clock list is hidden when another tab is selected.
+    the World clocks page, so the clock list is hidden when another page is selected.
     An idle runs once the window is built and sized, whichever tab is showing.
     """
 

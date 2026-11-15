@@ -79,7 +79,7 @@ class OptionLabelComboBox(ComboBox, JSONSettingsBackend):
 
     XApp stores the machine value in model column 0 and makes it the combo's ID
     column. GTK then exposes that ID as the accessible name (for example `si`
-    or `global`) even though column 1 visibly says `SI (Celsius)` or
+    or `global`) even though column 1 visibly says `Celsius (°C)` or
     `Nationwide only`. Keep XApp's persistence contract and explicitly name the
     control from the same display-label column its renderer uses.
     """
