@@ -420,7 +420,7 @@ test("T1174: all clocks share city, time, day and weather columns", () => {
     const { Worldclocks } = loadWorldclocks();
     const view = new Worldclocks({ add_actor() {} });
     view.buildClocks([{ label: "Tokyo", timezone: "Asia/Tokyo" }]);
-    assert.equal(view.layout.children[0].child.text, "World clocks · Now");
+    assert.equal(view.layout.children[0].child.text, "World clocks");
     assert.equal(view.layout.children[0].width, 4);
     for (const [index, clock] of view.clocks.entries()) {
         assert.equal(view.layout.children.find(cell => cell.child === clock.display).column, 1);

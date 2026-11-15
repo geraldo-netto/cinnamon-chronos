@@ -74,7 +74,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
         }
         this.actor.destroy_all_children();
         this.clocks = [];
-        this.layout.attach(new St.Label({ text: _("World clocks · Now"),
+        this.layout.attach(new St.Label({ text: _("World clocks"),
             style_class: "calendar-context-heading" }), 0, 0, 4, 1);
         // remembered so the timezone recheck below can re-run this exact call:
         // re-resolving the local zone in place is not enough, because which
