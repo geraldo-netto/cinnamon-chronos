@@ -47,7 +47,10 @@ same effective calendar selection.
 **Imported calendars** lists personal JSON plugins. **Import JSON** validates
 and copies a file into the user's calendar directory. Importing does not enable
 it: tick the calendar to show its entries. **Refresh** reloads file changes
-without restarting Cinnamon. **Delete imported file** names the calendar and file
+without restarting Cinnamon, and every applet instance that selects a calendar
+reloads on its own when a file in the shared calendars directory changes, so a
+calendar replaced or deleted from one panel's settings does not stay stale on
+another. **Delete imported file** names the calendar and file
 in a confirmation that defaults to **Cancel**. Confirming deletes that imported
 copy and removes its selection; cancelling keeps both. Turn off its checkbox to
 hide events while retaining the file. Plugins do not execute code or make network requests, and

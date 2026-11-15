@@ -243,6 +243,7 @@ const DEFAULT_FACTORIES = {
     }),
     networkState: () => new IoUtils.NetworkState(),
     refreshLocalZone: () => CivilTime.refreshLocalZone(),
+    watchPluginDirectory: (callback) => Holidays.watchPluginDirectory(callback),
     localZoneIdentity: () => WorldclockData.timezoneIdentity(
         WorldclockData.timezoneFromIdentifier(WorldclockData.LOCAL_TIMEZONE)),
     scheduleZoneCheck: (callback) => Mainloop.timeout_add_seconds(LOCAL_ZONE_CHECK_SECONDS, callback),
@@ -362,6 +363,7 @@ class AppletProviderLifecycle {
         });
         holidaySettings.connectReligionsChanged(this.onReligionsChanged.bind(this));
         holidaySettings.connectCalendarPluginsChanged(this.onCalendarPluginsChanged.bind(this));
+        this._syncPluginWatch();
         holidaySettings.connectExtraCountriesChanged(this.onExtraCountriesChanged.bind(this));
 
         // A missing legacy value still means disabled. New settings have
@@ -401,7 +403,23 @@ class AppletProviderLifecycle {
     onCalendarPluginsChanged() {
         this.holidayProvider.setPluginIds(this.context.holidaySettings.calendarPlugins,
             () => this.context.onHolidayDataChanged());
+        this._syncPluginWatch();
         this.context.onHolidayDataChanged();
+    }
+
+    // Another instance's settings may replace or delete a shared calendar
+    // file; the directory is watched while this instance selects any (T1328).
+    _syncPluginWatch() {
+        const selected = this.context.holidaySettings.calendarPlugins;
+        if (this._destroyed || !Array.isArray(selected) || selected.length === 0) {
+            this._releasePluginWatch();
+            return;
+        }
+        if (!this._pluginWatch) {
+            this._pluginWatch = this.factories.watchPluginDirectory(() => {
+                if (!this._destroyed) this.onCalendarPluginsChanged();
+            });
+        }
     }
 
     onExtraCountriesChanged() {
@@ -478,6 +496,12 @@ class AppletProviderLifecycle {
             }
             return true;
         });
+    }
+
+    _releasePluginWatch() {
+        const watch = this._pluginWatch;
+        this._pluginWatch = null;
+        if (watch) watch.cancel();
     }
 
     _releaseZoneCheck() {
@@ -708,6 +732,7 @@ class AppletProviderLifecycle {
             () => this._releaseDesktopSettings(),
             () => this._releaseLogind(),
             () => this._releaseZoneCheck(),
+            () => this._releasePluginWatch(),
             () => this._releaseMonitorSignals(),
             () => this._releaseWorkAreaSignals(),
             // each its own step, so a throw in one release still runs the other

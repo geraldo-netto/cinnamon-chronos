@@ -14,6 +14,7 @@ const IS_NODE = typeof process !== "undefined" &&
 const APPLET_MODULES = IS_NODE ? null :
     imports.ui.appletManager.applets["chronos@geraldo-netto"];
 const PluginData = APPLET_MODULES ? APPLET_MODULES.calendarPluginData : require("./calendarPluginData");
+const Diagnostics = APPLET_MODULES ? APPLET_MODULES.diagnostics : require("./diagnostics");
 const MAX_PLUGIN_BYTES = 1024 * 1024;
 const PLUGIN_READ_CHUNK = 65536;
 
@@ -151,6 +152,47 @@ function openPluginFile(file, state) {
         }, state.fail), state.fail);
 }
 
+function pluginDirectory(GLib) {
+    const configured = GLib.get_user_data_dir();
+    const dataHome = GLib.path_is_absolute(configured) ? configured :
+        GLib.build_filenamev([GLib.get_home_dir(), ".local", "share"]);
+    return GLib.build_filenamev([dataHome, "chronos@geraldo-netto", "calendars"]);
+}
+
+// The calendar files are shared by every applet instance, but each reloads
+// its selection only when its own settings change: a file another panel's
+// settings replaced or deleted stayed stale here until Cinnamon restarted.
+// Changes arrive in bursts (write, rename, attribute), so they are coalesced
+// into one reload (T1328).
+var PLUGIN_RELOAD_DELAY_MS = 500; // NOSONAR [S3504] -- GJS importer export
+
+function watchPluginDirectory(onChanged) {
+    const runtime = typeof imports === "undefined" ? globalThis.imports : imports;
+    const { Gio, GLib } = runtime.gi;
+    let monitor;
+    try {
+        monitor = Gio.file_new_for_path(pluginDirectory(GLib)).monitor_directory(Gio.FileMonitorFlags.NONE, null);
+    } catch (error) {
+        Diagnostics.logSafely("logError", error);
+        return { cancel() {} };
+    }
+    let timer = 0;
+    const handler = monitor.connect("changed", () => {
+        if (timer) return;
+        timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PLUGIN_RELOAD_DELAY_MS, () => {
+            timer = 0;
+            onChanged();
+            return GLib.SOURCE_REMOVE;
+        });
+    });
+    return { cancel() {
+        if (timer) GLib.source_remove(timer);
+        timer = 0;
+        monitor.disconnect(handler);
+        monitor.cancel();
+    } };
+}
+
 function readInstalledPlugin(id, cancellable, callback) {
     if (selectedPluginIds([id]).length !== 1 || cancellable.is_cancelled()) {
         callback(null);
@@ -158,10 +200,7 @@ function readInstalledPlugin(id, cancellable, callback) {
     }
     const runtime = typeof imports === "undefined" ? globalThis.imports : imports;
     const { Gio, GLib } = runtime.gi;
-    const configured = GLib.get_user_data_dir();
-    const dataHome = GLib.path_is_absolute(configured) ? configured :
-        GLib.build_filenamev([GLib.get_home_dir(), ".local", "share"]);
-    const directory = GLib.build_filenamev([dataHome, "chronos@geraldo-netto", "calendars"]);
+    const directory = pluginDirectory(GLib);
     const file = Gio.file_new_for_path(GLib.build_filenamev([directory, `${id}.json`]));
     const state = pluginReadState(runtime, cancellable, callback);
     queryPluginInfo(Gio.file_new_for_path(directory), Gio.FileType.DIRECTORY, state, () =>
@@ -255,5 +294,6 @@ var CalendarPluginLoader = class CalendarPluginLoader {
 };
 
 if (typeof module !== "undefined") {
-    module.exports = { CalendarPluginLoader, selectedPluginIds, readInstalledPlugin };
+    module.exports = { CalendarPluginLoader, selectedPluginIds, readInstalledPlugin, watchPluginDirectory,
+        PLUGIN_RELOAD_DELAY_MS };
 }

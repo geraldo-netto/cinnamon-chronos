@@ -145,6 +145,45 @@ test("on_applet_removed_from_panel tears everything down", () => {
     ]);
 });
 
+test("T1328: the shared calendar directory is watched while plugins are selected", () => {
+    const loads = [];
+    const watches = [];
+    const settings = {
+        values: { country: "none", "calendar-plugins": ["family.dates"] },
+        bind() {}, bindWithObject() {}, connect() { return 1; },
+        getValue(key) { return this.values[key]; },
+        setValue(key, value) { this.values[key] = value; }
+    };
+    const holidayProvider = { clearPlace() {}, setPlace() {}, setCountries() {}, destroy() {},
+        setPluginIds: (ids) => loads.push(ids.slice()) };
+    const lifecycle = new AppletModule.AppletProviderLifecycle({
+        holidaySettings: new rootModules.settingsFacade.HolidaySettings(settings),
+        onHolidayDataChanged: () => {}
+    }, {
+        holidayProvider: () => holidayProvider,
+        watchPluginDirectory: (onChanged) => {
+            const watch = { onChanged, cancelled: false, cancel() { this.cancelled = true; } };
+            watches.push(watch);
+            return watch;
+        }
+    });
+    lifecycle.initHolidayProvider();
+    assert.equal(watches.length, 1, "one watch while a calendar is selected");
+    const before = loads.length;
+    watches[0].onChanged();
+    assert.equal(loads.length, before + 1, "another instance's change reloads the selection");
+    assert.deepEqual(loads.at(-1), ["family.dates"]);
+
+    settings.values["calendar-plugins"] = [];
+    lifecycle.onCalendarPluginsChanged();
+    assert.equal(watches[0].cancelled, true, "nothing selected, nothing watched");
+    settings.values["calendar-plugins"] = ["family.dates"];
+    lifecycle.onCalendarPluginsChanged();
+    assert.equal(watches.length, 2);
+    lifecycle._releasePluginWatch();
+    assert.equal(watches[1].cancelled, true);
+});
+
 test("an unsupported configured country falls back to none", () => {
     const logged = [];
     const originalLogError = global.logError;

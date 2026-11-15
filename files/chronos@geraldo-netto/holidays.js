@@ -93,6 +93,7 @@ var RETRY_PERIOD = HolidayCacheModule.RETRY_PERIOD; // NOSONAR [S3504] -- GJS im
 var EnricoServiceAdapter = HolidayServiceAdapters.EnricoServiceAdapter; // NOSONAR [S3504] -- GJS importer export
 var NagerDateServiceAdapter = HolidayServiceAdapters.NagerDateServiceAdapter; // NOSONAR [S3504] -- GJS importer export
 var OpenHolidaysServiceAdapter = HolidayServiceAdapters.OpenHolidaysServiceAdapter; // NOSONAR [S3504] -- GJS importer export
+var watchPluginDirectory = CalendarPluginLoaderModule.watchPluginDirectory; // NOSONAR [S3504] -- GJS importer export
 var createHolidayServiceChain = HolidayServiceAdapters.createHolidayServiceChain; // NOSONAR [S3504] -- GJS importer export
 // the record shape the app owns: what an answer from *any* provider must be
 var HolidayRecordContract = HolidayRecord.HolidayRecordContract; // NOSONAR [S3504] -- GJS importer export
@@ -659,5 +660,5 @@ function createHolidayProvider(params = {}) {
 
 if (typeof module !== "undefined") {
     module.exports = {
-        HTTP_TIMEOUT_SECONDS, Provider, HolidayCacheRepository, HolidayCache, HolidayFreshness, HolidayPersistWindow, UPDATE_PERIOD, RETRY_PERIOD, EnricoServiceAdapter, NagerDateServiceAdapter, OpenHolidaysServiceAdapter, createHolidayServiceChain, HolidayRecordContract, HolidayStatusLedger, HolidayInflight, MAX_HOLIDAYS_PER_YEAR, MAX_EXPANDED_HOLIDAY_ROWS, httpBackedService, createHolidayProvider, HolidayService, HolidayProviderFacade, ReligiousHolidayProvider, HOLIDAY_ERRORS };
+        HTTP_TIMEOUT_SECONDS, Provider, HolidayCacheRepository, HolidayCache, HolidayFreshness, HolidayPersistWindow, UPDATE_PERIOD, RETRY_PERIOD, EnricoServiceAdapter, NagerDateServiceAdapter, OpenHolidaysServiceAdapter, createHolidayServiceChain, HolidayRecordContract, HolidayStatusLedger, HolidayInflight, MAX_HOLIDAYS_PER_YEAR, MAX_EXPANDED_HOLIDAY_ROWS, httpBackedService, createHolidayProvider, HolidayService, HolidayProviderFacade, ReligiousHolidayProvider, HOLIDAY_ERRORS, watchPluginDirectory };
 }
