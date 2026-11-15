@@ -908,6 +908,16 @@ function mergedRegions() {
 
 var REGION_TO_SUBDIVISION = mergedRegions(); // NOSONAR [S3504] -- GJS importer export
 
+// The region a stored setting names, trimmed and lowercased, or null when the
+// country's table does not list it. Primary and additional calendars share it.
+function listedRegion(country, region) {
+    if (typeof region !== "string") return null;
+    const key = region.trim().toLowerCase() || GLOBAL_REGION;
+    if (key === GLOBAL_REGION) return key;
+    return Object.hasOwn(REGION_TO_SUBDIVISION, country) &&
+        Object.hasOwn(REGION_TO_SUBDIVISION[country], key) ? key : null;
+}
+
 function openHolidaysOnlyRegion(country, region) {
     return Object.hasOwn(OPEN_HOLIDAYS_SUBDIVISIONS, country) && Object.hasOwn(OPEN_HOLIDAYS_SUBDIVISIONS[country], region);
 }
@@ -926,5 +936,5 @@ var REGION_COUNTRIES = Object.keys(REGION_TO_SUBDIVISION); // NOSONAR [S3504] --
 
 if (typeof module !== "undefined") {
     module.exports = { HOLIDAY_ERRORS, isHolidayErrorCode, HOLIDAY_PROVIDER_NAMES, GLOBAL_REGION, PUBLIC_HOLIDAY_FLAG, PART_DAY_HOLIDAY,
-        monthHolidayEntry, RELIGIOUS_HOLIDAY_FLAG, CALENDAR_OBSERVANCE_FLAG, SUPPORTED_COUNTRIES, OPEN_HOLIDAYS_COUNTRIES, COUNTRY_TO_ISO2, ISO2_TO_COUNTRY, countryFromIso2, ISO_REGION_TO_SUBDIVISION, OPEN_HOLIDAYS_SUBDIVISIONS, REGION_TO_SUBDIVISION, openHolidaysOnlyRegion, REGION_COUNTRIES, COUNTRY_TO_LANGUAGE };
+        monthHolidayEntry, RELIGIOUS_HOLIDAY_FLAG, CALENDAR_OBSERVANCE_FLAG, SUPPORTED_COUNTRIES, OPEN_HOLIDAYS_COUNTRIES, COUNTRY_TO_ISO2, ISO2_TO_COUNTRY, countryFromIso2, ISO_REGION_TO_SUBDIVISION, OPEN_HOLIDAYS_SUBDIVISIONS, REGION_TO_SUBDIVISION, listedRegion, openHolidaysOnlyRegion, REGION_COUNTRIES, COUNTRY_TO_LANGUAGE };
 }

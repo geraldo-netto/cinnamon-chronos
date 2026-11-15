@@ -26,9 +26,8 @@ function validCountrySelection(row) {
     const rawRegion = Object.hasOwn(row, "region") ? row.region : "global";
     if (typeof enabled !== "boolean" || typeof rawRegion !== "string" ||
         !Constants.SUPPORTED_COUNTRIES.includes(row.country)) return null;
-    const region = rawRegion.trim().toLowerCase() || "global";
-    if (region !== "global" && !Object.getOwnPropertyDescriptor(
-        Constants.REGION_TO_SUBDIVISION[row.country] || {}, region)) return null;
+    const region = Constants.listedRegion(row.country, rawRegion);
+    if (region === null) return null;
     return { country: row.country, region, enabled };
 }
 

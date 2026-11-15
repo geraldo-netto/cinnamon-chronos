@@ -126,8 +126,15 @@ var ReligiousHolidayProvider = class ReligiousHolidayProvider { // NOSONAR [S350
         this._rebuildCountries();
     }
 
-    setPlace(country, region, onUpdated) {
+    setPlace(country, stored, onUpdated) {
         if (this._destroyed) return;
+        // A stored region the tables do not list would reach Enrico verbatim and
+        // come back as a national answer cached under it (T1287).
+        const listed = stored === undefined ? GLOBAL_REGION : HolidayConstants.listedRegion(country, stored);
+        if (listed === null) {
+            Diagnostics.logSafely("log", `holiday region for ${country} is not listed; using nationwide holidays`);
+        }
+        const region = listed || GLOBAL_REGION;
         const generation = ++this._placeGeneration;
         const update = this._deferredUpdate(onUpdated, () => generation === this._placeGeneration);
         this._base.setPlace(country, region, update.notify);

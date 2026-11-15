@@ -434,6 +434,18 @@ test("country adapters preserve translated optional, bank, public and partial cl
     assert.deepEqual(map.get("12/23").flags, ["optional", "bank"]);
 });
 
+test("T1287: a primary region the tables do not list is asked for nationally", () => {
+    const { ReligiousHolidayProvider } = loadHolidays();
+    const base = baseProvider("ita");
+    const provider = new ReligiousHolidayProvider(base, [], undefined, { createCountry: () => baseProvider() });
+    for (const [stored, asked] of [["li-gx", "global"], [" LI-GE ", "li-ge"], ["li-ge", "li-ge"],
+        [undefined, "global"], [42, "global"], ["toString", "global"]]) {
+        provider.setPlace("ita", stored);
+        assert.equal(base.region, asked, `stored ${JSON.stringify(stored)}`);
+    }
+    provider.destroy();
+});
+
 test("the composed provider combines a primary country, several countries, religion and a local calendar", () => {
     const { ReligiousHolidayProvider } = loadHolidays();
     const created = [];
