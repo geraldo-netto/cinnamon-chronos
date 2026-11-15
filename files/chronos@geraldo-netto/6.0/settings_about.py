@@ -90,7 +90,7 @@ HOLIDAY_SERVICES = (
         "OpenHolidays",
         "OpenHolidays API",
         "https://www.openholidaysapi.org/",
-        _("First fallback public-holiday service, and the only one asked for provinces, metropolitan cities, islands and municipalities."),
+        _("First fallback public-holiday service, and the only one asked for the smaller subdivisions it lists, such as districts, departments, provinces, metropolitan cities, islands and municipalities."),
         None,
     ),
     (

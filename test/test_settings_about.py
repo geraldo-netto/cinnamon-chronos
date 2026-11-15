@@ -34,11 +34,21 @@ class AboutPageTests(unittest.TestCase):
         self.module = load_module(ABOUT_PATH, "settings_about_test")
 
     def test_t1295_openholidays_role_names_the_subdivisions_only_it_answers(self):
+        # T1326: the role is an open description whose examples are levels the
+        # generated table really holds, not a closed list that drifts with it
         constants = (APPLET_DIR / "holidayConstants.js").read_text(encoding="utf-8")
-        self.assertIn("var OPEN_HOLIDAYS_SUBDIVISIONS = {", constants)
+        block = constants.split("// BEGIN GENERATED SUBDIVISIONS")[1].split("// END GENERATED SUBDIVISIONS")[0]
+        generated = {country: set(re.findall(r'"([a-z0-9-]+)": "', body))
+                     for country, body in re.findall(r"(\w+): \{([^}]*)\}", block)}
+        schema = json.loads((APPLET_DIR / "6.0/settings-schema.json").read_text(encoding="utf-8"))
+        levels = {re.match(r".*\(([^,()]+)(?:, [^()]+)?\)$", label).group(1)
+                  for country, keys in generated.items()
+                  for label, value in schema["region_" + country]["options"].items() if value in keys}
         role = next(service[3] for service in self.module.HOLIDAY_SERVICES if service[0] == "OpenHolidays")
-        for scope in ("provinces", "metropolitan cities", "municipalities"):
-            self.assertIn(scope, role, "About says which places only OpenHolidays is asked for")
+        self.assertIn("subdivisions", role)
+        examples = role.split("such as ")[1].rstrip(".").replace(" and ", ", ").split(", ")
+        singular = {word[:-3] + "y" if word.endswith("ies") else word[:-1] for word in examples}
+        self.assertTrue(singular and singular <= levels, f"{singular - levels} are not levels the table holds")
 
     def page_and_metadata(self):
         return (

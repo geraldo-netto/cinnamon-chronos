@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: chronos@geraldo-netto 0.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/geraldo-netto/cinnamon-chronos/issues\n"
-"POT-Creation-Date: 2026-11-15 11:33+0100\n"
+"POT-Creation-Date: 2026-11-15 11:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1627,8 +1627,9 @@ msgstr ""
 
 #: 6.0/settings_about.py:93
 msgid ""
-"First fallback public-holiday service, and the only one asked for provinces,"
-" metropolitan cities, islands and municipalities."
+"First fallback public-holiday service, and the only one asked for the "
+"smaller subdivisions it lists, such as districts, departments, provinces, "
+"metropolitan cities, islands and municipalities."
 msgstr ""
 
 #: 6.0/settings_about.py:100

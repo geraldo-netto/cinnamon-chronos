@@ -512,8 +512,9 @@ in Configure. For a new settings profile, the country defaults from the machine'
 IANA timezone when that timezone maps to a supported country; otherwise it stays
 **None (disable holidays)**. This is a one-time default, so later user choices are
 never overwritten. Besides first-level regions, the region list offers the
-provinces, metropolitan cities, islands and municipalities that OpenHolidays
-lists public holidays for, labelled with their level — for example
+smaller subdivisions that OpenHolidays lists public holidays for — districts,
+departments, provinces, metropolitan cities, islands, municipalities and others —
+labelled with their level, for example
 "Genova (metropolitan city, Liguria)" or "Lisboa (municipality, Lisboa)". Only
 OpenHolidays answers those, so when it is unreachable that region shows an error
 rather than the nationwide list. The world-clock list in the calendar menu always
