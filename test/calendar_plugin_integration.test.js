@@ -506,7 +506,7 @@ test("country settings publish one update after every synchronous source joins t
     provider.destroy();
 });
 
-test("reapplying calendar settings preserves same-date order and truncation", () => {
+test("reapplying calendar settings preserves same-date order and every observance", () => {
     const { ReligiousHolidayProvider } = loadHolidays();
     const provider = new ReligiousHolidayProvider(baseProvider("ita", "Primary date"), ["christianity"],
         (text) => text, {
@@ -520,7 +520,13 @@ test("reapplying calendar settings preserves same-date order and truncation", ()
     provider.setCountries(countries);
     provider.setPluginIds(["custom:second", "custom:first"]);
     const expected = answerFor(provider)[0];
-    assert.equal(expected.get("12/25").name.length, 300);
+    // T1183: the old 300-character bound on the whole day cut the second
+    // plugin's observance off; each calendar's line now survives intact
+    const lines = expected.get("12/25").name.split("\n");
+    for (const id of ["custom:first", "custom:second"]) {
+        assert.ok(lines.includes(`${"A".repeat(160)} (${id}${"N".repeat(75)})`), id);
+    }
+    assert.ok(lines.every((line) => Array.from(line).length <= 300));
     const repeat = [
         () => provider.setEnabledIds(["christianity"]),
         () => provider.setCountries(countries),

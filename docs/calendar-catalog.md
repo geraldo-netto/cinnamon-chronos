@@ -72,6 +72,31 @@ declares. Chronos validates the file's structure, size, identifiers and text
 ([calendar-plugins.md](calendar-plugins.md)) but does not review its dates. The
 settings page shows the declared source and coverage and keeps imports local.
 
+## Overlapping entries
+
+When several calendars mark the same day, the cell and the selected-day
+column follow one identity contract (T1183):
+
+- An entry is identified by its calendar, its name and its civil date. Its
+  source is part of the displayed name: an additional country appends its
+  country and region, a religious calendar its religion, and an imported
+  calendar its own name. For example, the primary country's "Christmas Day"
+  and the built-in Christianity calendar's "Christmas Day (Christianity)" are
+  two entries.
+- A calendar repeating itself on one day is one entry. The same text from a
+  different calendar is never folded into the first; it is kept and qualified
+  with that calendar's identifier, e.g. "Dinner (Family) [plugin:family.two]".
+- Nothing is discarded because another calendar has an entry on the same day.
+  Each name is bounded on its own, and the day as a whole has a separate, much
+  larger bound that fits one entry from every calendar the settings admit, so
+  one calendar's long names cannot cut another calendar's entries off.
+- Day classification is the union of the entries' claims: any public holiday
+  makes the day non-working, a full public holiday outranks a partial one, and
+  religious observances make no non-working claim. An imported event makes the
+  claim only when its file marks it `nonWorking`.
+- Observed and actual dates are separate entries on their own dates, under the
+  names their provider gives them.
+
 ## Deferred and unsupported
 
 These entries stay out of the catalog until the recorded decision changes.

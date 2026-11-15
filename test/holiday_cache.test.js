@@ -1218,7 +1218,7 @@ test("the month-match memo keeps the months being read, not the first seen", () 
 test("the shared same-day join bounds, deduplicates and orders", () => {
     const {
         joinHolidayEntry, withHolidayFlag, sameHolidayFlags,
-        MAX_HOLIDAY_NAME_LENGTH
+        MAX_HOLIDAY_NAME_LENGTH, MAX_JOINED_HOLIDAY_NAME_LENGTH
     } = require(holidayRecordPath);
 
     // a first row is the row, with one flag order
@@ -1238,7 +1238,8 @@ test("the shared same-day join bounds, deduplicates and orders", () => {
     for (let i = 0; i < 200; i++) {
         cell = joinHolidayEntry(cell, "Observance " + i, ["religious_holiday"]);
     }
-    assert.ok(Array.from(cell.name).length <= MAX_HOLIDAY_NAME_LENGTH);
+    assert.ok(Array.from(cell.name).length <= MAX_JOINED_HOLIDAY_NAME_LENGTH);
+    assert.ok(cell.name.split("\n").every((line) => Array.from(line).length <= MAX_HOLIDAY_NAME_LENGTH));
 
     // Public rows must agree the day is partial; tagging one row public
     // leaves its partial-day claim alone.
@@ -1259,6 +1260,7 @@ test("the shared same-day join bounds, deduplicates and orders", () => {
 test("a holiday name cannot grow without bound", () => {
     const { HolidayCache } = loadHolidays();
     const { clampHolidayName, MAX_HOLIDAY_NAME_LENGTH } = require(holidayCachePath);
+    const { MAX_JOINED_HOLIDAY_NAME_LENGTH } = require(holidayRecordPath);
     const cache = new HolidayCache((_country, done) => done({ years: {}, holidays: [] }), () => {});
 
     assert.equal(clampHolidayName("Christmas"), "Christmas");
@@ -1273,12 +1275,12 @@ test("a holiday name cannot grow without bound", () => {
     assert.doesNotMatch(clamped, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
 
     // a provider repeating itself on the same date is what grows the cell
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 600; i++) {
         cache.addUnique({ year: 2026, month: 1, day: 1, region: "global", name: "Holiday " + i, flags: [] });
     }
 
     assert.equal(cache.data.length, 1, "same date, same region: one row");
-    assert.ok(cache.data[0].name.length <= MAX_HOLIDAY_NAME_LENGTH,
+    assert.ok(cache.data[0].name.length <= MAX_JOINED_HOLIDAY_NAME_LENGTH,
         "the joined name stays inside the cap");
 });
 
@@ -3497,21 +3499,17 @@ test("merging same-day holiday rows keeps the flag count inside the loader's bou
 // same-day row evicted the month memo for a string that had not moved.
 test("a same-day row that cannot lengthen the clamped name leaves the memo alone", () => {
     const { HolidayCache } = loadHolidays();
-    const makeCache = () =>
-        new HolidayCache((_country, done) => done({ years: {}, holidays: [] }), () => {});
+    const { MAX_JOINED_HOLIDAY_NAME_LENGTH } = require(holidayRecordPath);
     const row = (name) => ({ year: 2026, month: 1, day: 1, region: "global", name, flags: [] });
-
-    // read the bound off the clamp rather than importing it: holidayCache.js
-    // cannot be required outside this fixture's GLib stubs (see T988)
-    const probe = makeCache();
-    probe.setPlace("ita", "global");
-    probe.addUnique(row("x".repeat(4000)));
-    const nameLimit = probe.data[0].name.length;
-    assert.ok(nameLimit > 0 && nameLimit < 4000, "the name is clamped at all");
-
-    const cache = makeCache();
+    const cache = new HolidayCache((_country, done) => done({ years: {}, holidays: [] }), () => {});
     cache.setPlace("ita", "global");
-    cache.addUnique(row("x".repeat(nameLimit)));
+
+    // fill the day to the joined bound (T1183 keeps it separate from, and far
+    // above, a single name's): past it the clamp cuts the trailing names off
+    let filler = 0;
+    while (Array.from(cache.data[0]?.name || "").length < MAX_JOINED_HOLIDAY_NAME_LENGTH) {
+        cache.addUnique(row("Filler observance " + filler++));
+    }
 
     let invalidations = 0;
     const realInvalidate = cache._invalidateMonth.bind(cache);
@@ -3520,20 +3518,20 @@ test("a same-day row that cannot lengthen the clamped name leaves the memo alone
         realInvalidate(single);
     };
 
-    // the first join genuinely changes the string — it gains the ellipsis the
-    // clamp writes — so it is a change and must invalidate
     cache.addUnique(row("Overflowing name one"));
-    assert.equal(invalidations, 1);
     const settled = cache.data[0].name;
+    const afterFirst = invalidations;
+    assert.ok(afterFirst <= 1, "at most the first overflowing join is a change");
 
     // every join after that re-clamps to the same bytes, and used to invalidate
     // the month memo anyway, once per row, forever
     cache.addUnique(row("Overflowing name two"));
     cache.addUnique(row("Overflowing name three"));
     assert.equal(cache.data[0].name, settled, "the clamped name cannot grow further");
-    assert.equal(invalidations, 1,
+    assert.equal(invalidations, afterFirst,
         "so no later row is a change, and the month memo is not rebuilt for nothing");
 });
+
 
 // T996: release() reset the region and clearPlace() did not, so two methods
 // that both mean "no place is selected" left the cache in two different states

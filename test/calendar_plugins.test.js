@@ -289,7 +289,8 @@ test("manifest event cap, dense array validation and tooltip bounds prevent ampl
     const validated = validateCalendarManifest(manifest({ events }));
     const entry = manifestMonthMap(validated, 2026, 1).get("1/1");
     assert.equal(entry.flags.length, 1);
-    assert.ok(entry.name.length <= 300);
+    assert.ok(Array.from(entry.name).length <= 4000, "T1183: the joined day keeps its own bound");
+    assert.ok(entry.name.split("\n").every((line) => Array.from(line).length <= 300));
     assert.throws(() => validateCalendarManifest(manifest({ events: events.concat(events[0]) })), /4096/);
     for (const value of [null, {}, new Array(1)]) {
         assert.throws(() => validateCalendarManifest(manifest({ events: value })), /events/);
@@ -742,4 +743,22 @@ test("both calendar plugin modules load through the Cinnamon sibling-import conv
         vm.runInContext(fs.readFileSync(path.join(root, `${file}.js`), "utf8"), context);
         assert.equal(vm.runInContext(expression, context), "function");
     }
+});
+
+test("T1183: identical text from two calendars stays two attributed observances", () => {
+    const registry = new CalendarRegistry();
+    const dinner = (name) => (year, month, done) =>
+        done(new Map([["12/25", { name, flags: ["calendar_observance"] }]]), "", "");
+    registry.register(adapter("plugin:family.one", { name: "Family", getHolidays: dinner("Dinner (Family)") }));
+    registry.register(adapter("plugin:family.two", { name: "Family", getHolidays: dinner("Dinner (Family)") }));
+    registry.register(adapter("plugin:repeat", { name: "Repeat",
+        getHolidays: dinner("Dinner (Family)\nDinner (Family)") }));
+    let result;
+    registry.getHolidays(2026, 12, (map) => { result = map.get("12/25").name.split("\n"); });
+    assert.deepEqual(result, ["Dinner (Family)", "Dinner (Family) [plugin:family.two]",
+        "Dinner (Family) [plugin:repeat]"],
+        "T1183: never merged by title and date alone; one calendar repeating itself is one entry");
+    let again;
+    registry.getHolidays(2026, 12, (map) => { again = map.get("12/25").name.split("\n"); });
+    assert.deepEqual(again, result, "attribution is stable across requests");
 });

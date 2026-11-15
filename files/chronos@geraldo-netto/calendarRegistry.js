@@ -128,8 +128,23 @@ function acceptAnswer(state, map, error, provider, year, month) {
     }
 }
 
+// Identity is the calendar, the name and the civil date. A calendar repeating
+// itself on one day is one entry; the same text from another calendar is a
+// different observance and is never folded into the first. Sources already name
+// themselves -- "Christmas Day (Christianity)", "Dinner (Family)" -- so this only
+// acts when two calendars render identically, and adds the calendar's id.
+function attributedName(owners, key, name, adapter) {
+    const owner = owners.get(`${key}\n${name}`);
+    if (owner === undefined || owner === adapter.id) {
+        owners.set(`${key}\n${name}`, adapter.id);
+        return name;
+    }
+    return `${name} [${adapter.id}]`;
+}
+
 function combinedAnswer(states) {
     const map = new Map();
+    const owners = new Map();
     const providers = new Set();
     let error = "";
     for (const state of states) {
@@ -138,7 +153,10 @@ function combinedAnswer(states) {
             providers.add(state.provider);
         }
         for (const [key, entry] of state.map) {
-            map.set(key, HolidayRecord.joinHolidayEntry(map.get(key), entry.name, entry.flags));
+            for (const name of entry.name.split("\n")) {
+                map.set(key, HolidayRecord.joinHolidayEntry(map.get(key),
+                    attributedName(owners, key, name, state.adapter), entry.flags));
+            }
         }
     }
     return { map, error, provider: Array.from(providers).join(", ") };

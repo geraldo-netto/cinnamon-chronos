@@ -50,6 +50,12 @@ var MAX_HOLIDAY_FLAG_LENGTH = 64; // NOSONAR [S3504] -- GJS importer export
 // the string without limit; a megabyte of tooltip stalls the compositor on
 // layout. Real names are a few words, and this is the whole joined cell.
 var MAX_HOLIDAY_NAME_LENGTH = 300; // NOSONAR [S3504] -- GJS importer export
+// A day's joined names are bounded separately, and much higher: one entry from
+// every calendar the settings admit -- seventeen countries, eleven religions and
+// thirty-two imports -- fits at ordinary name lengths, so the clamp no longer
+// cuts later calendars' observances off a busy day (T1183). Each joined name is
+// still clamped to MAX_HOLIDAY_NAME_LENGTH on its own.
+var MAX_JOINED_HOLIDAY_NAME_LENGTH = 4000; // NOSONAR [S3504] -- GJS importer export
 
 function compareCodeUnits(left, right) {
     if (left < right) {
@@ -120,8 +126,8 @@ function joinHolidayEntry(existing, name, flags) {
         return monthHolidayEntry(existing.name, merged);
     }
 
-    return monthHolidayEntry(clampHolidayName(existing.name + "\n" + name),
-        merged);
+    return monthHolidayEntry(TextUtils.clampText(existing.name + "\n" + clampHolidayName(name),
+        MAX_JOINED_HOLIDAY_NAME_LENGTH), merged);
 }
 
 function sameHolidayFlags(left, right) {
@@ -289,7 +295,7 @@ if (typeof module !== "undefined") {
     module.exports = { validDateParts, validHolidaySpan, holidaySpanDays, holidayOverlapsYear, nonBlankText,
         publicHolidayFlags, normalizeProviderFlags, RESERVED_PROVIDER_FLAGS,
         validHolidayFlags, MAX_HOLIDAY_SPAN_DAYS, MAX_HOLIDAYS_PER_YEAR, MAX_EXPANDED_HOLIDAY_ROWS,
-        MAX_HOLIDAY_FLAGS, MAX_HOLIDAY_FLAG_LENGTH, MAX_HOLIDAY_NAME_LENGTH,
+        MAX_HOLIDAY_FLAGS, MAX_HOLIDAY_FLAG_LENGTH, MAX_HOLIDAY_NAME_LENGTH, MAX_JOINED_HOLIDAY_NAME_LENGTH,
         clampHolidayName, compareCodeUnits, mergeHolidayFlags, withHolidayFlag,
         joinHolidayEntry, sameHolidayFlags,
         HolidayRecordContract };
