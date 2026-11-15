@@ -1751,6 +1751,33 @@ process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(s
         self.assertEqual(self.widget.status.text, "Imported Community calendar. It is enabled.")
         self.assertFalse(self.widget.enable_button.get_visible())
 
+    def test_t1357_a_failed_import_says_why(self):
+        # one sentence for every failure asked for fewer than 32 files even
+        # when the file was only malformed, and never said what was wrong
+        bad_name = manifest("example.badname", self.current, self.current)
+        bad_name["events"][0]["name"] = ""
+        cases = {
+            "not JSON": "not a valid calendar: Expecting value: line 1 column 1",
+            json.dumps(bad_name): "not a valid calendar: event.name: invalid text length",
+        }
+        for text, expected in cases.items():
+            source = self.root / "candidate.json"
+            source.write_text(text)
+            with mock.patch.object(self.widget, "_choose_import", return_value=str(source)):
+                self.widget._on_import()
+            self.assertIn(expected, self.widget.status.text)
+            self.assertNotIn("32", self.widget.status.text, "the cap is not blamed for a bad file")
+        with mock.patch.object(self.widget, "_choose_import", return_value=str(self.root / "missing.json")):
+            self.widget._on_import()
+        self.assertIn("could not be read or copied (No such file or directory)", self.widget.status.text)
+        self.assertEqual(self.widget_module.import_failure_text(ValueError("Calendar plugin directory: at most 32 calendars "
+                                                               "can be installed")),
+                         "The calendar could not be imported: 32 calendars are already installed. "
+                         "Unavailable calendars lets you remove old files.")
+        self.assertEqual(self.widget_module.import_failure_text(ValueError("x\u2028" + "y" * 300)),
+                         "The calendar could not be imported because the file is not a valid calendar: x "
+                         + "y" * 198 + ".", "bounded and free of line controls")
+
     def test_t1179_malformed_import_offers_nothing(self):
         source = self.root / "broken.json"
         source.write_text("not JSON")

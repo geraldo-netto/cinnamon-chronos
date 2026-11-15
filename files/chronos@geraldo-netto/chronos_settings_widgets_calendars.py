@@ -419,6 +419,29 @@ class AdditionalCountryList(JSONSettingsList):
             dialog.destroy()
 
 
+IMPORT_DETAIL_LIMIT = 200
+
+
+def import_failure_text(error):
+    """Why an import failed, in words the user can act on (T1357).
+
+    It used to be one sentence for every failure, asking for a valid file and
+    fewer than 32 installed ones even when the file was simply malformed. The
+    validator's detail names the field and what it expected; it is untranslated
+    technical text, so it is bounded and stripped of controls.
+    """
+    detail = str(error).removeprefix("Calendar plugin ").strip()
+    if "at most 32 calendars" in detail:
+        return _("The calendar could not be imported: 32 calendars are already installed. "
+                 "Unavailable calendars lets you remove old files.")
+    if isinstance(error, OSError):
+        detail = error.strerror or detail
+        template = _("The calendar could not be imported: the file could not be read or copied (%s).")
+    else:
+        template = _("The calendar could not be imported because the file is not a valid calendar: %s.")
+    return template % plugin_data.CONTROL_TEXT.sub(" ", detail)[:IMPORT_DETAIL_LIMIT]
+
+
 def coverage_text(coverage):
     return _("Coverage: %(from)s–%(through)s") % {"from": coverage["from"], "through": coverage["through"]} \
         if coverage else _("Coverage unknown")
@@ -876,7 +899,7 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         except (OSError, ValueError, UnicodeError) as error:
             LOGGER.warning("Calendar import failed: %s", error)
             if not self._destroyed:
-                self.status.set_text(_("The calendar could not be imported. Choose a valid calendar JSON file and ensure fewer than 32 files are installed; Unavailable calendars lets you remove old files."))
+                self.status.set_text(import_failure_text(error))
             return
         if self._destroyed:
             return
