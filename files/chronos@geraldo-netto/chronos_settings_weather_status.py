@@ -20,8 +20,10 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 import re
+import stat
 from typing import Callable, Optional
 
 from chronos_text import sanitize_control_characters, valid_unicode
@@ -87,12 +89,23 @@ class LocationStatusFile:
         self._handler = 0
         self._callback: Optional[Callable[[], None]] = None
 
+    # Read from GTK callbacks, so it must not block or be redirected: a FIFO
+    # or a symlink planted at the path is refused, as the plugin reader does
+    # (T1333).
     def read(self) -> Optional[dict]:
         try:
-            with open(self.path, "rb") as status:
+            descriptor = os.open(self.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except OSError:
+            return None
+        try:
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                return None
+            with os.fdopen(descriptor, "rb", closefd=False) as status:
                 raw = status.read(MAX_STATUS_BYTES + 1)
         except OSError:
             return None
+        finally:
+            os.close(descriptor)
         return parse_location_status(raw)
 
     def watch(self, callback: Callable[[], None]) -> bool:

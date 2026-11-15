@@ -1180,6 +1180,22 @@ class WeatherLocationRuntimeStatusTest(unittest.TestCase):
         status = self.module.weather_status.parse_location_status(raw)
         self.assertEqual(status["place"], "Genova ailatI")
 
+    def test_t1333_a_fifo_or_symlink_status_file_is_not_followed(self):
+        import os
+        target = self.path.with_name("elsewhere.json")
+        self.addCleanup(target.unlink, missing_ok=True)
+        target.write_text(json.dumps({"version": 1, "query": "Genoa", "error": "",
+                                      "place": {"name": "Spoofed", "timezone": ""}}))
+        self.path.unlink(missing_ok=True)
+        os.symlink(target, self.path)
+        source = self.module.weather_status.LocationStatusFile(self.path)
+        self.assertIsNone(source.read(), "a symlink is not followed")
+        self.path.unlink()
+        os.mkfifo(self.path)
+        started = time.monotonic()
+        self.assertIsNone(source.read(), "a FIFO is refused, not waited on")
+        self.assertLess(time.monotonic() - started, 1)
+
     def test_t1178_age_wording_matches_the_popup(self):
         age = self.module.weather_age_text
         self.assertEqual(age(None, 1000), "")

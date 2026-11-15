@@ -174,11 +174,17 @@ function _parseCacheFile(contents, ok) {
 // any size land first. Ask the filesystem how big it is and refuse before
 // issuing the read; the post-read check in _parseCacheFile stays as the
 // backstop for a file that grew between the two calls.
-const FILE_SIZE_ATTRIBUTE = "standard::size";
+const FILE_INFO_ATTRIBUTES = "standard::size,standard::type";
 
+// Only a regular file is read: a FIFO planted at the path would park a Gio
+// worker and stall that file's queue, and a symlink would redirect the read
+// (T1333).
 function _cacheFileWithinCap(source, result) {
-    const size = source.query_info_finish(result).get_size();
-    return !tooBig(size, MAX_CACHE_FILE_BYTES, "the holiday cache file");
+    const info = source.query_info_finish(result);
+    if (info.get_file_type() !== Gio.FileType.REGULAR) {
+        return false;
+    }
+    return !tooBig(info.get_size(), MAX_CACHE_FILE_BYTES, "the holiday cache file");
 }
 
 // The stat below answers "is there a cache file, and how big is it" in one
@@ -190,7 +196,7 @@ function _cacheFileWithinCap(source, result) {
 // first run, where the cache has simply never been written, off the error log.
 // That is this branch's job now.
 function _whenCacheFileIsSane(file, callback, proceed) {
-    file.query_info_async(FILE_SIZE_ATTRIBUTE, Gio.FileQueryInfoFlags.NONE,
+    file.query_info_async(FILE_INFO_ATTRIBUTES, Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS,
         GLib.PRIORITY_DEFAULT, null, (source, result) => {
             let within = false;
             try {

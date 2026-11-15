@@ -1037,7 +1037,7 @@ test("a repository read landing after release restores no cache snapshot", () =>
         query_info_async(_attributes, _flags, _priority, _cancellable, callback) {
             settleStat = () => callback(this, { ok: true });
         },
-        query_info_finish: () => ({ get_size: () => payload.length }),
+        query_info_finish: () => ({ get_file_type: () => 1, get_size: () => payload.length }),
         load_contents_async(_cancellable, callback) {
             settleLoad = () => callback(this, { ok: true });
         },
@@ -2613,7 +2613,7 @@ test("concurrent country loads share the repository's first file read", () => {
         query_info_async(_attributes, _flags, _priority, _cancellable, callback) {
             callback(this, { ok: true });
         },
-        query_info_finish: () => ({ get_size: () => contents.length }),
+        query_info_finish: () => ({ get_file_type: () => 1, get_size: () => contents.length }),
         load_contents_async(_cancellable, callback) {
             reads.push(() => callback(this, { ok: true }));
         },
@@ -2651,7 +2651,7 @@ test("an etag retry preserves a newer independent snapshot of the same country",
             callback(this, { ok: true });
         },
         query_info_finish() {
-            return { get_size: () => Buffer.byteLength(contents) };
+            return { get_file_type: () => 1, get_size: () => Buffer.byteLength(contents) };
         },
         load_contents_async(_cancellable, callback) {
             callback(this, { ok: true });

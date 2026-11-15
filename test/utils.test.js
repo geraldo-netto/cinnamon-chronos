@@ -126,7 +126,8 @@ function loadUtils(options = "") {
             },
             Gio: {
                 FileCreateFlags: { NONE: 0, REPLACE_DESTINATION: 2 },
-                FileQueryInfoFlags: { NONE: 0 },
+                FileQueryInfoFlags: { NONE: 0, NOFOLLOW_SYMLINKS: 1 },
+                FileType: { REGULAR: 1, SYMBOLIC_LINK: 2, SPECIAL: 4 },
                 Cancellable: LocaleCancellable,
                 BufferedOutputStream: {
                     new_sized(raw) {
@@ -465,7 +466,7 @@ function deferredCacheFile(pending) {
         query_info_async(_attributes, _flags, _priority, _cancellable, callback) {
             pending.push(() => callback(this, {}));
         },
-        query_info_finish: () => ({ get_size: () => 2 }),
+        query_info_finish: () => ({ get_file_type: () => 1, get_size: () => 2 }),
         load_contents_async(_cancellable, callback) {
             pending.push(() => callback(this, {}));
         },
@@ -477,6 +478,27 @@ function deferredCacheFile(pending) {
     };
 }
 
+test("T1333: a cache path that is not a regular file is never read", () => {
+    const utils = loadIoUtils();
+    for (const type of [global.imports.gi.Gio.FileType.SPECIAL, global.imports.gi.Gio.FileType.SYMBOLIC_LINK]) {
+        const pending = [];
+        const file = deferredCacheFile(pending);
+        let flags = null;
+        const query = file.query_info_async;
+        file.query_info_async = function(attributes, queryFlags, ...rest) {
+            flags = queryFlags;
+            return query.call(this, attributes, queryFlags, ...rest);
+        };
+        file.query_info_finish = () => ({ get_file_type: () => type, get_size: () => 2 });
+        file.load_contents_async = () => assert.fail("a FIFO or symlink is not opened");
+        const replies = [];
+        utils.readJsonFileAsync(file, (data) => replies.push(data));
+        while (pending.length) pending.shift()();
+        assert.deepEqual(replies, [{}]);
+        assert.equal(flags, global.imports.gi.Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, "a symlink is not followed");
+    }
+});
+
 test("cache read failures settle once even when their diagnostics fail", () => {
     const utils = loadIoUtils();
     global.logError = () => { throw new Error("diagnostics unavailable"); };
@@ -487,7 +509,7 @@ test("cache read failures settle once even when their diagnostics fail", () => {
         load_contents_async: fail,
         load_contents_finish: fail,
         malformed: () => [true, Buffer.from("{")],
-        oversized: () => ({ get_size: () => utils.MAX_CACHE_FILE_BYTES + 1 })
+        oversized: () => ({ get_file_type: () => 1, get_size: () => utils.MAX_CACHE_FILE_BYTES + 1 })
     };
     for (const [stage, implementation] of Object.entries(failures)) {
         const pending = [];
@@ -1682,11 +1704,11 @@ test("an oversized cache file is refused before it is read", () => {
     let loads = 0;
     const file = {
         query_info_async(attributes, _flags, _priority, _cancellable, callback) {
-            assert.equal(attributes, "standard::size");
+            assert.equal(attributes, "standard::size,standard::type");
             callback(this, {});
         },
         query_info_finish() {
-            return { get_size: () => utils.MAX_CACHE_FILE_BYTES + 1 };
+            return { get_file_type: () => 1, get_size: () => utils.MAX_CACHE_FILE_BYTES + 1 };
         },
         load_contents_async(_cancellable, callback) {
             loads++;
@@ -1722,7 +1744,7 @@ test("a cache file that grows past the cap after the stat is still refused", () 
         },
         // small when asked, oversized when read
         query_info_finish() {
-            return { get_size: () => 12 };
+            return { get_file_type: () => 1, get_size: () => 12 };
         },
         load_contents_async(_cancellable, callback) {
             callback(this, {});
@@ -1884,7 +1906,7 @@ test("readJsonFileAsync reads off the main loop and never throws at the caller",
             if (options.missing) {
                 throw new Error("Error opening file /cache/holidays.json: No such file or directory");
             }
-            return { get_size: () => Buffer.byteLength(contents || "") };
+            return { get_file_type: () => 1, get_size: () => Buffer.byteLength(contents || "") };
         },
         load_contents_async(_cancellable, callback) {
             if (options.throwOnCall) {
