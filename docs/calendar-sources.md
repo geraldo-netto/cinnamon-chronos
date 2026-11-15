@@ -21,6 +21,7 @@ observances together when verified coverage changes.
 | Judaism | 1–9999 | Existing arithmetic Hebrew calendar and Omer calculation |
 | Shinto | 1–9999 | Existing fixed Gregorian observances |
 | Islam, Hinduism, Buddhism, Sikhism, Jainism, Taoism | 2025–2027 | Bounded published dates |
+| Umbanda | 1–9999 | Documented annual FUCESP Orixá dates and TUCTVC's Oxalá on 25 December |
 | Bahá'í Faith | 1844–2064 | Existing pre-2015 Western convention, then published Naw-Rúz dates; Ridván derived from Naw-Rúz |
 
 These are the shipped calendars' computational and data limits. They do not

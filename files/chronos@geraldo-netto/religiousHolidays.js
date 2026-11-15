@@ -7,8 +7,8 @@
 // This program comes with ABSOLUTELY NO WARRANTY. See the LICENSE file beside
 // this one, or <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>.
 
-// Religious observances for the ten largest religions, computed locally — no
-// network, no provider.
+// Religious observances for the built-in religious calendars listed in
+// religiousCatalog.js, computed locally — no network, no provider.
 //
 // Three kinds of date live here. Movable Christian feasts come from the
 // Gregorian computus. The Hebrew observances come from hebrewCalendar.js, which
