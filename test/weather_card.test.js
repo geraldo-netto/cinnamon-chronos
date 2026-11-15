@@ -422,3 +422,13 @@ test("T1178: the status writer creates a private cache directory", () => {
         ["write", "/private/cache/chronos@geraldo-netto/weather-location-status-7.json", "Genoa"]],
     "T1260: one file per instance, and an unsafe instance id writes nothing");
 });
+
+// T1349: one ellipsized line cut long zones off the heading that shows them
+test("T1349: the place and zone heading wraps instead of cutting the zone", () => {
+    const view = new WeatherCardView({ add_actor() {} });
+    const text = view.title.get_clutter_text();
+    assert.equal(text.line_wrap, true);
+    assert.equal(text.line_wrap_mode, global.imports.gi.Pango.WrapMode.WORD_CHAR);
+    assert.equal(text.ellipsize, global.imports.gi.Pango.EllipsizeMode.NONE);
+    view.destroy();
+});

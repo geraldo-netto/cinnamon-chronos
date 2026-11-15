@@ -95,6 +95,24 @@
         checks.push("T1229 native weather timezone validation");
     }
 
+    // T1349: one ellipsized line cut a long place's zone short
+    async function checkLongHeading() {
+        const card = applet._weatherCard;
+        try {
+            card.update({ ...weatherFixture(), place: { name: "Ciudad Autónoma de Buenos Aires",
+                timezone: "America/Argentina/Buenos_Aires" } });
+            layout.reflow({ workAreaWidth: 1920, workAreaHeight: 1080 });
+            await settle();
+            const layoutText = card.title.get_clutter_text().get_layout();
+            assert(card.title.text === "Ciudad Autónoma de Buenos Aires (America/Argentina/Buenos_Aires)",
+                "T1349: the heading names the long zone");
+            assert(!layoutText.is_ellipsized(), "T1349: the zone is not cut off");
+        } finally {
+            card.update(weatherFixture());
+        }
+        checks.push("T1349 long zone heading");
+    }
+
     function failedWeather(overrides = {}) {
         return { ...weatherFixture(), error: "Weather service unavailable", ...overrides };
     }
@@ -373,6 +391,7 @@
             checkWeatherCard();
             await checkWeatherCardBounds();
             checkWeatherTimezone();
+            await checkLongHeading();
             await checkWeatherActions();
             await checkWidths();
             await checkAstronomyPairs();

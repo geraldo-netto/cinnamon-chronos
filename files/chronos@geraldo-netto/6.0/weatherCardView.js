@@ -53,10 +53,21 @@ class WeatherCardView {
         return label;
     }
 
+    // "Place (Zone)" wraps within its cap rather than ellipsizing: one line
+    // cut "Indianapolis (America/Indiana/Indianapolis)" before the zone it
+    // exists to show (T1349). WORD_CHAR breaks a zone that has no spaces.
+    _headingLabel(parent) {
+        const label = this._label(parent, "calendar-context-heading");
+        const text = label.get_clutter_text();
+        text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+        text.ellipsize = Pango.EllipsizeMode.NONE;
+        return label;
+    }
+
     _build() {
         const heading = new St.BoxLayout({ style_class: "calendar-weather-heading" });
         this.actor.add_actor(heading);
-        this.title = this._label(heading, "calendar-context-heading", false);
+        this.title = this._headingLabel(heading);
         this.temperature = this._label(heading, "calendar-weather-temperature", false);
         this.details = this._label(this.actor, "calendar-weather-details");
         this.status = this._label(this.actor, "calendar-weather-status");

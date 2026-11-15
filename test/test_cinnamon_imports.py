@@ -166,6 +166,7 @@ class NativeImportHarnessTests(unittest.TestCase):
             "T1172 Chronos settings routing", "T1226 compact local weather card",
             "T1228 bounded multiline weather card",
             "T1229 native weather timezone validation",
+            "T1349 long zone heading",
             "T1231 native weather recovery actions",
             "T1173 native responsive columns",
             "T1224 paired astronomy at two font sizes",
