@@ -898,7 +898,7 @@ class ClocksList(JSONSettingsList):
 
     def _dialog_state_error(self, revision, adding):
         if revision != self._settings_revision:
-            return "World clocks changed while this dialog was open. Reopen Add or Edit to continue."
+            return _("World clocks changed while this dialog was open. Reopen Add or Edit to continue.")
         if adding and self.model.iter_n_children(None) >= MAX_CLOCKS:
             return CLOCK_LIMIT_MESSAGE
         return ""

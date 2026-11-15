@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: chronos@geraldo-netto 0.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/geraldo-netto/cinnamon-chronos/issues\n"
-"POT-Creation-Date: 2026-11-15 01:56+0100\n"
+"POT-Creation-Date: 2026-11-15 02:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -997,6 +997,16 @@ msgid ""
 " such as %2d are unavailable."
 msgstr ""
 
+#: chronos_settings_widgets_calendars.py:31
+msgid "The calendar settings could not be saved. Choose Refresh to try again."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:32
+msgid ""
+"At most 32 calendars can be selected. Disable a calendar or clear a "
+"selection under Unavailable calendars."
+msgstr ""
+
 #. 6.0->settings-schema.json->region_aus->options
 #. 6.0->settings-schema.json->region_bel->options
 #. 6.0->settings-schema.json->region_can->options
@@ -1007,51 +1017,231 @@ msgstr ""
 #. 6.0->settings-schema.json->region_che->options
 #. 6.0->settings-schema.json->region_gbr->options
 #. 6.0->settings-schema.json->region_usa->options
-#: chronos_settings_widgets_calendars.py:121
-#: chronos_settings_widgets_calendars.py:187
-#: chronos_settings_widgets_calendars.py:188
+#: chronos_settings_widgets_calendars.py:125
+#: chronos_settings_widgets_calendars.py:193
+#: chronos_settings_widgets_calendars.py:194
 msgid "Nationwide only"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:142
+#: chronos_settings_widgets_calendars.py:146
 msgid "Unavailable region"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:162
+#: chronos_settings_widgets_calendars.py:168
 msgid ""
 "Enable at most 16 country/region pairs. Choose Nationwide only for national "
 "holidays."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:241
-#: chronos_settings_widgets_calendars.py:287
+#: chronos_settings_widgets_calendars.py:245
+msgid "At most 64 country/region pairs can be stored. Remove a pair first."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:247
+#: chronos_settings_widgets_calendars.py:293
 msgid "Choose a supported country and region, or Nationwide only."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:464
-#: chronos_settings_widgets_calendars.py:533
-msgid "Delete imported file"
+#: chronos_settings_widgets_calendars.py:250
+msgid "This country/region pair is already listed. Edit the existing pair."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:796
-#, python-format
-msgid "Delete imported calendar “%s”?"
+#: chronos_settings_widgets_calendars.py:252
+msgid ""
+"At most 16 country/region pairs can be enabled. Disable another pair first."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:809
+#: chronos_settings_widgets_calendars.py:303
+msgid ""
+"Country calendars changed while this dialog was open. Reopen Add or Edit to "
+"continue."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:328
+msgid "Add country calendar"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:328
+msgid "Edit country calendar"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:332
+#: chronos_settings_widgets_calendars.py:719
+#: chronos_settings_widgets_calendars.py:816
 #: chronos_settings_widgets_worldclocks.py:957
 msgid "Cancel"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:810
+#: chronos_settings_widgets_calendars.py:332
+msgid "Save"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:343
+#, python-format
+msgid "Coverage: %(from)s–%(through)s"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:344
+msgid "Coverage unknown"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:348
+msgid "Computed by Chronos"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:349
+msgid "Dates from the issuing authority"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:350
+msgid "Dates from institutional planning guides"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:351
+msgid "Dates from named community sources"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:352
+msgid "Dates from a national tourism reference"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:403
+msgid "Enabled, but unavailable this year"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:403
+msgid "Unavailable this year"
+msgstr ""
+
+#. 6.0->settings-schema.json->extra-country-calendars->columns->title
+#: chronos_settings_widgets_calendars.py:420
+msgid "Enabled"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:420
+msgid "Available, not enabled"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:470
+msgid "Import JSON"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:471
+#: chronos_settings_widgets_calendars.py:540
+msgid "Delete imported file"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:472
+msgid "Refresh"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:486
+msgid "Enable calendar"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:513
+msgid "The imported calendar is enabled."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:517
+msgid "Unavailable calendars"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:544
+msgid "Enabled, but not loaded"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:545
+msgid "Clear selection"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:553
+msgid "Invalid calendar file"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:570
+msgid "Not loaded"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:695
+msgid ""
+"Some installed calendars could not be loaded. Check Unavailable calendars to"
+" manage their files and selections."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:697
+msgid ""
+"No installed calendars cover this year. Import a calendar to add choices, or"
+" manage files under Unavailable calendars."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:698
+msgid "Calendars unavailable for this year are hidden."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:719
+msgid "Import"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:724
+msgid "JSON calendar files"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:733
+msgid "Import calendar"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:764
+msgid ""
+"The calendar could not be imported. Choose a valid calendar JSON file and "
+"ensure fewer than 32 files are installed; Unavailable calendars lets you "
+"remove old files."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:768
+#, python-format
+msgid "Imported %s."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:779
+#, python-format
+msgid ""
+"It has no dates for this year (%s), so it is listed under Unavailable "
+"calendars."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:783
+msgid "It is enabled."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:786
+msgid "It is available but not enabled."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:803
+#, python-format
+msgid "Delete imported calendar “%s”?"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:817
 msgid "Delete file"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:813
+#: chronos_settings_widgets_calendars.py:820
 #, python-format
 msgid ""
 "This deletes %s from Chronos and removes its selection. To hide events "
 "without deleting the file, cancel and turn off the calendar."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:838
+msgid "The calendar could not be removed. Refresh the choices and try again."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:847
+msgid ""
+"The calendar file was deleted, but the calendar settings could not be saved."
+" Choose Refresh to try again."
 msgstr ""
 
 #: chronos_settings_widgets_formats.py:60
@@ -1264,6 +1454,12 @@ msgstr ""
 #: chronos_settings_widgets_worldclocks.py:792
 #, python-format
 msgid "2 built-in clocks · %(count)d of %(limit)d additional clocks"
+msgstr ""
+
+#: chronos_settings_widgets_worldclocks.py:901
+msgid ""
+"World clocks changed while this dialog was open. Reopen Add or Edit to "
+"continue."
 msgstr ""
 
 #: chronos_settings_widgets_worldclocks.py:955
@@ -2532,10 +2728,6 @@ msgid ""
 "Show public holidays from additional countries alongside the primary "
 "country. Choose a named region or Nationwide only. Each enabled country may "
 "be sent to the holiday services."
-msgstr ""
-
-#. 6.0->settings-schema.json->extra-country-calendars->columns->title
-msgid "Enabled"
 msgstr ""
 
 #. 6.0->settings-schema.json->about-button->description

@@ -28,7 +28,8 @@ LOGGER = logging.getLogger("chronos@geraldo-netto.settings")
 REVISION_KEY = "calendar-plugins-revision"
 # Refresh rewrites the revision, and Cinnamon saves the whole settings file on
 # every write, so it is also the retry for any earlier write that failed.
-SETTINGS_NOT_SAVED = "The calendar settings could not be saved. Choose Refresh to try again."
+SETTINGS_NOT_SAVED = _("The calendar settings could not be saved. Choose Refresh to try again.")
+SELECTION_CAPACITY = _("At most 32 calendars can be selected. Disable a calendar or clear a selection under Unavailable calendars.")
 
 
 def _country_row(raw):
@@ -241,14 +242,14 @@ class AdditionalCountryList(JSONSettingsList):
 
     def _selection_error(self, rows):
         if len(rows) > 64:
-            return "At most 64 country/region pairs can be stored. Remove a pair first."
+            return _("At most 64 country/region pairs can be stored. Remove a pair first.")
         if any(self._canonical_row(row) is None for row in rows):
             return _("Choose a supported country and region, or Nationwide only.")
         pairs = {(row["country"], row["region"]) for row in rows}
         if len(pairs) != len(rows):
-            return "This country/region pair is already listed. Edit the existing pair."
+            return _("This country/region pair is already listed. Edit the existing pair.")
         if sum(row["enabled"] for row in rows) > 16:
-            return "At most 16 country/region pairs can be enabled. Disable another pair first."
+            return _("At most 16 country/region pairs can be enabled. Disable another pair first.")
         return ""
 
     def list_changed(self, *args):
@@ -299,7 +300,7 @@ class AdditionalCountryList(JSONSettingsList):
         if self._closed:
             return False
         if revision != self._settings_revision:
-            self.status.set_text("Country calendars changed while this dialog was open. Reopen Add or Edit to continue.")
+            self.status.set_text(_("Country calendars changed while this dialog was open. Reopen Add or Edit to continue."))
             return False
         return True
 
@@ -324,11 +325,11 @@ class AdditionalCountryList(JSONSettingsList):
         # during the nested GTK loop. The revision fence rejects that result.
         revision = self._settings_revision
         info = list(info) if info is not None else None
-        dialog = Gtk.Dialog(title="Add country calendar" if info is None else "Edit country calendar",
+        dialog = Gtk.Dialog(title=_("Add country calendar") if info is None else _("Edit country calendar"),
                             transient_for=self.get_toplevel(), modal=True, destroy_with_parent=True)
         self._dialog = dialog
         try:
-            dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Save", Gtk.ResponseType.OK)
+            dialog.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL, _("Save"), Gtk.ResponseType.OK)
             fields = self._dialog_fields(dialog, info)
             if self._closed:
                 return None
@@ -339,15 +340,16 @@ class AdditionalCountryList(JSONSettingsList):
 
 
 def coverage_text(coverage):
-    return f'Coverage: {coverage["from"]}–{coverage["through"]}' if coverage else "Coverage unknown"
+    return _("Coverage: %(from)s–%(through)s") % {"from": coverage["from"], "through": coverage["through"]} \
+        if coverage else _("Coverage unknown")
 
 
 REVIEW_TEXT = {
-    "computed": "Computed by Chronos",
-    "issuing-authority": "Dates from the issuing authority",
-    "planning-guide": "Dates from institutional planning guides",
-    "community-source": "Dates from named community sources",
-    "cultural-reference": "Dates from a national tourism reference",
+    "computed": _("Computed by Chronos"),
+    "issuing-authority": _("Dates from the issuing authority"),
+    "planning-guide": _("Dates from institutional planning guides"),
+    "community-source": _("Dates from named community sources"),
+    "cultural-reference": _("Dates from a national tourism reference"),
 }
 
 
@@ -398,7 +400,7 @@ class UnavailableCalendarNotice(SettingsWidget):
         SettingsWidget.__init__(self)
         identifier = key.removeprefix("religion-")
         coverage = plugin_data.builtin_coverage(identifier)
-        state = "Enabled, but unavailable this year" if settings.get_value(key) is True else "Unavailable this year"
+        state = _("Enabled, but unavailable this year") if settings.get_value(key) is True else _("Unavailable this year")
         self.label = Gtk.Label(label=f'{info.get("description", key)} · {state} · {religious_summary(identifier, coverage)}',
                                xalign=0)
         self.label.set_line_wrap(True)
@@ -415,7 +417,7 @@ def selected_ids(raw):
 
 
 def calendar_summary(manifest, enabled):
-    state = "Enabled" if enabled else "Available, not enabled"
+    state = _("Enabled") if enabled else _("Available, not enabled")
     return f'{state} · {manifest["category"]} · {manifest["source"]["name"]} · {coverage_text(manifest["coverage"])}'
 
 
@@ -465,9 +467,9 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.pack_start(actions, False, False, 0)
         buttons = (
-            ("Import JSON", self._on_import),
+            (_("Import JSON"), self._on_import),
             (_("Delete imported file"), self._on_remove),
-            ("Refresh", self._on_refresh),
+            (_("Refresh"), self._on_refresh),
         )
         for label, callback in buttons:
             button = Gtk.Button(label=label)
@@ -481,7 +483,7 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         pass
 
     def _build_enable_action(self):
-        self.enable_button = Gtk.Button(label="Enable calendar")
+        self.enable_button = Gtk.Button(label=_("Enable calendar"))
         self.pack_start(self.enable_button, False, False, 0)
         self.enable_button.set_no_show_all(True)
         self.enable_button.set_visible(False)
@@ -503,16 +505,16 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         if identifier in chosen:
             return
         if len(chosen) >= plugin_data.MAX_PLUGINS:
-            self.status.set_text("At most 32 calendars can be selected. Disable a calendar or clear a selection under Unavailable calendars.")
+            self.status.set_text(SELECTION_CAPACITY)
             return
         saved = self._save(lambda: self.set_value(chosen + [identifier]))
         self.on_setting_changed()
         if saved and not self._destroyed:
-            self.status.set_text("The imported calendar is enabled.")
+            self.status.set_text(_("The imported calendar is enabled."))
         self._report_unsaved(saved)
 
     def _build_unavailable(self):
-        expander = Gtk.Expander(label="Unavailable calendars")
+        expander = Gtk.Expander(label=_("Unavailable calendars"))
         self.pack_start(expander, False, False, 0)
         scroll = Gtk.ScrolledWindow()
         expander.add(scroll)
@@ -539,8 +541,8 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
             actions.pack_start(row.remove_button, False, False, 0)
             row.remove_button.connect("clicked", self._on_unavailable_remove, row)
         if identifier in chosen:
-            label.set_text(f"{name} · {detail} · Enabled, but not loaded")
-            row.clear_button = Gtk.Button(label="Clear selection")
+            label.set_text(f"{name} · {detail} · " + _("Enabled, but not loaded"))
+            row.clear_button = Gtk.Button(label=_("Clear selection"))
             actions.pack_start(row.clear_button, False, False, 0)
             row.clear_button.connect("clicked", self._on_clear_selection, identifier)
 
@@ -548,11 +550,11 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         path, manifest = entry["path"], entry["manifest"]
         identifier = path.stem if path.stem in selected_ids([path.stem]) else None
         if manifest is None:
-            name, detail = filename_display_text(path.name), "Invalid calendar file"
+            name, detail = filename_display_text(path.name), _("Invalid calendar file")
         else:
             name = manifest["name"]
             coverage = manifest["coverage"]
-            detail = f'Coverage: {coverage["from"]}–{coverage["through"]}'
+            detail = coverage_text(coverage)
         self._add_unavailable(identifier, path.name, name, detail, chosen)
 
     def _show_unavailable(self, found, available, chosen):
@@ -565,7 +567,7 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
                 self._unavailable_file(entry, chosen)
         for identifier in chosen:
             if identifier not in installed:
-                self._add_unavailable(identifier, None, identifier, "Not loaded", chosen)
+                self._add_unavailable(identifier, None, identifier, _("Not loaded"), chosen)
         self.unavailable_list.show_all()
 
     def _on_clear_selection(self, _button, identifier):
@@ -628,7 +630,7 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         if checkbox.get_active() and identifier not in chosen:
             if len(chosen) >= plugin_data.MAX_PLUGINS:
                 checkbox.set_active(False)
-                self.status.set_text("At most 32 calendars can be selected. Disable a calendar or clear a selection under Unavailable calendars.")
+                self.status.set_text(SELECTION_CAPACITY)
                 return
             chosen.append(identifier)
         elif not checkbox.get_active() and identifier in chosen:
@@ -690,10 +692,10 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
 
     def _availability_message(self, available, errors):
         if errors:
-            return "Some installed calendars could not be loaded. Check Unavailable calendars to manage their files and selections."
+            return _("Some installed calendars could not be loaded. Check Unavailable calendars to manage their files and selections.")
         if not available:
-            return "No installed calendars cover this year. Import a calendar to add choices, or manage files under Unavailable calendars."
-        return "Calendars unavailable for this year are hidden."
+            return _("No installed calendars cover this year. Import a calendar to add choices, or manage files under Unavailable calendars.")
+        return _("Calendars unavailable for this year are hidden.")
 
     def _bump_revision(self):
         revision = self.settings.get_value(REVISION_KEY)
@@ -714,12 +716,12 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         return not self._destroyed and self._import_dialog is dialog
 
     def _configure_import(self, dialog):
-        dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Import", Gtk.ResponseType.ACCEPT)
+        dialog.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL, _("Import"), Gtk.ResponseType.ACCEPT)
         if not self._import_is_current(dialog):
             return
         dialog.set_local_only(True)
         file_filter = Gtk.FileFilter()
-        file_filter.set_name("JSON calendar files")
+        file_filter.set_name(_("JSON calendar files"))
         file_filter.add_pattern("*.json")
         if self._import_is_current(dialog):
             dialog.add_filter(file_filter)
@@ -728,7 +730,7 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         if self._destroyed or self._import_dialog is not None:
             return None
         dialog = Gtk.FileChooserDialog(
-            title="Import calendar", transient_for=self.get_toplevel(),
+            title=_("Import calendar"), transient_for=self.get_toplevel(),
             action=Gtk.FileChooserAction.OPEN, modal=True, destroy_with_parent=True,
         )
         self._import_dialog = dialog
@@ -759,11 +761,11 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         except (OSError, ValueError, UnicodeError) as error:
             LOGGER.warning("Calendar import failed: %s", error)
             if not self._destroyed:
-                self.status.set_text("The calendar could not be imported. Choose a valid calendar JSON file and ensure fewer than 32 files are installed; Unavailable calendars lets you remove old files.")
+                self.status.set_text(_("The calendar could not be imported. Choose a valid calendar JSON file and ensure fewer than 32 files are installed; Unavailable calendars lets you remove old files."))
             return
         if self._destroyed:
             return
-        imported = f'Imported {manifest["name"]}.'
+        imported = _("Imported %s.") % manifest["name"]
         if not self._on_refresh():
             self._report_unsaved(False, f"{imported} {SETTINGS_NOT_SAVED}")
         elif not self._destroyed:
@@ -774,14 +776,14 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
     def _report_import(self, manifest, imported):
         if not plugin_data.available(manifest, date.today().year):
             self._offer_enable(None)
-            self.status.set_text(f"{imported} It has no dates for this year ({coverage_text(manifest['coverage'])}), "
-                                 "so it is listed under Unavailable calendars.")
+            self.status.set_text(imported + " " + _("It has no dates for this year (%s), so it is listed under "
+                                                    "Unavailable calendars.") % coverage_text(manifest["coverage"]))
         elif manifest["id"] in selected_ids(self.get_value()):
             self._offer_enable(None)
-            self.status.set_text(f"{imported} It is enabled.")
+            self.status.set_text(imported + " " + _("It is enabled."))
         else:
             self._offer_enable(manifest)
-            self.status.set_text(f"{imported} It is available but not enabled.")
+            self.status.set_text(imported + " " + _("It is available but not enabled."))
 
     def _on_remove(self, *_args):
         if self._destroyed:
@@ -833,7 +835,7 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         except (OSError, ValueError, UnicodeError) as error:
             LOGGER.warning("Calendar removal failed: %s", error)
             if not self._destroyed:
-                self.status.set_text("The calendar could not be removed. Refresh the choices and try again.")
+                self.status.set_text(_("The calendar could not be removed. Refresh the choices and try again."))
             return
         # The file is gone and nothing below brings it back, so a settings write
         # that fails now is a completed deletion with unsaved settings, not a
@@ -842,4 +844,4 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
         if self._destroyed:
             return
         saved = self._on_refresh() and saved
-        self._report_unsaved(saved, "The calendar file was deleted, but the calendar settings could not be saved. Choose Refresh to try again.")
+        self._report_unsaved(saved, _("The calendar file was deleted, but the calendar settings could not be saved. Choose Refresh to try again."))

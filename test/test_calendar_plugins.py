@@ -1900,6 +1900,24 @@ CATALOG = json.loads((APPLET_DIR / "calendar-catalog.json").read_text(encoding="
 REVIEWED_URLS = re.compile(r"https://[^\s\"]+")
 
 
+class CalendarTranslationTests(unittest.TestCase):
+    """T1268: the calendar widgets' text reaches translators' catalogs."""
+
+    def test_t1268_status_and_summaries_go_through_the_catalog(self):
+        tagged = types.SimpleNamespace(_=lambda text: "«" + text + "»", ngettext=None,
+                                       report_pending_warnings=lambda: 0, LOGGER=None)
+        modules = dict(widget_modules(DATA), chronos_settings_i18n=tagged)
+        module = load_python(WIDGET_PATH, "calendar_translation_test", modules)
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(DATA, "plugin_directory", return_value=Path(temporary)):
+            widget = module.CalendarPluginChoices({}, "calendar-plugins", FakeSettings([]))
+            self.addCleanup(widget.destroy)
+            self.assertTrue(widget.status.text.startswith("«No installed calendars"), widget.status.text)
+        self.assertEqual(module.coverage_text(None), "«Coverage unknown»")
+        self.assertEqual(module.REVIEW_TEXT["computed"], "«Computed by Chronos»")
+        self.assertEqual(module.SETTINGS_NOT_SAVED[:1], "«")
+
+
 class CalendarCatalogTests(unittest.TestCase):
     """T1182: every offered built-in calendar has reviewed scope, basis and provenance."""
 
