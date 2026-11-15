@@ -268,13 +268,15 @@ class AboutPage(Gtk.Box):
     def _source_columns(self):
         weather = source_column(
             _("Weather and location services"),
-            _("Used only when weather is enabled. A place name is sent to a "
-              "geocoder, then its coordinates are sent to a weather provider."),
+            _("Used only when weather is enabled. A place name and the session "
+              "language are sent to a geocoder about once a day, then its coordinates "
+              "are sent to a weather provider about every 30 minutes."),
             WEATHER_SERVICES)
         calendars = source_column(
             _("Calendar and holiday sources"),
             _("Used only when holidays are enabled. The selected country, "
-              "region, and requested year may be sent to public-holiday providers. "
+              "region, requested year, and session language may be sent to "
+              "public-holiday providers. "
               "Built-in religious calendars are stored locally and make no network requests."),
             HOLIDAY_SERVICES + CALENDAR_REFERENCES)
         return flow_columns(weather, calendars)

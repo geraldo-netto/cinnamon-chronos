@@ -184,7 +184,7 @@
         "default": "",
         "description": "Weather location",
         "dependency": "show-weather",
-        "tooltip": "City or town used for the weather lookup - for example \"Lisbon\" or \"Porto Alegre\". Leave it empty and the panel shows a bare warning marker instead of a reading. It is sent to a third-party geocoding service to find its coordinates, and then to a third-party forecast service, about every 30 minutes."
+        "tooltip": "City or town used for the weather lookup - for example \"Lisbon\" or \"Porto Alegre\". Leave it empty and the panel shows a bare warning marker instead of a reading. Its name and the session language are sent to a third-party geocoding service to find its coordinates, again about once a day; the coordinates are sent to a third-party forecast service about every 30 minutes."
     },
     "weather-units": {
         "type": "custom",

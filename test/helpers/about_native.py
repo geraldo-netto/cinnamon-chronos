@@ -253,8 +253,9 @@ def main():
         # a link's text lines up with the description under it
         assert result["linkInsets"] and set(result["linkInsets"]) == {0}, result["linkInsets"]
         assert "https://open-meteo.com/" in result["links"], result
-        assert module._("Used only when weather is enabled. A place name is sent to a "
-                        "geocoder, then its coordinates are sent to a weather provider.") in result["labels"], result
+        assert module._("Used only when weather is enabled. A place name and the session "
+                        "language are sent to a geocoder about once a day, then its coordinates "
+                        "are sent to a weather provider about every 30 minutes.") in result["labels"], result
     check_capture_failures(module)
     check_constructor_cancellation(module)
     return 0

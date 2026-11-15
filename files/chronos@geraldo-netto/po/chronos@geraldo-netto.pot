@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: chronos@geraldo-netto 0.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/geraldo-netto/cinnamon-chronos/issues\n"
-"POT-Creation-Date: 2026-11-15 13:43+0100\n"
+"POT-Creation-Date: 2026-11-15 14:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -566,15 +566,15 @@ msgstr ""
 msgid "Weather"
 msgstr ""
 
-#: 6.0/weatherCardView.js:65
+#: 6.0/weatherCardView.js:76
 msgid "Try again"
 msgstr ""
 
-#: 6.0/weatherCardView.js:66
+#: 6.0/weatherCardView.js:77
 msgid "Weather settings"
 msgstr ""
 
-#: 6.0/weatherCardView.js:127
+#: 6.0/weatherCardView.js:138
 #, javascript-format
 msgid "%s (%s)"
 msgstr ""
@@ -1682,32 +1682,33 @@ msgstr ""
 msgid "License: GPL 2.0 or later"
 msgstr ""
 
-#: 6.0/settings_about.py:249
+#: 6.0/settings_about.py:270
 msgid "Weather and location services"
 msgstr ""
 
-#: 6.0/settings_about.py:250
+#: 6.0/settings_about.py:271
 msgid ""
-"Used only when weather is enabled. A place name is sent to a geocoder, then "
-"its coordinates are sent to a weather provider."
+"Used only when weather is enabled. A place name and the session language are"
+" sent to a geocoder about once a day, then its coordinates are sent to a "
+"weather provider about every 30 minutes."
 msgstr ""
 
-#: 6.0/settings_about.py:254
+#: 6.0/settings_about.py:276
 msgid "Calendar and holiday sources"
 msgstr ""
 
-#: 6.0/settings_about.py:255
+#: 6.0/settings_about.py:277
 msgid ""
-"Used only when holidays are enabled. The selected country, region, and "
-"requested year may be sent to public-holiday providers. Built-in religious "
-"calendars are stored locally and make no network requests."
+"Used only when holidays are enabled. The selected country, region, requested"
+" year, and session language may be sent to public-holiday providers. Built-"
+"in religious calendars are stored locally and make no network requests."
 msgstr ""
 
-#: 6.0/settings_about.py:262
+#: 6.0/settings_about.py:285
 msgid "Chronos author and maintainer"
 msgstr ""
 
-#: 6.0/settings_about.py:264
+#: 6.0/settings_about.py:287
 msgid "Based on"
 msgstr ""
 
@@ -1828,8 +1829,9 @@ msgstr ""
 msgid ""
 "City or town used for the weather lookup - for example \"Lisbon\" or \"Porto"
 " Alegre\". Leave it empty and the panel shows a bare warning marker instead "
-"of a reading. It is sent to a third-party geocoding service to find its "
-"coordinates, and then to a third-party forecast service, about every 30 "
+"of a reading. Its name and the session language are sent to a third-party "
+"geocoding service to find its coordinates, again about once a day; the "
+"coordinates are sent to a third-party forecast service about every 30 "
 "minutes."
 msgstr ""
 
