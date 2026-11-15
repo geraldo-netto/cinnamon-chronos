@@ -698,6 +698,32 @@ test("the day and date labels are not rewritten every tick", () => {
         "the day changes once a day; the tick is once a second");
 });
 
+test("T1173: the popup header carries the live local time after the date", () => {
+    let minute = "05";
+    const formats = [];
+    const { stub, calls } = updateStub({ menuOpen: true });
+    stub.clock = clockStub({ get_clock_for_format: (format) => {
+        formats.push(format);
+        return format === "%H:%M" || format === "%-l:%M %p" ? `14:${minute}` : "v:" + format;
+    } });
+    stub.desktop_settings = { use24h: true, showSeconds: false };
+
+    Proto._updateClockAndDate.call(stub);
+    assert.match(calls.dayText.at(-1), /^V:.+, V:.+ · 14:05$/, "date, then the time, in one string");
+    assert.ok(formats.includes("%H:%M"), "a 24-hour desktop clock gets a 24-hour header");
+
+    Proto._updateClockAndDate.call(stub);
+    assert.equal(calls.dayText.length, 1, "an unchanged minute is not rewritten");
+    minute = "06";
+    Proto._updateClockAndDate.call(stub);
+    assert.equal(calls.dayText.length, 2, "the next minute is");
+    assert.match(calls.dayText.at(-1), / · 14:06$/);
+
+    stub.desktop_settings = { use24h: false, showSeconds: false };
+    Proto._updateClockAndDate.call(stub);
+    assert.ok(formats.includes("%-l:%M %p"), "a 12-hour desktop clock gets a 12-hour header");
+});
+
 test("_updateClockAndDate skips tooltip row formatting while hidden", () => {
     let tooltipFormats = 0;
     const { stub } = updateStub({ menuOpen: false });

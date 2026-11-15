@@ -714,6 +714,14 @@ class AppletPanelStatusPresenter {
         this._announce(labelString);
     }
 
+    // date and local time as one string, the time following the desktop's
+    // 24-hour preference
+    _headerText(formattedToday) {
+        const date = `${formattedToday.day}, ${formattedToday.short}`;
+        const time = (this.port.formatClock(safeClockFormat(this.port)) || "").trim();
+        return time ? `${date} · ${time}` : date;
+    }
+
     // Everything behind the popup: the date headers, the today button, the
     // tooltip, the status line and the world-clock rows.
     _renderMenu(clockModel, clockEntries) {
@@ -722,9 +730,10 @@ class AppletPanelStatusPresenter {
         this._setHomeEnabled(!port.todaySelected());
 
         // St.Label compares by pointer, so writing a byte-identical string still
-        // queues a relayout. Headers change once a day while visible current
-        // information refreshes every second, independently of the panel format.
-        this._writeIfChanged("headerDate", `${formattedToday.day}, ${formattedToday.short}`,
+        // queues a relayout. The header changes once a minute while visible
+        // current information refreshes every second, independently of the
+        // panel format, whose literal text cannot stand in for the time (T1173).
+        this._writeIfChanged("headerDate", this._headerText(formattedToday),
             (text) => port.headerDate().set_text(text));
         this._setTooltipModel(clockModel);
         // Unlike a tooltip, this actor is reachable from a keyboard-opened menu
