@@ -1,8 +1,10 @@
 # Calendar plugins
 
 Chronos combines public holidays, built-in religious observances, and installed
-plugins through one calendar registry. Overlapping dates combine their names
-within the existing 300-character limit per calendar day; excess text is truncated.
+plugins through one calendar registry. Overlapping dates keep every entry, one
+line each: a name is limited to 300 characters and the whole day to 4,000, and
+identical text from two calendars stays two attributed entries
+([calendar-catalog.md](calendar-catalog.md#overlapping-entries)).
 Non-working holidays take precedence over ordinary observances for day styling.
 An ordinary observance does not turn a part-day public holiday into a full day off.
 Country providers retain their classifications: optional, bank-only, and

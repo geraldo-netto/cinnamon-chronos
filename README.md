@@ -491,8 +491,9 @@ The popup remains bounded by the monitor work area.
 Public holidays are underlined in the calendar grid and styled as non-working
 days like the weekend. Optional religious observances are also underlined, but
 remain working days unless a public holiday falls on the same date. Hovering a
-marked day shows combined holiday and observance names, truncated to 300
-characters per day. World clocks show
+marked day shows combined holiday and observance names, one line per
+calendar entry: each name is limited to 300 characters and the whole day to
+4,000. World clocks show
 additional time zones with aligned time/day columns relative to the main
 local clock. Their Now heading and the astronomy Today heading distinguish
 current information from the selected calendar date. Long city labels wrap
