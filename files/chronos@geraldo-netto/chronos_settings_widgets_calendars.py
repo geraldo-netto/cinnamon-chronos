@@ -150,6 +150,12 @@ class CountryRegionChoices:
         self.country = self.region = self.catalog = self.note = None
 
 
+def render_country_cell(_column, renderer, model, row, data):
+    country_index, labels = data
+    country = model[row][country_index]
+    renderer.set_property("text", labels.get(country, country))
+
+
 def render_region_cell(_column, renderer, model, row, data):
     country_index, region_index, catalog = data
     country, region = model[row][country_index], model[row][region_index]
@@ -168,14 +174,15 @@ class AdditionalCountryList(JSONSettingsList):
         self.columns = info["columns"]
         self._column_titles = {column["id"]: column["title"]
                                for column in settings.get_property(key, "columns")}
-        countries = next(column["options"].values() for column in self.columns
-                         if column["id"] == "country")
-        self.regions = {country: self._regions_for(country) for country in countries}
+        options = next(column["options"] for column in self.columns if column["id"] == "country")
+        # xlet-settings translates list column titles but not their options (T1288)
+        self.country_labels = {value: _(label) for label, value in options.items()}
+        self.regions = {country: self._regions_for(country) for country in options.values()}
         self._normalize_setting()
         try:
             super().__init__(key, settings, info)
             self.connect("destroy", self._on_destroy)
-            self._configure_region_column()
+            self._configure_place_columns()
             self.status = Gtk.Label(label=_("Enable at most 16 country/region pairs. Choose Nationwide only for national holidays."),
                                     xalign=0)
             self.pack_start(self.status, False, False, 0)
@@ -202,9 +209,7 @@ class AdditionalCountryList(JSONSettingsList):
 
     def _row_description(self, values):
         row = self._row_values(values)
-        country = next((_(label) for column in self.columns if column["id"] == "country"
-                        for label, value in column["options"].items() if value == row["country"]),
-                       row["country"])
+        country = self.country_labels.get(row["country"], row["country"])
         region = self.regions.get(row["country"], {}).get(row["region"], row["region"])
         return country if row["region"] == "global" else "%s, %s" % (country, region)
 
@@ -254,13 +259,15 @@ class AdditionalCountryList(JSONSettingsList):
             return {"global": _("Nationwide only"), **choices}
         return {"global": _("Nationwide only")}
 
-    def _configure_region_column(self):
+    def _configure_place_columns(self):
         indices = {column["id"]: index for index, column in enumerate(self.columns)}
-        column = self.content_widget.get_column(indices["region"])
-        renderer = column.get_cells()[0]
-        column.clear_attributes(renderer)
-        column.set_cell_data_func(renderer, render_region_cell,
-                                  (indices["country"], indices["region"], self.regions))
+        for name, render, data in (
+                ("country", render_country_cell, (indices["country"], self.country_labels)),
+                ("region", render_region_cell, (indices["country"], indices["region"], self.regions))):
+            column = self.content_widget.get_column(indices[name])
+            renderer = column.get_cells()[0]
+            column.clear_attributes(renderer)
+            column.set_cell_data_func(renderer, render, data)
 
     def _canonical_row(self, raw):
         row = _country_row(raw)

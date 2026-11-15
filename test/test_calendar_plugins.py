@@ -977,6 +977,21 @@ class AdditionalCountrySettingsTests(unittest.TestCase):
             mock.call("text", "Massachusetts"), mock.call("text", "Nationwide only"),
             mock.call("text", "Unavailable region")])
 
+    def test_t1288_country_cells_show_the_translated_name(self):
+        german = {"Germany": "Deutschland", "Italy": "Italien"}
+        with mock.patch.object(self.module, "_", side_effect=lambda text: german.get(text, text)):
+            widget = self.create_widget([])
+        renderer = mock.Mock()
+        rows = [[True, "deu", "global"], [True, "ita", "li-ge"], [True, "zzz", "global"]]
+        for index in range(len(rows)):
+            self.module.render_country_cell(None, renderer, rows, index, (1, widget.country_labels))
+        self.assertEqual(renderer.set_property.call_args_list, [
+            mock.call("text", "Deutschland"), mock.call("text", "Italien"), mock.call("text", "zzz")])
+        functions = [call.args[1] for call in
+                     widget.content_widget.get_column.return_value.set_cell_data_func.call_args_list]
+        self.assertIn(self.module.render_country_cell, functions,
+                      "T1288: xlet-settings never translates list options, so Chronos renders the country")
+
     def test_t1168_dialog_destruction_disconnects_country_change_callback(self):
         widget = self.create_widget([])
         dialog = FakeCountryDialog()
@@ -1018,7 +1033,7 @@ class AdditionalCountrySettingsTests(unittest.TestCase):
             failed.append(owner)
             raise RuntimeError("column failed")
 
-        with mock.patch.object(self.module.AdditionalCountryList, "_configure_region_column", fail):
+        with mock.patch.object(self.module.AdditionalCountryList, "_configure_place_columns", fail):
             with self.assertRaisesRegex(RuntimeError, "column failed"):
                 self.create_widget([])
         self.assertTrue(failed[0].destroyed)
