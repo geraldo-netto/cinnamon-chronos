@@ -106,10 +106,17 @@
             "T1234: closing removes the actual native source");
         const update = applet._updateClockAndDate;
         let updates = 0;
-        applet._updateClockAndDate = function(...args) { updates++; return update.apply(this, args); };
+        // T1258: a load-sensitive failure here was never reproduced, so the
+        // failure names its callers instead of leaving them to be guessed
+        const callers = [];
+        applet._updateClockAndDate = function(...args) {
+            updates++;
+            callers.push(new Error().stack);
+            return update.apply(this, args);
+        };
         try {
             await pause(1250);
-            assert(updates === 0, "T1234: hidden literal panel causes no repeated formatting");
+            assert(updates === 0, "T1234: hidden literal panel causes no repeated formatting; callers: " + callers.join(" | "));
             applet.menu.open(false);
             sourceId();
             assertRetirementBeforeActors();
