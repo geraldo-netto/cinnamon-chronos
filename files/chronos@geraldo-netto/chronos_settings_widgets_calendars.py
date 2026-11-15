@@ -362,8 +362,43 @@ def religious_summary(identifier, coverage):
     entry = plugin_data.builtin_catalog_entry(identifier)
     if entry is None:
         return coverage_text(coverage)
-    parts = (entry["scope"], entry["basis"], REVIEW_TEXT[entry["review"]], coverage_text(coverage), entry["caveat"])
+    parts = (_(entry["scope"]), _(entry["basis"]), REVIEW_TEXT[entry["review"]], coverage_text(coverage),
+             _(entry["caveat"]) if entry["caveat"] else "")
     return " · ".join(part for part in parts if part)
+
+
+def catalog_msgids():
+    """calendar-catalog.json's displayed scope, basis and caveat text, for xgettext.
+
+    The catalog is data, so extraction cannot see it; religious_summary
+    translates each string through the catalog at display time, and a test
+    keeps this list equal to the JSON (T1282).
+    """
+    return (
+        _("Western churches; no denomination chosen"),
+        _("Gregorian Easter computus and fixed Gregorian dates; Eastern Orthodox dates are not included"),
+        _("Broad label; no school, authority or locality chosen"),
+        _("Published dates for 2025–2027; actual dates can differ by moon sighting"),
+        _("Broad label; no tradition or locality chosen"),
+        _("Published dates for 2025–2027; Makar Sankranti as a fixed 14 January"),
+        _("Broad label; no school or locality chosen"),
+        _("Published Vesak dates for 2025–2027; Parinirvana and Bodhi Day as fixed Gregorian dates"),
+        _("Broad label; no reckoning chosen"),
+        _("Published dates for 2025–2027"),
+        _("Guru Gobind Singh Jayanti follows the guides, not a chosen Sikh reckoning"),
+        _("Rule-based Hebrew calendar; diaspora and Israel practice are not distinguished"),
+        _("Arithmetic Hebrew calendar; each observance on the civil day it begins, without sunset rollover; Sefirat HaOmer as 49 daily entries"),
+        _("Badí' calendar as published by the Bahá'í World Centre"),
+        _("21 March Naw-Rúz before 2015, then the World Centre's published Naw-Rúz through 2064; Ridván derived from Naw-Rúz"),
+        _("Broad label; no sect chosen"),
+        _("Paryushana dates follow the guides and do not consistently match one Jain tradition"),
+        _("Japanese seasonal observances kept at shrines and at home"),
+        _("Fixed modern Gregorian dates; some regions keep Tanabata on 7 August, and Shichi-Go-San visits usually fall on the nearest weekend"),
+        _("Chinese festival dates; no Taoist tradition chosen"),
+        _("Published dates for 2025–2027; no in-tree astronomical calendar"),
+        _("FUCESP Orixá dates with regional alternatives; no agreement across communities claimed"),
+        _("Documented annual Gregorian dates; Oxalá on 25 December from TUCTVC"),
+    )
 
 
 def AvailableReligionSwitch(info, key, settings):

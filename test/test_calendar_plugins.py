@@ -1903,6 +1903,21 @@ REVIEWED_URLS = re.compile(r"https://[^\s\"]+")
 class CalendarTranslationTests(unittest.TestCase):
     """T1268: the calendar widgets' text reaches translators' catalogs."""
 
+    def test_t1282_catalog_descriptions_are_msgids_and_translated(self):
+        module = load_python(WIDGET_PATH, "calendar_catalog_msgids_test", widget_modules(DATA))
+        displayed = {entry[field] for entry in CATALOG["religious"].values()
+                     for field in ("scope", "basis", "caveat") if field in entry}
+        self.assertEqual(set(module.catalog_msgids()), displayed,
+                         "T1282: every displayed catalog string is listed for extraction, and nothing else")
+        tagged = types.SimpleNamespace(_=lambda text: "«" + text + "»", ngettext=None,
+                                       report_pending_warnings=lambda: 0, LOGGER=None)
+        translated = load_python(WIDGET_PATH, "calendar_catalog_translated_test",
+                                 dict(widget_modules(DATA), chronos_settings_i18n=tagged))
+        summary = translated.religious_summary("jainism", {"from": 2025, "through": 2027})
+        jainism = CATALOG["religious"]["jainism"]
+        for field in ("scope", "basis", "caveat"):
+            self.assertIn("«" + jainism[field] + "»", summary)
+
     def test_t1268_status_and_summaries_go_through_the_catalog(self):
         tagged = types.SimpleNamespace(_=lambda text: "«" + text + "»", ngettext=None,
                                        report_pending_warnings=lambda: 0, LOGGER=None)

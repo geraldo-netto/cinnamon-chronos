@@ -4,6 +4,9 @@ What each calendar Chronos offers covers, where its dates come from and how far
 that source has been reviewed. Reviewed on 15 November 2026. The settings page
 shows the same scope, basis and review status beside each built-in calendar,
 read from [`calendar-catalog.json`](../files/chronos@geraldo-netto/calendar-catalog.json).
+That text is translated like any other settings message: its strings are
+listed for extraction in `chronos_settings_widgets_calendars.catalog_msgids`,
+which a test keeps equal to the catalog.
 
 Showing a calendar is not a claim that its dates are correct. The review
 status says which kind of source stands behind them. No date below was
