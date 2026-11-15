@@ -470,6 +470,12 @@ class WidgetNode:
 
     set_orientation = set_spacing = set_no_show_all = configure
 
+    def grab_focus(self):
+        self.properties["focused"] = True
+
+    def get_accessible(self):
+        return self.properties.setdefault("accessible", mock.Mock())
+
     def set_visible(self, value):
         self.properties["visible"] = value
 
@@ -759,6 +765,7 @@ def widget_modules(data):
         ScrolledWindow=WidgetNode, Label=WidgetNode, Button=WidgetNode, Expander=WidgetNode,
         CheckButton=FakeCheckButton, FileChooserDialog=FakeChooser,
         Dialog=FakeCountryDialog, MessageDialog=FakeDeleteDialog,
+        TreePath=types.SimpleNamespace(new_from_indices=tuple),
         MessageType=types.SimpleNamespace(QUESTION=0),
         FileFilter=lambda: types.SimpleNamespace(set_name=lambda *_args: None,
                                                 add_pattern=lambda *_args: None),
@@ -852,9 +859,15 @@ class AdditionalCountrySettingsTests(unittest.TestCase):
         self.assertTrue(widget.undo_bar.get_visible())
         self.assertEqual(widget.undo_label.text, "Removed Portugal, Lisboa (municipality, Lisboa)")
 
+        self.assertTrue(widget.undo_button.properties.get("focused"), "T1289: focus moves to Undo")
+        widget.undo_button.get_accessible().set_description.assert_called_with(
+            "Removed Portugal, Lisboa (municipality, Lisboa)")
+
         widget.undo_button.emit("clicked")
         self.assertEqual(self.stored_pairs(), [("bra", "global"), ("prt", "li-li"), ("usa", "ma")])
         self.assertFalse(widget.undo_bar.get_visible(), "an undone removal offers nothing more")
+        widget.content_widget.grab_focus.assert_called_once_with()
+        widget.content_widget.get_selection.return_value.select_path.assert_called_once_with((1,))
 
     def test_t1185_the_next_change_withdraws_the_undo(self):
         widget = self.create_widget([{"country": "bra"}, {"country": "aut"}])

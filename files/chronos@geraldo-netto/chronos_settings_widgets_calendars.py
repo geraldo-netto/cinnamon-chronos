@@ -230,15 +230,24 @@ class AdditionalCountryList(JSONSettingsList):
         if self._closed or len(self.model) != count - 1:
             return
         self._undo = (index, values)
-        self.undo_label.set_text(_("Removed %s") % self._row_description(values))
+        text = _("Removed %s") % self._row_description(values)
+        self.undo_label.set_text(text)
         self.undo_bar.set_visible(True)
+        # Remove is insensitive once nothing is selected, which would leave
+        # focus nowhere; on Undo a screen reader also hears what was removed (T1289)
+        self.undo_button.get_accessible().set_description(text)
+        self.undo_button.grab_focus()
 
     def _on_undo(self, *_args):
         if self._closed or self._undo is None:
             return
         index, values = self._undo
-        self.model.insert(min(index, len(self.model)), values)
+        index = min(index, len(self.model))
+        self.content_widget.grab_focus()
+        self.model.insert(index, values)
         self.list_changed()
+        if not self._closed and index < len(self.model):
+            self.content_widget.get_selection().select_path(Gtk.TreePath.new_from_indices([index]))
 
     def _on_destroy(self, *_args):
         if self._closed:

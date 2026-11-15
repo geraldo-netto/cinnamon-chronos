@@ -974,16 +974,23 @@ def check_country_remove_undo(schema):
         window.add(widget)
         window.show_all()
         widget.content_widget.get_selection().select_path(Gtk.TreePath.new_from_indices([1]))
+        widget.remove_button.grab_focus()
         widget.remove_item()
         assert settings.get_value(key) == [rows[0], rows[2]], "T1185: removal saves at once"
         assert widget.undo_bar.get_visible() and widget.undo_button.get_visible()
         assert widget.undo_label.get_text() == "Removed Portugal, Lisboa (municipality, Lisboa)"
+        assert window.get_focus() is widget.undo_button, "T1289: focus moves to Undo after Remove"
+        assert widget.undo_button.get_accessible().get_description() == widget.undo_label.get_text(), \
+            "T1289: Undo announces what was removed"
         widget.undo_button.clicked()
         assert settings.get_value(key) == rows, "T1185: undo restores the row in its place"
         assert not widget.undo_bar.get_visible()
+        _model, restored = widget.content_widget.get_selection().get_selected()
+        assert window.get_focus() is widget.content_widget, "T1289: focus returns to the list"
+        assert restored is not None and widget.model.get_path(restored).get_indices() == [1]
     finally:
         window.destroy()
-    return 5
+    return 9
 
 
 def check_country_dialog_types(schema):
