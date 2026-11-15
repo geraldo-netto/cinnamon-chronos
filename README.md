@@ -478,7 +478,9 @@ and both trees call the same `_()`.
 ## Features
 
 The popup header places **Today** beside the date and **Chronos Settings** at
-the right. Today returns from a selected date to the current day; it remains
+the right. The date reads as one line with the local time, in the desktop's
+12- or 24-hour form, and the resolved weather place when weather is on — for
+example "Saturday, November 15, 2026 · 14:05 · Genova". Today returns from a selected date to the current day; it remains
 visible but disabled when today is selected. **Chronos Settings** opens this
 applet's preferences, organized into Appearance, Calendar, World clocks, Weather,
 and Calendars & holidays. **About and services** is available under Appearance.

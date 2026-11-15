@@ -360,6 +360,7 @@ function weatherCoordinator(overrides = {}) {
         cityReading: () => null,
         cityStale: () => false,
         cityError: () => "",
+        currentPlace: () => null,
         setStatus(reading = null, error = "", _providerName = "", pending = false) {
             this.reading = reading || null;
             this.pending = pending;
@@ -397,7 +398,7 @@ function legacyWeatherCoordinator(applet) {
 const PANEL_PORT_MEMBERS = [
     "showWeather", "worldclocksEnabled", "customFormat", "customTooltipFormat",
     "panelHovered", "menuOpen", "desktopSettings", "weatherReading",
-    "weatherPending", "weatherUnits", "weatherError",
+    "weatherPending", "weatherUnits", "weatherError", "weatherPlaceName",
     "cityWeatherReading", "cityWeatherStale", "cityWeatherError",
     "formattedClock", "formatClock",
     "setClockFormatString", "setLabel", "setTooltip", "actor", "headerDate",

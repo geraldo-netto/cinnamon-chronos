@@ -83,6 +83,7 @@ function createPanelPort(applet) {
         weatherPending: () => applet._weatherCoordinator.pending,
         weatherUnits: () => applet.weather_units,
         weatherError: () => applet._weatherCoordinator.error,
+        weatherPlaceName: () => applet._weatherCoordinator.currentPlace()?.name || "",
         cityWeatherReading: (timezone) => applet._weatherCoordinator.cityReading(timezone),
         cityWeatherStale: (timezone) => applet._weatherCoordinator.cityStale(timezone),
         cityWeatherError: (timezone) => applet._weatherCoordinator.cityError(timezone),

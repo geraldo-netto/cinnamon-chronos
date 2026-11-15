@@ -714,12 +714,12 @@ class AppletPanelStatusPresenter {
         this._announce(labelString);
     }
 
-    // date and local time as one string, the time following the desktop's
-    // 24-hour preference
+    // date, local time and the resolved weather place as one string, the time
+    // following the desktop's 24-hour preference (T1173)
     _headerText(formattedToday) {
         const date = `${formattedToday.day}, ${formattedToday.short}`;
         const time = (this.port.formatClock(safeClockFormat(this.port)) || "").trim();
-        return time ? `${date} · ${time}` : date;
+        return [date, time, this.port.weatherPlaceName()].filter(Boolean).join(" · ");
     }
 
     // Everything behind the popup: the date headers, the today button, the

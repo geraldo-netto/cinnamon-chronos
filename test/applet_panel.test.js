@@ -724,6 +724,22 @@ test("T1173: the popup header carries the live local time after the date", () =>
     assert.ok(formats.includes("%-l:%M %p"), "a 12-hour desktop clock gets a 12-hour header");
 });
 
+test("T1173: the popup header ends with the resolved weather place", () => {
+    const { stub, calls } = updateStub({ menuOpen: true });
+    stub.clock = clockStub({ get_clock_for_format: (format) =>
+        format === "%H:%M" ? "14:05" : "v:" + format });
+    stub.desktop_settings = { use24h: true, showSeconds: false };
+    let place = { name: "Genova", timezone: "Europe/Rome" };
+    stub._weatherCoordinator.currentPlace = () => place;
+
+    Proto._updateClockAndDate.call(stub);
+    assert.match(calls.dayText.at(-1), / · 14:05 · Genova$/, "date, time and city in one string");
+
+    place = null;
+    Proto._updateClockAndDate.call(stub);
+    assert.match(calls.dayText.at(-1), / · 14:05$/, "no resolved place, no city");
+});
+
 test("_updateClockAndDate skips tooltip row formatting while hidden", () => {
     let tooltipFormats = 0;
     const { stub } = updateStub({ menuOpen: false });
