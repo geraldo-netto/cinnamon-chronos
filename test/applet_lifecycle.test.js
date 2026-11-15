@@ -751,6 +751,29 @@ function sharedWeather(t, failing = new Set()) {
         settings: (...names) => ({ showWeather: true, units: "si", cities: names }) };
 }
 
+// T1339: the providers must hand the periodic round's bound to the repository;
+// a reading 1769 s old would otherwise still be inside the cache lifetime
+test("T1339: a periodic tick rereads every city and the panel through the real repository", (t) => {
+    const { clock, asked, timers, cities, settings } = sharedWeather(t);
+    cities.schedule(settings("Tokyo", "Rome", "Lima", "Oslo"), () => {});
+    assert.equal(asked.length, 4);
+    const periodic = timers.find((timer) => timer.seconds === Weather.REFRESH_SECONDS);
+    clock.now += 1769 * 1000;
+    periodic.callback();
+    assert.deepEqual(asked.slice(4).sort(), ["Lima", "Oslo", "Rome", "Tokyo"], "every city is read again");
+
+    const repository = cities._reading_repository;
+    const panelTimers = [];
+    const panel = new rootModules.weather.WeatherProvider({ readingRepository: repository, isOnline: () => true,
+        scheduleTimer: (seconds, callback) => panelTimers.push({ seconds, callback }), removeTimer() {} });
+    t.after(() => panel.destroy());
+    panel.schedule({ showWeather: true, location: "Genova", units: "si" }, () => {});
+    const before = asked.length;
+    clock.now += 1769 * 1000;
+    panelTimers.find((timer) => timer.seconds === Weather.REFRESH_SECONDS).callback();
+    assert.deepEqual(asked.slice(before), ["Genova"], "the panel reads its place again too");
+});
+
 test("T1336: a resume rereads a reading an edit would reuse", (t) => {
     const { clock, asked, cities, settings } = sharedWeather(t);
     cities.schedule(settings("Tokyo", "Rome"), () => {});
