@@ -509,8 +509,19 @@ test("CI runs the gates the README promises", () => {
     // both Node parsers accept and that runtime rejects would ship green. The
     // job that installs Cinnamon is the one that has cjs to ask.
     assert.equal(pkg.scripts["check:cjs-syntax"], "cjs scripts/check_cjs_syntax.js");
-    assert.match(workflow, /install --no-install-recommends cinnamon gettext[\s\S]*?run: npm run check:cjs-syntax/,
+    // T1293: compiled by the Cinnamon metadata.json declares, the one the gates
+    // job tests natively, not Ubuntu's own older Cinnamon
+    const installer = fs.readFileSync(path.join(__dirname, "..", "scripts", "install-cinnamon-ci.sh"), "utf8");
+    const metadata = JSON.parse(fs.readFileSync(path.join(appletDir, "metadata.json"), "utf8"));
+    assert.deepEqual(metadata["cinnamon-version"], ["6.6"]);
+    assert.ok(installer.includes(`'cinnamon=${metadata["cinnamon-version"][0]}.*'`),
+        "the installer pins the declared Cinnamon");
+    assert.match(packagingJob, /run: scripts\/install-cinnamon-ci\.sh gettext[\s\S]*?run: npm run check:cjs-syntax/,
         "the shipped tree is compiled by the runtime that runs it");
+    assert.match(workflow.slice(workflow.indexOf("  gates:"), workflow.indexOf("  audit:")),
+        /run: scripts\/install-cinnamon-ci\.sh /, "the native gates use the same installer");
+    assert.doesNotMatch(workflow, /apt-get install[^\n]*\bcinnamon\b/,
+        "no job installs Cinnamon outside the installer");
     const pythonRuntime = /^\| Python 3 \| (\d+\.\d+) /m.exec(readme);
     const nodeRuntime = /^\| Node.js \| \*\*(\d+\.\d+\.\d+)\*\*/m.exec(readme);
     assert.ok(pythonRuntime);
