@@ -290,17 +290,17 @@
 }
 
 .calendar-weather-heading .calendar-context-heading {
-    max-width: 16em;
+    max-width: 22em;
     padding-bottom: 0;
 }
 
+/* the reading sits in the heading line at the heading's own size and weight */
 .calendar-weather-temperature {
-    font-size: 1.4em;
+    font-weight: bold;
 }
 
 .calendar-weather-details,
-.calendar-weather-status,
-.calendar-weather-zone {
+.calendar-weather-status {
     max-width: 26em;
 }
 

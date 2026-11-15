@@ -71,7 +71,7 @@ function weatherCardModel(state, now) {
         weatherAgeText(state.freshAt, now)].filter(Boolean).join(" · ") : "";
     return {
         visible: Boolean(state.visible),
-        title: location + " · " + _("Today"),
+        title: location,
         temperature: reading ? WeatherFormat.formatTemperature(reading.temperatureC, state.units) : "",
         details,
         status: weatherCardStatus(state, reading),

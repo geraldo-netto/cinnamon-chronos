@@ -14,6 +14,7 @@ const Pango = imports.gi.Pango;
 const { weatherCardModel } = require("./weatherCardModel");
 const WorldclockData = require("./worldclockData");
 const LocaleText = require("./localeText");
+const TextUtils = require("./textUtils");
 const _ = LocaleText.translate;
 
 function resolvedTimezoneName(candidate) {
@@ -65,7 +66,6 @@ class WeatherCardView {
         this.settingsButton = this._action(_("Weather settings"), () => this._onSettings?.());
         this.astronomyBox = new St.BoxLayout({ vertical: true });
         this.actor.add_actor(this.astronomyBox);
-        this.timezone = this._label(this.actor, "calendar-weather-zone");
     }
 
     _action(label, activate) {
@@ -120,6 +120,13 @@ class WeatherCardView {
         return this._timezoneLabel;
     }
 
+    // The place and its timezone are one heading, "Genoa (Europe/Rome)"; a
+    // zone this machine does not recognize leaves the place on its own.
+    _headingText(model) {
+        const zone = this._timezoneText(model.timezone);
+        return zone ? TextUtils.fillTemplate(_("%s (%s)"), [model.title, zone]) : model.title;
+    }
+
     refreshTimezone() {
         if (this._destroyed) return;
         this._timezoneCandidate = null;
@@ -129,12 +136,12 @@ class WeatherCardView {
     update(state) {
         if (this._destroyed) return;
         const model = weatherCardModel(state, this._now());
-        this._write(this.title, model.title);
+        const heading = this._headingText(model);
+        this._write(this.title, heading);
         this._write(this.temperature, model.temperature);
         this._write(this.details, model.details);
         this._write(this.status, model.status);
         if (!this._destroyed) this._updateActions(model);
-        if (!this._destroyed) this._write(this.timezone, this._timezoneText(model.timezone));
         if (!this._destroyed) this.actor.visible = model.visible;
     }
 

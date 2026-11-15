@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: chronos@geraldo-netto 0.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/geraldo-netto/cinnamon-chronos/issues\n"
-"POT-Creation-Date: 2026-11-15 13:42+0100\n"
+"POT-Creation-Date: 2026-11-15 13:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -23,7 +23,7 @@ msgid "%A, %B %-e, %Y"
 msgstr ""
 
 #: eventFormat.js:84 6.0/appletMenuBuilder.js:325 6.0/calendarGrid.js:236
-#: 6.0/weatherCardModel.js:74 6.0/worldclocks.js:39
+#: 6.0/worldclocks.js:39
 msgid "Today"
 msgstr ""
 
@@ -566,12 +566,17 @@ msgstr ""
 msgid "Weather"
 msgstr ""
 
-#: 6.0/weatherCardView.js:64
+#: 6.0/weatherCardView.js:65
 msgid "Try again"
 msgstr ""
 
-#: 6.0/weatherCardView.js:65
+#: 6.0/weatherCardView.js:66
 msgid "Weather settings"
+msgstr ""
+
+#: 6.0/weatherCardView.js:127
+#, javascript-format
+msgid "%s (%s)"
 msgstr ""
 
 #: 6.0/weatherText.js:15 chronos_settings_widgets_weather.py:41

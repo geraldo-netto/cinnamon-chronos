@@ -42,11 +42,12 @@
     function checkWeatherCard() {
         const card = applet._weatherCard;
         assert(card.actor.visible, "T1226: local weather card is visible");
-        assert(card.title.text === "Genoa · Today", "T1226: card uses resolved city");
+        assert(card.title.text === "Genoa (Europe/Rome)", "T1226: card names the resolved city and its zone");
+        assert(card.temperature.height === card.title.height,
+            "the reading is set at the heading's own size");
         assert(card.temperature.text === "16°C", "T1226: card shows local temperature");
         assert(card.details.text === "Partly cloudy · Updated 5 min ago",
             "T1226: card shows original-fetch age without a period");
-        assert(card.timezone.text === "Europe/Rome", "T1226: timezone stays beside weather");
         assert(!card.status.visible, "T1226: successful reading has no error row");
         assert(applet._astronomy.actor.get_parent() === card.astronomyBox,
             "T1226: sky rows belong to the local weather card");
@@ -83,7 +84,7 @@
         try {
             card.update(invalid);
             applet._astronomy.update({ visible: true, use24h: true, place: invalid.place });
-            assert(card.timezone.text === "" && !card.timezone.visible,
+            assert(card.title.text === "Genoa",
                 "T1229: unrecognized provider timezone is not displayed as valid");
             assert(applet._astronomy.zoneLabel.visible,
                 "T1229: astronomy explicitly names its computer-zone fallback");

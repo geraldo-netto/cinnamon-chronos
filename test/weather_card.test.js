@@ -28,7 +28,7 @@ test("T1226: absent, invalid, future and overflowing ages are not fabricated", (
 
 test("T1226: local weather combines location, condition, temperature and timezone", () => {
     assert.deepEqual(weatherCardModel(cardState(), 301000), {
-        visible: true, title: "Genoa · Today", temperature: "16°C",
+        visible: true, title: "Genoa", temperature: "16°C",
         details: "Partly cloudy · Updated 5 min ago", status: "", timezone: "Europe/Rome",
         retry: false, settings: false
     });
@@ -52,10 +52,10 @@ test("T1226: weather states distinguish loading, unavailable, stale and disabled
 
 test("T1226: missing place uses saved query without inventing a timezone", () => {
     const query = weatherCardModel(cardState({ place: null }), 301000);
-    assert.equal(query.title, "Genoa · Today");
+    assert.equal(query.title, "Genoa");
     assert.equal(query.timezone, "");
     const empty = weatherCardModel({ visible: true }, 0);
-    assert.equal(empty.title, "Weather · Today");
+    assert.equal(empty.title, "Weather");
     assert.equal(empty.temperature, "");
     assert.equal(empty.status, "Weather unavailable");
 });
@@ -64,7 +64,7 @@ test("T1226: malformed locations and readings do not cross the native label boun
     for (const value of ["x".repeat(257), "bad\0city", "\ud800", null, 42, {}]) {
         const model = weatherCardModel(cardState({ location: value,
             place: { name: value, timezone: value }, reading: { temperatureC: typeof value === "number" ? NaN : value } }), 301000);
-        assert.equal(model.title, "Weather · Today");
+        assert.equal(model.title, "Weather");
         assert.equal(model.timezone, "");
         assert.equal(model.temperature, "");
         assert.equal(model.details, "");
@@ -86,7 +86,9 @@ test("T1226: card parents labels and skips unchanged writes", () => {
     assert.equal(view.details.text, "Partly cloudy · Updated 5 min ago");
     assert.equal(view.temperature.text, "16°C");
     assert.equal(view.status.visible, false);
-    for (const label of [view.title, view.temperature, view.details, view.status, view.timezone]) {
+    assert.equal(view.title.text, "Genoa (Europe/Rome)");
+    assert.equal(view.timezone, undefined, "the zone is in the heading, not a line of its own");
+    for (const label of [view.title, view.temperature, view.details, view.status]) {
         label.set_text = () => assert.fail("unchanged label rewritten");
     }
     view.update(cardState());
@@ -128,12 +130,12 @@ test("T1228: multiline source values become one display paragraph without mutati
         error: "Service\nunavailable" });
     const before = JSON.stringify(state);
     const model = weatherCardModel(state, 301000);
-    assert.equal(model.title, name.trim().replace(/\s+/g, " ") + " · Today");
+    assert.equal(model.title, name.trim().replace(/\s+/g, " "));
     assert.equal(model.status, "Last known reading · Service unavailable");
     assert.equal(model.timezone, "Europe/Rome");
     assert.equal(JSON.stringify(state), before);
     const query = weatherCardModel(cardState({ place: null, location: "Genoa\nItaly" }), 301000);
-    assert.equal(query.title, "Genoa Italy · Today");
+    assert.equal(query.title, "Genoa Italy");
 });
 
 
@@ -147,12 +149,11 @@ test("T1229: unknown timezone is hidden and native resolution is cached", () => 
     });
     const invalid = cardState({ place: { name: "Genoa", timezone: "Broken/Zone" } });
     view.update(invalid);
-    assert.equal(view.timezone.text, "");
-    assert.equal(view.timezone.visible, false);
+    assert.equal(view.title.text, "Genoa", "an unrecognized zone leaves the place on its own");
     view.update(invalid);
     assert.deepEqual(calls, ["Broken/Zone"]);
     view.update(cardState());
-    assert.equal(view.timezone.text, "Europe/Rome");
+    assert.equal(view.title.text, "Genoa (Europe/Rome)");
     view.refreshTimezone();
     view.update(cardState());
     assert.deepEqual(calls, ["Broken/Zone", "Europe/Rome", "Europe/Rome"]);
@@ -181,10 +182,9 @@ test("T1229: native resolver rejection leaves no timezone label", () => {
         native.new_identifier = () => null;
         const view = new WeatherCardView({ add_actor() {} });
         view.update(cardState());
-        assert.equal(view.timezone.text, "");
-        assert.equal(view.timezone.visible, false);
+        assert.equal(view.title.text, "Genoa");
         view.update(cardState({ place: null }));
-        assert.equal(view.timezone.text, "");
+        assert.equal(view.title.text, "Genoa");
         view.destroy();
     } finally {
         native.new_identifier = resolve;
@@ -199,7 +199,17 @@ test("T1229: closure during timezone resolution does not retain its result", () 
     view.update(cardState());
     assert.equal(view._timezoneCandidate, null);
     assert.equal(view._timezoneLabel, "");
-    assert.equal(view.timezone.text, "");
+    assert.equal(view.title.text, "");
+});
+
+test("the heading names the place with its zone, and a place carrying %s stays literal", () => {
+    const view = new WeatherCardView({ add_actor() {} }, { resolveTimezone: zone => zone });
+    view.update(cardState({ place: { name: "100%s Town", timezone: "America/Sao_Paulo" } }));
+    assert.equal(view.title.text, "100%s Town (America/Sao_Paulo)");
+    assert.equal(view.temperature.text, "16°C");
+    view.update(cardState({ place: null, location: "Genoa" }));
+    assert.equal(view.title.text, "Genoa", "a saved query with no resolved place has no zone");
+    view.destroy();
 });
 
 
