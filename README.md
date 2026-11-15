@@ -345,7 +345,7 @@ country settings. **Imported calendars** contains personal calendar plugins. Eac
 |---|---|---|
 | Country / Region | country from the operating-system timezone, or None | Marks that country's nationwide public holidays in the grid (see below). Type into the field to filter the country list instead of scrolling it; any country you select overrides the inferred default. |
 | Additional country calendars | empty | Enables more countries and regions simultaneously, with separate caches. |
-| Installed calendars | empty | Imports and selects personal JSON calendar plugins. Each row shows whether it is enabled, its category, source and coverage. An import says whether the calendar is enabled, available or outside this year's coverage, and offers Enable calendar when it is available; calendars outside their coverage are listed under Unavailable calendars. |
+| Imported calendars | empty | Imports and selects personal JSON calendar plugins. Each row shows whether it is enabled, its category, source and coverage. An import says whether the calendar is enabled, available or outside this year's coverage, and offers Enable calendar when it is available; calendars outside their coverage are listed under Unavailable calendars. |
 
 For a new settings profile, the holiday country is filled from the operating-system timezone:
 `Europe/Rome` becomes **Italy**. This uses the local timezone database, not IP
@@ -537,7 +537,7 @@ or **Nationwide only**. Changing a country resets its region to Nationwide only,
 and the dialog says when a country has only nationwide holidays. Removing a
 calendar takes effect at once and offers **Undo** until the list next changes.
 Personal country, religious, municipal, and other calendars can also be imported
-as JSON plugins in **Installed calendars**. They remain user-local and are
+as JSON plugins in **Imported calendars**. They remain user-local and are
 independently selectable. See [Calendar plugins](https://github.com/geraldo-netto/cinnamon-chronos/blob/develop/docs/calendar-plugins.md) for
 installation, supported rules, provenance, and the extension contract.
 

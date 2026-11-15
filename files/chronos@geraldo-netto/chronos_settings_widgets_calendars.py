@@ -807,9 +807,9 @@ class CalendarPluginChoices(SettingsWidget, JSONSettingsBackend):
 
     def _availability_message(self, available, errors):
         if errors:
-            return _("Some installed calendars could not be loaded. Check Unavailable calendars to manage their files and selections.")
+            return _("Some imported calendars could not be loaded. Check Unavailable calendars to manage their files and selections.")
         if not available:
-            return _("No installed calendars cover this year. Import a calendar to add choices, or manage files under Unavailable calendars.")
+            return _("No imported calendars cover this year. Import a calendar to add choices, or manage files under Unavailable calendars.")
         return _("Calendars unavailable for this year are hidden.")
 
     def _bump_revision(self):

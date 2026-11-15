@@ -780,7 +780,7 @@
         "file": "settings_widgets.py",
         "widget": "CalendarPluginChoices",
         "default": [],
-        "description": "Installed calendars",
+        "description": "Imported calendars",
         "tooltip": "Import local calendar JSON files, then enable the calendars to show. Calendars without dates for this year are listed under Unavailable calendars. Your selections stay on this computer."
     },
     "calendar-plugins-revision": {

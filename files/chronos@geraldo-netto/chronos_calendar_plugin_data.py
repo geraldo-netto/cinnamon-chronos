@@ -194,7 +194,7 @@ def discover_plugins(directory=None):
     errors = []
     paths = heapq.nsmallest(MAX_PLUGINS + 1, _regular_plugin_paths(directory, errors))
     if len(paths) > MAX_PLUGINS:
-        errors.append("Only the first 32 installed calendar files are loaded.")
+        errors.append("Only the first 32 imported calendar files are loaded.")
     found = []
     for path in paths[:MAX_PLUGINS]:
         manifest = None

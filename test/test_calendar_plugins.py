@@ -331,7 +331,7 @@ process.stdout.write(JSON.stringify(validateCalendarManifest(JSON.parse(fs.readF
                 found, errors = DATA.discover_plugins(directory)
                 self.assertEqual([row["manifest"]["id"] for row in found if row["manifest"]], identifiers)
                 self.assertTrue(errors, "T1164: unsupported filesystem entries must remain reported")
-                self.assertNotIn("Only the first 32 installed calendar files are loaded.", errors)
+                self.assertNotIn("Only the first 32 imported calendar files are loaded.", errors)
                 self._assert_unsupported_neighbors_untouched(kind, paths, outside)
 
     def test_T1164_unsupported_neighbors_do_not_consume_import_slots(self):
@@ -1361,7 +1361,7 @@ class CalendarChoicesTests(unittest.TestCase):
         write_manifest(self.installed, manifest("example.current", self.current - 2, self.current - 1))
         self.widget._on_refresh()
         self.assertEqual(self.widget.listbox.get_children(), [])
-        self.assertIn("No installed calendars", self.widget.status.text)
+        self.assertIn("No imported calendars", self.widget.status.text)
         self.assertEqual(self.settings.values["calendar-plugins-revision"], 1)
         for revision in ("bad", -1, 2147483647, True):
             self.settings.values["calendar-plugins-revision"] = revision
@@ -2034,7 +2034,7 @@ class CalendarTranslationTests(unittest.TestCase):
                 mock.patch.object(DATA, "plugin_directory", return_value=Path(temporary)):
             widget = module.CalendarPluginChoices({}, "calendar-plugins", FakeSettings([]))
             self.addCleanup(widget.destroy)
-            self.assertTrue(widget.status.text.startswith("«No installed calendars"), widget.status.text)
+            self.assertTrue(widget.status.text.startswith("«No imported calendars"), widget.status.text)
         self.assertEqual(module.coverage_text(None), "«Coverage unknown»")
         self.assertEqual(module.REVIEW_TEXT["computed"], "«Computed by Chronos»")
         self.assertEqual(module.SETTINGS_NOT_SAVED[:1], "«")

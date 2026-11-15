@@ -1,6 +1,6 @@
 # Calendar plugins
 
-Chronos combines public holidays, built-in religious observances, and installed
+Chronos combines public holidays, built-in religious observances, and imported
 plugins through one calendar registry. Overlapping dates keep every entry, one
 line each: a name is limited to 300 characters and the whole day to 4,000, and
 identical text from two calendars stays two attributed entries
@@ -44,11 +44,11 @@ Only the first 64 stored rows are inspected; settings retain disabled rows and
 disable enabled rows beyond the 16-active limit. Opening settings preserves the
 same effective calendar selection.
 
-**Installed calendars** lists personal JSON plugins. **Import JSON** validates
+**Imported calendars** lists personal JSON plugins. **Import JSON** validates
 and copies a file into the user's calendar directory. Importing does not enable
 it: tick the calendar to show its entries. **Refresh** reloads file changes
 without restarting Cinnamon. **Delete imported file** names the calendar and file
-in a confirmation that defaults to **Cancel**. Confirming deletes that installed
+in a confirmation that defaults to **Cancel**. Confirming deletes that imported
 copy and removes its selection; cancelling keeps both. Turn off its checkbox to
 hide events while retaining the file. Plugins do not execute code or make network requests, and
 selections remain in the local applet profile.
