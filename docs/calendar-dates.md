@@ -22,7 +22,9 @@ forward.
 
 Agenda rows and event dots include dates occupied before the event's exclusive
 end instant. A timed event ending at midnight does not appear on the following
-day, while its displayed end time remains midnight. Ordinary overnight events
+day. A single-day row still shows its end as midnight; a multi-day range names
+the day it ends on instead (Monday 22:00 to Wednesday 00:00 reads "→ Wednesday"),
+so the end never reads as the start of its last occupied day. Ordinary overnight events
 still occupy both dates, and zero-duration events remain on their start date.
 The occupied end is calculated in instant time so repeated and skipped
 midnights follow the actual event interval.

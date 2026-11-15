@@ -124,7 +124,20 @@ var ARROW_SEPARATOR = "  →  "; // NOSONAR [S3504] -- GJS importer export
 
 // The "… → Y" half of a multi-day event label. Unlike a future prefix, the
 // suffix still uses a capitalized weekday at exactly four days ahead.
+// A timed range ending at midnight occupies the days before that instant, so
+// its last occupied day is not the day it ends on: name the day it ends on,
+// never a bare 00:00 that reads as the start of the last occupied day (T1307).
+function formatMidnightEnd(event, today, opts) {
+    if (event.ends_after_date_only(today.add_days(NEARBY_DAY_WINDOW - 1))) {
+        return event.end.format("%x");
+    }
+    return localeCap(event.end.format(opts.dayFormat));
+}
+
 function formatRangeSuffix(event, selected_date, today, opts) {
+    if (event.ends_at_midnight()) {
+        return formatMidnightEnd(event, today, opts);
+    }
     const selectedIsToday = dtEquals(today, selected_date);
     if (event.ends_on_date_only(today)) {
         return formatTodayEndpoint(event.end, event.all_day, selectedIsToday, opts);

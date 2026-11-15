@@ -199,6 +199,11 @@ var EventData = class EventData { // NOSONAR [S3504] -- GJS importer export
         return dt_equals(date, this.end_date);
     }
 
+    // a timed end at local midnight lies after the last occupied day
+    ends_at_midnight() {
+        return !this.all_day && !dt_equals(date_only(this.end), this.end_date);
+    }
+
     started_before_date_only(date) {
         return date.difference(this.start_date) > 0;
     }

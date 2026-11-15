@@ -86,6 +86,9 @@ function makeEvent({ startUs, endUs, allDay = false }) {
         },
         started_after_date_only(date) {
             return date.usec < start_date.usec;
+        },
+        ends_at_midnight() {
+            return !this.all_day && dateOnly(this.end).usec !== this.end_date.usec;
         }
     };
 }
@@ -601,3 +604,22 @@ for (const allDay of [false, true]) {
         assert.equal(classify(event).phase, "current");
     });
 }
+
+// T1307: occupancy excludes the end instant, so Monday 22:00 to Wednesday 00:00
+// occupies Monday and Tuesday; its end is Wednesday, not Tuesday 00:00.
+function midnightEvent() {
+    const event = makeEvent({ startUs: TODAY.usec - 2 * HOUR_US, endUs: TODAY.usec + DAY_US - 1 });
+    event.end = new FakeDateTime(TODAY.usec + DAY_US);
+    return event;
+}
+
+test("T1307: a timed range ending at midnight ends on the day after its last occupied one", () => {
+    const tomorrow = `%A|day${TODAY.usec / DAY_US + 1}`;
+    const capitalized = tomorrow[0].toUpperCase() + tomorrow.slice(1);
+    assert.equal(suffix(midnightEvent()), capitalized, "viewed on its last occupied day, today");
+    assert.equal(suffix(midnightEvent(), TODAY.add_days(-1)), capitalized, "viewed the day before");
+    assert.ok(!range(midnightEvent()).endsWith("00:00"));
+    const far = makeEvent({ startUs: TODAY.usec - 2 * HOUR_US, endUs: TODAY.usec + 5 * DAY_US - 1 });
+    far.end = new FakeDateTime(TODAY.usec + 5 * DAY_US);
+    assert.equal(suffix(far), `%x|day${TODAY.usec / DAY_US + 5}`, "beyond the nearby window, the date");
+});
