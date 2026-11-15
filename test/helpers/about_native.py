@@ -103,6 +103,7 @@ def snapshot(window, dpi):
     links = [widget for widget in widgets if isinstance(widget, Gtk.LinkButton)]
     return {
         "dpi": dpi,
+        "direction": window.page.sources.get_direction().value_nick,
         "window": list(window.get_size()),
         "workarea": [area.width, area.height],
         "resizable": window.get_resizable(),
@@ -202,6 +203,10 @@ def check_constructor_cancellation(module):
 
 
 def main():
+    # T1190: profiles are applied before About is built, as a session's are
+    import os
+    if os.environ.get("CHRONOS_DIRECTION") == "rtl":
+        Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)
     module = load_about()
     for dpi in (96, 144, 192):
         result = inspect_size(module, dpi)
@@ -213,7 +218,8 @@ def main():
         assert result["keyboardLinks"] == result["activatedLinks"] == 15, result
         assert not result["resizable"], result
         assert "https://open-meteo.com/" in result["links"], result
-        assert any("coordinates" in text for text in result["labels"]), result
+        assert module._("Used only when weather is enabled. A place name is sent to a "
+                        "geocoder, then its coordinates are sent to a weather provider.") in result["labels"], result
     check_capture_failures(module)
     check_constructor_cancellation(module)
     return 0
