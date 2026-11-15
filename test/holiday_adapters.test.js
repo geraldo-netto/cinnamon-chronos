@@ -1766,3 +1766,29 @@ test("T1313: a malformed Enrico substitute day drops only itself", () => {
         assert.equal(record.validResponse(rows, 2026), true, "the year's answer still counts");
     }
 });
+
+// T1318: rows recorded from Nager.Date /PublicHolidays/2026/GB on 2026-11-15
+const NAGER_GB_2026 = [
+    { date: "2026-01-01", localName: "New Year's Day", name: "New Year's Day", countryCode: "GB", fixed: false,
+        global: false, counties: ["GB-ENG", "GB-NIR", "GB-SCT", "GB-WLS"], launchYear: null, types: ["Public"] },
+    { date: "2026-01-02", localName: "2 January", name: "2 January", countryCode: "GB", fixed: false,
+        global: false, counties: ["GB-SCT"], launchYear: null, types: ["Public"] },
+    { date: "2026-04-03", localName: "Good Friday", name: "Good Friday", countryCode: "GB", fixed: false,
+        global: true, counties: null, launchYear: null, types: ["Public"] },
+    { date: "2026-04-06", localName: "Easter Monday", name: "Easter Monday", countryCode: "GB", fixed: false,
+        global: false, counties: ["GB-ENG", "GB-WLS", "GB-NIR"], launchYear: null, types: ["Public"] },
+    { date: "2026-12-25", localName: "Christmas Day", name: "Christmas Day", countryCode: "GB", fixed: false,
+        global: true, counties: null, launchYear: null, types: ["Public"] }
+];
+
+test("T1318: a holiday listed for every region of the country is nationwide", () => {
+    const { EnricoServiceAdapter, NagerDateServiceAdapter, OpenHolidaysServiceAdapter,
+        HolidayRecordContract, createHolidayServiceChain } = loadHolidays();
+    const chain = createHolidayServiceChain(new EnricoServiceAdapter(recordingLoader([]).load),
+        [new OpenHolidaysServiceAdapter(recordingLoader([]).load, "en"),
+            new NagerDateServiceAdapter(recordingLoader(NAGER_GB_2026).load)], new HolidayRecordContract());
+    let rows;
+    chain.fetchYear("gbr", "global", 2026, (data) => { rows = data; });
+    assert.deepEqual(rows.map((holiday) => `${holiday.date.month}/${holiday.date.day}`), ["1/1", "4/3", "12/25"],
+        "New Year's Day holds in all four nations; 2 January and Easter Monday do not");
+});

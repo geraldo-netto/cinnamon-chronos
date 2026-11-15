@@ -303,11 +303,21 @@ var IsoHolidayServiceAdapter = class IsoHolidayServiceAdapter { // NOSONAR [S350
         return this._isNationwide(holiday);
     }
 
+    // A row listed for every subdivision of the country holds nationwide even
+    // when the vendor does not say so: Nager.Date lists UK New Year's Day for
+    // its four nations with global false (T1318).
+    _listsEveryRegion(regions, country) {
+        const all = Object.values(HolidayConstants.ISO_REGION_TO_SUBDIVISION[country] || {});
+        const codes = new Set(regions.map((entry) => this._regionCode(entry)));
+        return all.length > 0 && all.every((code) => codes.has(code));
+    }
+
     _matchesRegion(holiday, params) {
         const regions = this._regionList(holiday);
         const expected = this._requestedRegionCode(params);
         if (params.region === GLOBAL_REGION || !expected) {
-            return this._isNationwide(holiday) || regions.length === 0;
+            return this._isNationwide(holiday) || regions.length === 0 ||
+                this._listsEveryRegion(regions, params.country);
         }
 
         return this._appliesToAllRegions(holiday, regions) ||
