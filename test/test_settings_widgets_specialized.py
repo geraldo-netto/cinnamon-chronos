@@ -1035,7 +1035,7 @@ class WeatherLocationRuntimeStatusTest(unittest.TestCase):
         cls.module = load_module(WEATHER_PATH, "settings_widgets_weather_status")
 
     def setUp(self):
-        self.path = PRIVATE_CACHE / "chronos@geraldo-netto" / "weather-location-status.json"
+        self.path = PRIVATE_CACHE / "chronos@geraldo-netto" / "weather-location-status-1.json"
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.addCleanup(self.path.unlink, missing_ok=True)
         FileStub.monitors.clear()
@@ -1046,8 +1046,10 @@ class WeatherLocationRuntimeStatusTest(unittest.TestCase):
         record.update(overrides)
         self.path.write_text(json.dumps(record), encoding="utf-8")
 
-    def entry(self, saved="Genoa"):
+    def entry(self, saved="Genoa", instance="1", filepath=None):
         settings = FakeSettings({"weather-location": saved})
+        settings.filepath = filepath if filepath is not None else \
+            f"/home/user/.config/cinnamon/spices/chronos@geraldo-netto/{instance}.json"
         widget = self.module.WeatherLocationEntry(
             {"description": "Weather location"}, "weather-location", settings)
         self.addCleanup(widget.finish_edit_lifetime)
@@ -1121,6 +1123,29 @@ class WeatherLocationRuntimeStatusTest(unittest.TestCase):
                 widget, _settings = self.entry()
                 self.assertEqual(widget.location_status.text, "Saved location: Genoa")
 
+    def test_t1260_each_instance_reads_only_its_own_status(self):
+        self.publish(place={"name": "Genoa, Liguria, Italy", "timezone": "Europe/Rome"})
+        other = self.path.with_name("weather-location-status-2.json")
+        self.addCleanup(other.unlink, missing_ok=True)
+        other.write_text(json.dumps({"version": 1, "query": "Genoa", "error": "Location not found"}))
+        first, _settings = self.entry(instance="1")
+        second, _settings = self.entry(instance="2")
+        self.assertTrue(first.location_status.text.startswith("Resolved location: Genoa, Liguria, Italy"))
+        self.assertEqual(second.location_status.text, "Saved location: Genoa · Location not found",
+                         "T1260: another instance's answer is not this page's")
+
+    def test_t1260_an_unsafe_or_missing_instance_reads_and_watches_nothing(self):
+        self.publish(place={"name": "Genoa, Liguria, Italy", "timezone": "Europe/Rome"})
+        spices = "/home/user/.config/cinnamon/spices/chronos@geraldo-netto/"
+        for filepath in ("", spices, spices + "a b.json", spices + "a" * 65 + ".json", spices + "1.json.bak.json"):
+            with self.subTest(filepath=filepath):
+                FileStub.monitors.clear()
+                widget, _settings = self.entry(filepath=filepath)
+                self.assertEqual(widget.location_status.text, "Saved location: Genoa")
+                self.assertEqual(FileStub.monitors, [])
+        settings = FakeSettings({"weather-location": "Genoa"})
+        self.assertIsNone(self.module.weather_status.settings_instance(settings))
+
     def test_t1178_age_wording_matches_the_popup(self):
         age = self.module.weather_age_text
         self.assertEqual(age(None, 1000), "")
@@ -1174,8 +1199,8 @@ class WeatherLocationStatusFileTest(unittest.TestCase):
         source.close()
 
     def test_t1178_default_path_is_the_applet_cache(self):
-        self.assertEqual(self.module.status_path(),
-                         PRIVATE_CACHE / "chronos@geraldo-netto" / "weather-location-status.json")
+        self.assertEqual(self.module.status_path("7"),
+                         PRIVATE_CACHE / "chronos@geraldo-netto" / "weather-location-status-7.json")
 
 
 class TimezoneDataStandsAloneTest(unittest.TestCase):

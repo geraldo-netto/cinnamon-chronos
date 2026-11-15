@@ -400,11 +400,15 @@ test("T1178: the status writer creates a private cache directory", () => {
     } }) };
     Gio.FileCreateFlags = { REPLACE_DESTINATION: 1 };
     try {
-        WeatherLocationStatus.writeWeatherLocationStatus({ version: 1, query: "Genoa" });
+        WeatherLocationStatus.writeWeatherLocationStatus({ version: 1, query: "Genoa" }, 7);
+        for (const unsafe of ["../7", "", "7.json", "a".repeat(65), null]) {
+            WeatherLocationStatus.writeWeatherLocationStatus({ version: 1, query: "Genoa" }, unsafe);
+        }
     } finally {
         Object.assign(GLib, { mkdir_with_parents: originals.mkdir, get_user_cache_dir: originals.cache });
         Object.assign(Gio, { File: originals.File, FileCreateFlags: originals.flags });
     }
     assert.deepEqual(calls, [["mkdir", "/private/cache/chronos@geraldo-netto", 0o700],
-        ["write", "/private/cache/chronos@geraldo-netto/weather-location-status.json", "Genoa"]]);
+        ["write", "/private/cache/chronos@geraldo-netto/weather-location-status-7.json", "Genoa"]],
+    "T1260: one file per instance, and an unsafe instance id writes nothing");
 });

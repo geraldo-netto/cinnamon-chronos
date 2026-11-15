@@ -18,7 +18,17 @@ const WeatherFormat = require("./weatherFormat");
 const IoUtils = require("./ioUtils");
 
 var WEATHER_LOCATION_STATUS_VERSION = 1; // NOSONAR [S3504] -- GJS importer export
-var WEATHER_LOCATION_STATUS_FILE = "weather-location-status.json"; // NOSONAR [S3504] -- GJS importer export
+// One file per applet instance: the applet may sit on several panels with
+// different locations, and each Weather page answers for its own (T1260).
+// chronos_settings_weather_status.py names the same file from its settings
+// file's stem, which is the instance id.
+const INSTANCE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+function weatherLocationStatusFile(instanceId) {
+    if (typeof instanceId !== "string" && !Number.isInteger(instanceId)) return "";
+    const id = String(instanceId);
+    return INSTANCE_ID.test(id) ? `weather-location-status-${id}.json` : "";
+}
 
 // one display paragraph, the way the popup's card shows the same values
 function statusText(value) {
@@ -68,16 +78,18 @@ class WeatherLocationStatusPublisher {
     }
 }
 
-function writeWeatherLocationStatus(record) {
+function writeWeatherLocationStatus(record, instanceId) {
+    const name = weatherLocationStatusFile(instanceId);
+    if (!name) return;
     const GLib = imports.gi.GLib;
     const Gio = imports.gi.Gio;
     const directory = GLib.build_filenamev([GLib.get_user_cache_dir(), "chronos@geraldo-netto"]);
     GLib.mkdir_with_parents(directory, 0o700);
-    const file = Gio.File.new_for_path(GLib.build_filenamev([directory, WEATHER_LOCATION_STATUS_FILE]));
+    const file = Gio.File.new_for_path(GLib.build_filenamev([directory, name]));
     IoUtils.writeJsonFileAsync(file, record);
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { WEATHER_LOCATION_STATUS_VERSION, WEATHER_LOCATION_STATUS_FILE,
+    module.exports = { WEATHER_LOCATION_STATUS_VERSION, weatherLocationStatusFile,
         weatherLocationStatusRecord, WeatherLocationStatusPublisher, writeWeatherLocationStatus };
 }

@@ -273,9 +273,10 @@ def wait_for_label(label, expected, seconds=5):
 def check_weather_runtime_status(widget_type, schema):
     """T1178: a real file monitor brings the runtime's answer to an open page."""
     from gi.repository import GLib
-    status = Path(GLib.get_user_cache_dir()) / "chronos@geraldo-netto" / "weather-location-status.json"
+    status = Path(GLib.get_user_cache_dir()) / "chronos@geraldo-netto" / "weather-location-status-1.json"
     status.parent.mkdir(parents=True, exist_ok=True)
     settings = MemorySettings(schema, "weather-location", "Genoa")
+    settings.filepath = str(status.parent / "1.json")
     widget = widget_type(schema["weather-location"], "weather-location", settings)
     try:
         assert widget.location_status.get_text() == "Saved location: Genoa"

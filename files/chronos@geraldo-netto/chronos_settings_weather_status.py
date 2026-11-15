@@ -21,11 +21,12 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+import re
 from typing import Callable, Optional
 
 from chronos_text import valid_unicode
 
-STATUS_FILE = "weather-location-status.json"
+INSTANCE_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 STATUS_VERSION = 1
 MAX_STATUS_BYTES = 4096
 MAX_STATUS_TEXT = 256
@@ -64,16 +65,23 @@ def parse_location_status(raw: bytes) -> Optional[dict]:
             "fresh_at": _fresh_at(data.get("freshAt"))}
 
 
-def status_path() -> Path:
+def settings_instance(settings) -> Optional[str]:
+    """The applet instance a settings handler belongs to: its file is <instance>.json."""
+    stem = Path(str(getattr(settings, "filepath", "") or "")).stem
+    return stem if INSTANCE_ID.fullmatch(stem) else None
+
+
+def status_path(instance: str) -> Path:
+    """One status file per applet instance, named as 6.0/weatherLocationStatus.js names it."""
     from gi.repository import GLib
-    return Path(GLib.get_user_cache_dir()) / "chronos@geraldo-netto" / STATUS_FILE
+    return Path(GLib.get_user_cache_dir()) / "chronos@geraldo-netto" / f"weather-location-status-{instance}.json"
 
 
 class LocationStatusFile:
     """The status file and its monitor; closing it stops every notification."""
 
-    def __init__(self, path: Optional[Path] = None):
-        self.path = path or status_path()
+    def __init__(self, path: Path):
+        self.path = path
         self._monitor = None
         self._handler = 0
         self._callback: Optional[Callable[[], None]] = None

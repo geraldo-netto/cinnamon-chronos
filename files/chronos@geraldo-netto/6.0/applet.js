@@ -214,7 +214,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         this.holiday_provider = providers.holidayProvider;
 
         this._weatherLocationStatus = new WeatherLocationStatus.WeatherLocationStatusPublisher(
-            WeatherLocationStatus.writeWeatherLocationStatus);
+            (record) => WeatherLocationStatus.writeWeatherLocationStatus(record, this.instance_id));
         this._weatherCoordinator = new AppletWeatherCoordinator({
             weatherProvider: this._weatherProvider,
             cityWeatherProvider: this._cityWeatherProvider,

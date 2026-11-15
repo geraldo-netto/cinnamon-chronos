@@ -182,8 +182,10 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         try:
             self.start_edit_lifetime()
             self._build_field(info)
-            self._location_status = weather_status.LocationStatusFile()
-            self._location_status.watch(self._on_location_status)
+            instance = weather_status.settings_instance(settings)
+            if instance is not None:
+                self._location_status = weather_status.LocationStatusFile(weather_status.status_path(instance))
+                self._location_status.watch(self._on_location_status)
             self.attach()
         except BaseException:
             self.abort_edit_lifetime()
