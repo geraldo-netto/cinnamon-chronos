@@ -229,9 +229,20 @@ function withinExpansionBudget(data) {
     return true;
 }
 
+// A substitute day off is marked as such (T1325). cinnamon-xlet-makepot
+// extracts only _(), so the msgid is written through a local alias of the
+// contract's translator; a translation that lost its %s keeps the English form.
+function observedName(name, translate) {
+    const _ = translate;
+    const template = _("%s (observed)");
+    return typeof template === "string" && template.includes("%s") ?
+        TextUtils.fillTemplate(template, [name]) : `${name} (observed)`;
+}
+
 var HolidayRecordContract = class HolidayRecordContract { // NOSONAR [S3504] -- GJS importer export
-    constructor(lang = "en") {
+    constructor(lang = "en", translate = (text) => text) {
         this._lang = lang;
+        this._translate = translate;
     }
 
     // An injected language may be a live resolver, so consult it at each use.
@@ -276,7 +287,8 @@ var HolidayRecordContract = class HolidayRecordContract { // NOSONAR [S3504] -- 
 
     expandHoliday(holiday, region) {
         const {year, month, day} = holiday.date;
-        const name = this.localizeName(holiday);
+        const localized = this.localizeName(holiday);
+        const name = holiday.observed === true ? observedName(localized, this._translate) : localized;
         const flags = publicHolidayFlags(holiday.flags);
         const days = [{year, month, day, name, flags, region}];
 

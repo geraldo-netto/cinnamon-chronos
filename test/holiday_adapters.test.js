@@ -1722,7 +1722,7 @@ test("T1299: an Enrico substitute day off is marked on its own date", () => {
         .map((single) => [`${single.month}/${single.day}`, single.name, single.flags]);
     assert.deepEqual(days, [
         ["12/26", "Boxing Day", ["public_holiday"]],
-        ["12/28", "Boxing Day", ["public_holiday"]],
+        ["12/28", "Boxing Day (observed)", ["public_holiday"]],
         ["1/1", "New Year's Day", ["public_holiday"]]
     ]);
 });
@@ -1791,4 +1791,17 @@ test("T1318: a holiday listed for every region of the country is nationwide", ()
     chain.fetchYear("gbr", "global", 2026, (data) => { rows = data; });
     assert.deepEqual(rows.map((holiday) => `${holiday.date.month}/${holiday.date.day}`), ["1/1", "4/3", "12/25"],
         "New Year's Day holds in all four nations; 2 January and Easter Monday do not");
+});
+
+test("T1325: a substitute day off says it is the observed day, in the user's language", () => {
+    const { EnricoServiceAdapter, HolidayRecordContract } = loadHolidays();
+    const rows = new EnricoServiceAdapter(() => {}).translateResponse([{ date: enricoDay(26, 12, 2026),
+        observedOn: enricoDay(28, 12, 2026), name: [{ lang: "en", text: "Boxing Day" }],
+        holidayType: "public_holiday" }], { year: 2026 });
+    const german = new HolidayRecordContract("de", (text) => text === "%s (observed)" ? "%s (Ersatztag)" : text);
+    assert.deepEqual(rows.flatMap((row) => german.expandHoliday(row, "global")).map((single) => single.name),
+        ["Boxing Day", "Boxing Day (Ersatztag)"]);
+    const broken = new HolidayRecordContract("de", () => "Ersatztag");
+    assert.equal(broken.expandHoliday(rows[1], "global")[0].name, "Boxing Day (observed)",
+        "a translation without its %s cannot lose the holiday's name");
 });

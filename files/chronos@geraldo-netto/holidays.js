@@ -105,7 +105,7 @@ function httpBackedService(getSession, params = {}) {
     // No explicit language means the session's message language. Hand the
     // resolver down whole so requests and displayed names share one source.
     const lang = params.lang || _lcLang;
-    const record = params.record || new HolidayRecordContract(lang);
+    const record = params.record || new HolidayRecordContract(lang, LocaleText.translate);
     const load = params.load || Provider.loaderFor(getSession);
 
     return createHolidayServiceChain(
@@ -135,7 +135,7 @@ var HolidayService = class HolidayService { // NOSONAR [S3504] -- GJS importer e
         // chain. The chain used to forward validResponse/expandHoliday to a
         // record it privately owned, which made "what an adapter must implement"
         // a different answer for every adapter in the tree.
-        this.record = params.record || new HolidayRecordContract(_lcLang);
+        this.record = params.record || new HolidayRecordContract(_lcLang, LocaleText.translate);
         // destroy() aborts the session; without this the abort reads as a
         // provider failure and the chain issues its next request on it
         if (this.service.setLivenessCheck) {
@@ -619,7 +619,7 @@ HolidayService.fn = "/holidays.json";
 // it cares about and the rest of the graph is still the shipped one.
 function createCountryCalendar(country, region, lang, load) {
     const session = new IoUtils.LazyHttpSession();
-    const record = new HolidayRecordContract(lang);
+    const record = new HolidayRecordContract(lang, LocaleText.translate);
     const service = httpBackedService(() => session.get(), { lang, record, load });
     const repository = new HolidayCacheRepository(`/calendar-${country}-${region}.json`);
     return new HolidayProviderFacade(new HolidayService(service, undefined, {
@@ -630,7 +630,7 @@ function createCountryCalendar(country, region, lang, load) {
 function createHolidayProvider(params = {}) {
     // Like httpBackedService, an unspecified language stays a live resolver.
     const lang = params.lang || _lcLang;
-    const record = params.record || new HolidayRecordContract(lang);
+    const record = params.record || new HolidayRecordContract(lang, LocaleText.translate);
     const session = params.httpSession || new IoUtils.LazyHttpSession();
 
     const service = params.service ||

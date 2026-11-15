@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: chronos@geraldo-netto 0.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/geraldo-netto/cinnamon-chronos/issues\n"
-"POT-Creation-Date: 2026-11-15 10:13+0100\n"
+"POT-Creation-Date: 2026-11-15 11:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -32,8 +32,13 @@ msgstr ""
 msgid "%s Today"
 msgstr ""
 
-#: eventFormat.js:150
+#: eventFormat.js:163
 msgid "All day"
+msgstr ""
+
+#: holidayRecord.js:237
+#, javascript-format
+msgid "%s (observed)"
 msgstr ""
 
 #: localeText.js:94
@@ -333,20 +338,20 @@ msgstr ""
 msgid "System Date and Time Settings"
 msgstr ""
 
-#: 6.0/appletPanelStatus.js:53
+#: 6.0/appletPanelStatus.js:57
 msgid "Invalid time format; edit it in Settings"
 msgstr ""
 
-#: 6.0/appletPanelStatus.js:91 6.0/appletPanelStatus.js:419
-#: 6.0/appletPanelStatus.js:594
+#: 6.0/appletPanelStatus.js:95 6.0/appletPanelStatus.js:423
+#: 6.0/appletPanelStatus.js:598
 msgid "Weather: loading…"
 msgstr ""
 
-#: 6.0/appletPanelStatus.js:443
+#: 6.0/appletPanelStatus.js:447
 msgid "No weather for this timezone"
 msgstr ""
 
-#: 6.0/appletPanelStatus.js:454 6.0/appletPanelStatus.js:456
+#: 6.0/appletPanelStatus.js:458 6.0/appletPanelStatus.js:460
 #, javascript-format
 msgid "%s Last known reading"
 msgstr ""
@@ -1511,25 +1516,25 @@ msgid "Resolved location: %s"
 msgstr ""
 
 #: chronos_settings_widgets_weather.py:131
-#: chronos_settings_widgets_weather.py:249
+#: chronos_settings_widgets_weather.py:253
 #, python-format
 msgid "Saved location: %s"
 msgstr ""
 
-#: chronos_settings_widgets_weather.py:218
+#: chronos_settings_widgets_weather.py:222
 msgid "Use suggested city"
 msgstr ""
 
-#: chronos_settings_widgets_weather.py:244
+#: chronos_settings_widgets_weather.py:248
 #, python-format
 msgid "Suggested city: %s"
 msgstr ""
 
-#: chronos_settings_widgets_weather.py:250
+#: chronos_settings_widgets_weather.py:254
 msgid "Not saved yet"
 msgstr ""
 
-#: chronos_settings_widgets_weather.py:250
+#: chronos_settings_widgets_weather.py:254
 msgid "No saved location"
 msgstr ""
 

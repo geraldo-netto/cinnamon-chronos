@@ -167,7 +167,7 @@ var EnricoServiceAdapter = class EnricoServiceAdapter { // NOSONAR [S3504] -- GJ
             (date.day === holiday.date?.day && date.month === holiday.date?.month)) {
             return [];
         }
-        return [{ date, name: translated.name, flags: translated.flags }];
+        return [{ date, name: translated.name, flags: translated.flags, observed: true }];
     }
 
     translateResponse(data, params = {}) {

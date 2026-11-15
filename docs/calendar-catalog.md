@@ -99,7 +99,8 @@ column follow one identity contract (T1183):
   religious observances make no non-working claim. An imported event makes the
   claim only when its file marks it `nonWorking`.
 - Observed and actual dates are separate entries on their own dates, under the
-  names their provider gives them.
+  names their provider gives them; a substitute day off that a provider carries
+  inside its holiday (Enrico's observedOn) is marked "(observed)".
 
 ## Deferred and unsupported
 
