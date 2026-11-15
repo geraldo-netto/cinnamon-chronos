@@ -543,7 +543,7 @@ function normalizedClockEntry(clock) {
 }
 
 function selectUserClocks(clocks) {
-    const configured = Array.isArray(clocks) ? clocks : [];
+    const configured = Array.isArray(clocks) ? clocks.slice(0, ClockLimits.MAX_SAVED_CLOCK_ROWS) : [];
     const builtinKeys = builtInTimezoneKeys(builtinClocks());
     const selectedKeys = new Set();
     const selected = [];

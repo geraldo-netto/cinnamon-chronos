@@ -1,0 +1,536 @@
+{
+ "local_timezone": "America/Sao_Paulo",
+ "cases": [
+  {
+   "saved": [
+    {
+     "label": "Built-in 0",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 1",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 2",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 3",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 4",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 5",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 6",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 7",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 8",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 9",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 10",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 11",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 12",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 13",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 14",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 15",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 16",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 17",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 18",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 19",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 20",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 21",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 22",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 23",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 24",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 25",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 26",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 27",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 28",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 29",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 30",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 31",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 32",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 33",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 34",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 35",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 36",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 37",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 38",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 39",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 40",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 41",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 42",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 43",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 44",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 45",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 46",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 47",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 48",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 49",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 50",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 51",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 52",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 53",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 54",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 55",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 56",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 57",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 58",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 59",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 60",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 61",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 62",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Tokyo",
+     "timezone": "Asia/Tokyo"
+    }
+   ],
+   "selected": [
+    {
+     "label": "Tokyo",
+     "timezone": "Asia/Tokyo"
+    }
+   ]
+  },
+  {
+   "saved": [
+    {
+     "label": "Built-in 0",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 1",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 2",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 3",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 4",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 5",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 6",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 7",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 8",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 9",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 10",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 11",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 12",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 13",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 14",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 15",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 16",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 17",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 18",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 19",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 20",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 21",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 22",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 23",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 24",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 25",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 26",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 27",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 28",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 29",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 30",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 31",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 32",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 33",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 34",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 35",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 36",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 37",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 38",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 39",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 40",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 41",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 42",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 43",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 44",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 45",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 46",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 47",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 48",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 49",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 50",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 51",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 52",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 53",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 54",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 55",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 56",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 57",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 58",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 59",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 60",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 61",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 62",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Built-in 63",
+     "timezone": "UTC"
+    },
+    {
+     "label": "Tokyo",
+     "timezone": "Asia/Tokyo"
+    }
+   ],
+   "selected": []
+  }
+ ]
+}

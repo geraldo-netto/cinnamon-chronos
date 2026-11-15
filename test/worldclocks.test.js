@@ -2453,3 +2453,21 @@ test("every public method of a destroyed view is a no-op", () => {
     assert.equal(tokyo.display.text, "", "a late row render writes nothing");
     assert.doesNotThrow(() => worldclocks.refreshTimezone());
 });
+
+
+test("T1272: a long saved list selects what the settings page selects", () => {
+    loadWorldclocks();
+    const WorldclockData =
+        global.imports.ui.appletManager.applets["chronos@geraldo-netto"].worldclockData;
+    const fixture = JSON.parse(fs.readFileSync(
+        path.join(__dirname, "fixtures", "worldclock_long_list_cases.json"), "utf8"));
+    for (const { saved, selected } of fixture.cases) {
+        assert.deepEqual(WorldclockData.selectUserClocks(saved), selected,
+            `T1272: ${saved.length} saved rows select the same clocks on both sides`);
+    }
+    const limits = require(path.join(__dirname, "..", "files", "chronos@geraldo-netto", "clockLimits.js"));
+    const python = fs.readFileSync(path.join(__dirname, "..", "files", "chronos@geraldo-netto",
+        "chronos_settings_widgets_worldclocks.py"), "utf8");
+    assert.match(python, /^MAX_SAVED_CLOCK_ROWS = MAX_CLOCKS \* 8$/m);
+    assert.equal(limits.MAX_SAVED_CLOCK_ROWS, limits.MAX_CLOCKS * 8, "one examined-row bound for both");
+});

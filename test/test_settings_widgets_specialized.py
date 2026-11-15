@@ -1449,6 +1449,16 @@ class WorldClockSavedNormalizationTest(unittest.TestCase):
         self.assertEqual(clocks.model.rows, fixture["selected"])
         self.assertEqual(fixture["saved"][3]["timezone"], "\ufeffEurope/Paris\ufeff")
 
+    def test_t1272_a_long_saved_list_selects_what_the_runtime_selects(self):
+        fixture = json.loads(
+            (Path(__file__).parent / "fixtures" / "worldclock_long_list_cases.json").read_text())
+        with mock.patch.object(self.module, "runtime_local_timezone",
+                               return_value=fixture["local_timezone"]):
+            for case in fixture["cases"]:
+                with self.subTest(rows=len(case["saved"])):
+                    self.assertEqual(self.module.normalize_saved_clocks(case["saved"]), case["selected"],
+                                     "T1272: settings selects exactly the runtime's clocks")
+
     def test_timezone_editor_checks_normalized_duplicates_and_empty_text(self):
         saved = [{"label": "Paris", "timezone": "Europe/Paris"}]
         settings = FakeSettings({"worldclocks": saved})
