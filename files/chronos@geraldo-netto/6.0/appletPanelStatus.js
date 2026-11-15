@@ -43,6 +43,10 @@ const LABEL_SUFFIX_MAX_LENGTH = 48;
 // say the applet did it: the stylesheet sets no max-width and St does not
 // ellipsize a panel label on its own.
 const LABEL_MAX_LENGTH = 64;
+// The header shares the popup's content box with the calendar, agenda and
+// context columns, so its natural width can widen the popup; a weather place
+// may be 256 characters long (T1308).
+const MAX_HEADER_PLACE_LENGTH = 40;
 // The shipped panel and tooltip formats keep the same day-month, 24-hour order
 // in every locale. %b still localizes the abbreviated month name itself.
 // The value is the facade's: the schema defaults, the legacy-format migration
@@ -717,7 +721,8 @@ class AppletPanelStatusPresenter {
     _headerText(formattedToday) {
         const date = formattedToday.full;
         const time = (this.port.formatClock(safeClockFormat(this.port)) || "").trim();
-        return [date, time, this.port.weatherPlaceName()].filter(Boolean).join(" · ");
+        const place = TextUtils.clampText(this.port.weatherPlaceName() || "", MAX_HEADER_PLACE_LENGTH);
+        return [date, time, place].filter(Boolean).join(" · ");
     }
 
     // Everything behind the popup: the date headers, the today button, the
@@ -744,5 +749,5 @@ class AppletPanelStatusPresenter {
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { AppletPanelStatusPresenter, writeAccessibleName, markedWeatherError, describeWeather, badFormatFallback, LABEL_SUFFIX_MAX_LENGTH, LABEL_MAX_LENGTH };
+    module.exports = { AppletPanelStatusPresenter, writeAccessibleName, markedWeatherError, describeWeather, badFormatFallback, LABEL_SUFFIX_MAX_LENGTH, LABEL_MAX_LENGTH, MAX_HEADER_PLACE_LENGTH };
 }

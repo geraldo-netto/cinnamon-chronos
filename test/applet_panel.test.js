@@ -776,6 +776,13 @@ test("T1173: the popup header ends with the resolved weather place", () => {
     place = null;
     Proto._updateClockAndDate.call(stub);
     assert.match(calls.dayText.at(-1), / · 14:05$/, "no resolved place, no city");
+
+    // T1308: a weather place may be 256 characters; the header stays bounded
+    place = { name: "Llanfair".repeat(32) };
+    Proto._updateClockAndDate.call(stub);
+    const shown = calls.dayText.at(-1).split(" · ").at(-1);
+    assert.equal(Array.from(shown).length, PanelStatusModule.MAX_HEADER_PLACE_LENGTH);
+    assert.ok(shown.endsWith("…"));
 });
 
 test("_updateClockAndDate skips tooltip row formatting while hidden", () => {

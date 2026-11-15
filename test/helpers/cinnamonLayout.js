@@ -232,6 +232,28 @@
         checks.push("T1173 compact natural width");
     }
 
+    // T1308: a 256-character weather place cannot widen the popup past what a
+    // place at the header's own bound does
+    async function checkHeaderPlace() {
+        const coordinator = applet._weatherCoordinator;
+        const currentPlace = coordinator.currentPlace;
+        const widthWith = async (name) => {
+            coordinator.currentPlace = () => ({ name, timezone: "Europe/Rome" });
+            applet._updateClockAndDate(true);
+            await settle();
+            return applet.menu.actor.get_preferred_width(-1)[1];
+        };
+        try {
+            const bounded = await widthWith("W".repeat(40));
+            assert(await widthWith("W".repeat(256)) === bounded,
+                "T1308: a long weather place cannot widen the popup");
+        } finally {
+            coordinator.currentPlace = currentPlace;
+            applet._updateClockAndDate(true);
+        }
+        checks.push("T1308 bounded header place");
+    }
+
     async function checkClockAlignment() {
         const clocks = applet._worldclocks;
         assert(clocks.actor.get_accessible_name() === "World clocks",
@@ -287,6 +309,7 @@
             await checkWidths();
             await checkAstronomyPairs();
             await checkNaturalWidth();
+            await checkHeaderPlace();
             await checkClockAlignment();
             applet.menu.close(false);
             return { checks, allocations, failures: [] };
