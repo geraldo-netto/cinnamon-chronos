@@ -112,6 +112,12 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
         self.error_label = common.build_inline_field(self, self.label, self.content_widget)
         self.set_tooltip_text(info.get("tooltip", ""))
         self.completion = self.attach_completion()
+        # Keys the entry does not use bubble to the combo, which steps and
+        # saves a country per press (T1347). The completion popup handles its
+        # own Up/Down on the entry before they get here; Home and End stay in
+        # the entry and move the cursor.
+        self.content_widget.connect("key-press-event", common.refuse_region_cycling)
+        self.content_widget.connect("scroll-event", common.pass_region_scroll)
 
 
     def attach_completion(self):

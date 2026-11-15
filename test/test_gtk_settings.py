@@ -222,6 +222,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
         country_undo = mock.Mock(return_value=5)
         dialog_wrapping = mock.Mock(return_value=1)
         region_cycling = mock.Mock(return_value=2)
+        country_cycling = mock.Mock(return_value=2)
         with mock.patch.object(CHECK, "verify_isolation"), \
                 mock.patch.object(CHECK, "load_widgets", return_value=("weather", "country", "clocks")), \
                 mock.patch.object(CHECK, "check_inline_layout") as inline_layout, \
@@ -235,6 +236,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                                     check_option_lifetime=option_lifetime,
                                     check_country_remove_undo=country_undo,
                                     check_country_dialog_wrapping=dialog_wrapping,
+                                    check_country_cycling=country_cycling,
                                     check_region_cycling=region_cycling), \
                 mock.patch.object(CHECK, "check_import_status_widths", return_value=2) as import_widths, \
                 mock.patch.object(CHECK, "check_country_dialog_types", return_value=21) as country_types, \

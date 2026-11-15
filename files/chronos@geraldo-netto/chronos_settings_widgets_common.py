@@ -94,8 +94,9 @@ def wrap_option_labels(combo):
 # A closed GtkComboBox steps through its options on Up/Down/Home/End/PageUp/
 # PageDown and on the mouse wheel, and xapp saves each step. A region list
 # holds up to 311 places, each a settings write and a holiday lookup the user
-# never chose (T1321); CountryComboBox guards the country field for the same
-# reason. Alt+Down, Space and Enter still open the list.
+# never chose (T1321). CountryComboBox applies the same guard to its combo,
+# where arrow keys from its entry bubble up (T1347). Alt+Down, Space and Enter
+# still open the list.
 REGION_CYCLING_KEYS = ("Up", "Down", "Home", "End", "Page_Up", "Page_Down",
                        "KP_Up", "KP_Down", "KP_Home", "KP_End", "KP_Page_Up", "KP_Page_Down")
 

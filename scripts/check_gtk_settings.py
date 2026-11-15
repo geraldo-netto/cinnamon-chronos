@@ -1047,6 +1047,29 @@ CYCLING_KEYS = ("Down", "End", "Page_Down", "Up", "Home", "KP_Down", "KP_End", "
                 "KP_Up", "KP_Home", "KP_Page_Up", "Page_Up")
 
 
+def check_country_cycling(schema):
+    # T1347: the country field is a closed list behind an entry; arrow keys and
+    # the wheel stepped it and saved each country they passed
+    from gi.repository import Gdk, Gtk
+    from chronos_settings_widgets_holidays import CountryComboBox
+    settings = MemorySettings(schema, "country", "ita")
+    widget = CountryComboBox(schema["country"], "country", settings)
+    window = Gtk.Window()
+    try:
+        window.add(widget)
+        window.show_all()
+        for name in CYCLING_KEYS:
+            widget.entry.grab_focus()
+            deliver_key(widget.entry, Gdk.keyval_from_name(name))
+        region_scroll_event(widget.content_widget)
+        assert settings.writes == [], f"T1347: cycling the country field saved {settings.writes[:3]}"
+        widget.content_widget.set_active_iter(widget.option_map["prt"])
+        assert settings.get_value("country") == "prt", "T1347: an explicit choice still saves"
+    finally:
+        window.destroy()
+    return 2
+
+
 def check_region_cycling(schema):
     # T1321/T1329: a closed region dropdown saves only a region the user chose
     from gi.repository import Gdk, Gtk
@@ -1199,6 +1222,8 @@ def run_checks(directory, callback_errors):
     report_progress(directory, "check_country_remove_undo")
     checks += check_country_dialog_wrapping(schema)
     report_progress(directory, "check_country_dialog_wrapping")
+    checks += check_country_cycling(schema)
+    report_progress(directory, "check_country_cycling")
     checks += check_region_cycling(schema)
     report_progress(directory, "check_region_cycling")
     if callback_errors:
