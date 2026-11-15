@@ -250,3 +250,24 @@ test("T1267: the gate refuses an invalid template and validates the committed on
     await assert.doesNotReject(validateTemplate(path.join(ROOT, "files", UUID, "po", `${UUID}.pot`)),
         "the shipped template is valid gettext");
 });
+
+// T1356: the catalogs kept translations of strings removed from the template,
+// which still compiled into every .mo, and the gate never noticed
+test("T1356: a translation whose source left the template fails the gate", async (t) => {
+    const scriptUrl = pathToFileURL(path.join(ROOT, "scripts", "check-i18n.mjs")).href;
+    const { checkI18n, retiredTranslations } = await import(scriptUrl);
+    const template = potWith("2026-07-01 00:00+0000");
+    assert.deepEqual(retiredTranslations(template, catalogWith("Hello", "Hallo")), []);
+    assert.deepEqual(retiredTranslations(template, catalogWith("Removed", "Entfernt")), ["Removed"]);
+    assert.deepEqual(retiredTranslations(template,
+        catalogWith("Removed", "") + '\n#, fuzzy\nmsgid "Gone"\nmsgstr "Weg"\n' +
+        '\n#~ msgid "Old"\n#~ msgstr "Alt"\n'), [], "untranslated, fuzzy and obsolete entries ship nothing");
+    assert.deepEqual(retiredTranslations(template,
+        catalogWith("Hello", "Hallo").replace('msgid "Hello"', 'msgctxt "menu"\nmsgid "Hello"')), ["Hello"],
+    "a context is part of the message");
+
+    const root = await makeFixtureProject(t, template, template);
+    await fs.writeFile(path.join(root, "files", UUID, "po", "de.po"), catalogWith("Removed", "Entfernt"));
+    const run = async (command) => command === "msgattrib" ? { stdout: "" } : {};
+    await assert.rejects(checkI18n(root, run, ["de.po"]), /de\.po translates 1 message\(s\) the template no longer has/);
+});

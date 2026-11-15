@@ -7,7 +7,7 @@ msgstr ""
 "Project-Id-Version: chronos@geraldo-netto 0.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/geraldo-netto/cinnamon-chronos/"
 "issues\n"
-"POT-Creation-Date: 2026-08-16 15:08+0200\n"
+"POT-Creation-Date: 2026-11-15 14:27+0100\n"
 "PO-Revision-Date: 2024-11-28 17:19+0100\n"
 "Last-Translator: qadzek\n"
 "Language-Team: \n"
@@ -17,429 +17,443 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: dateFormats.js:64
-msgid "%B %-e, %Y"
-msgstr "%-e %B %Y"
-
-#: dateFormats.js:65
+#: dateFormats.js:62
 msgid "%A, %B %-e, %Y"
 msgstr "%A %-e %B %Y"
 
-#: eventFormat.js:84 eventFormat.js:111 eventFormat.js:143 eventFormat.js:157
-#: 6.0/calendar.js:348
+#: eventFormat.js:84 6.0/appletMenuBuilder.js:325 6.0/calendarGrid.js:236
+#: 6.0/worldclocks.js:39
 msgid "Today"
 msgstr "Vandaag"
 
-#: eventFormat.js:117 eventFormat.js:159
+#: eventFormat.js:88
 #, javascript-format
 msgid "%s Today"
 msgstr "%s vandaag"
 
-#: eventFormat.js:187
+#: eventFormat.js:163
 msgid "All day"
 msgstr "Hele dag"
 
-#: localeText.js:89
+#: holidayRecord.js:237
+#, javascript-format
+msgid "%s (observed)"
+msgstr ""
+
+#: localeText.js:94
 #, javascript-format
 msgid "%s — %s"
 msgstr "%s — %s"
 
 #. 6.0->settings-schema.json->religion-christianity->description
-#: religiousCatalog.js:19
+#: religiousCatalog.js:20
 msgid "Christianity"
 msgstr "Christendom"
 
 #. 6.0->settings-schema.json->religion-islam->description
-#: religiousCatalog.js:20
+#: religiousCatalog.js:21
 msgid "Islam"
 msgstr "Islam"
 
 #. 6.0->settings-schema.json->religion-hinduism->description
-#: religiousCatalog.js:21
+#: religiousCatalog.js:22
 msgid "Hinduism"
 msgstr "Hindoeïsme"
 
 #. 6.0->settings-schema.json->religion-buddhism->description
-#: religiousCatalog.js:22
+#: religiousCatalog.js:23
 msgid "Buddhism"
 msgstr "Boeddhisme"
 
 #. 6.0->settings-schema.json->religion-sikhism->description
-#: religiousCatalog.js:23
+#: religiousCatalog.js:24
 msgid "Sikhism"
 msgstr "Sikhisme"
 
 #. 6.0->settings-schema.json->religion-judaism->description
-#: religiousCatalog.js:24
+#: religiousCatalog.js:25
 msgid "Judaism"
 msgstr "Jodendom"
 
 #. 6.0->settings-schema.json->religion-bahai->description
-#: religiousCatalog.js:25
+#: religiousCatalog.js:26
 msgid "Bahá'í Faith"
 msgstr "Bahá'í-geloof"
 
 #. 6.0->settings-schema.json->religion-jainism->description
-#: religiousCatalog.js:26
+#: religiousCatalog.js:27
 msgid "Jainism"
 msgstr "Jainisme"
 
 #. 6.0->settings-schema.json->religion-shinto->description
-#: religiousCatalog.js:27
+#: religiousCatalog.js:28
 msgid "Shinto"
 msgstr "Shinto"
 
 #. 6.0->settings-schema.json->religion-taoism->description
-#: religiousCatalog.js:28
+#: religiousCatalog.js:29
 msgid "Taoism"
 msgstr "Taoïsme"
 
-#: religiousHolidays.js:165
+#. 6.0->settings-schema.json->religion-umbanda->description
+#: religiousCatalog.js:30
+msgid "Umbanda"
+msgstr ""
+
+#: religiousHolidays.js:167
 msgid "Epiphany"
 msgstr "Driekoningen"
 
-#: religiousHolidays.js:166
+#: religiousHolidays.js:168
 msgid "Good Friday"
 msgstr "Goede vrijdag"
 
-#: religiousHolidays.js:167
+#: religiousHolidays.js:169
 msgid "Easter Sunday"
 msgstr "Paaszondag"
 
-#: religiousHolidays.js:168
+#: religiousHolidays.js:170
 msgid "Pentecost"
 msgstr "Pinksteren"
 
-#: religiousHolidays.js:169
+#: religiousHolidays.js:171
 msgid "All Saints' Day"
 msgstr "Allerheiligen"
 
-#: religiousHolidays.js:170
+#: religiousHolidays.js:172
 msgid "Christmas Day"
 msgstr "Kerstdag"
 
-#: religiousHolidays.js:173
+#: religiousHolidays.js:175
 msgid "Islamic New Year"
 msgstr "Islamitisch Nieuwjaar"
 
-#: religiousHolidays.js:174
+#: religiousHolidays.js:176
 msgid "Mawlid"
 msgstr "Mawlid"
 
-#: religiousHolidays.js:175
+#: religiousHolidays.js:177
 msgid "Ramadan begins"
 msgstr "De Ramadan begint"
 
-#: religiousHolidays.js:176
+#: religiousHolidays.js:178
 msgid "Eid al-Fitr"
 msgstr "Eid al-Fitr"
 
-#: religiousHolidays.js:177
+#: religiousHolidays.js:179
 msgid "Eid al-Adha"
 msgstr "Eid al-Adha"
 
-#: religiousHolidays.js:180
+#: religiousHolidays.js:182
 msgid "Makar Sankranti"
 msgstr "Makar Sankranti"
 
-#: religiousHolidays.js:181
+#: religiousHolidays.js:183
 msgid "Maha Shivaratri"
 msgstr "Maha Shivaratri"
 
-#: religiousHolidays.js:182
+#: religiousHolidays.js:184
 msgid "Holi"
 msgstr "Holi"
 
-#: religiousHolidays.js:183
+#: religiousHolidays.js:185
 msgid "Krishna Janmashtami"
 msgstr "Krishna Janmashtami"
 
-#: religiousHolidays.js:184
+#: religiousHolidays.js:186
 msgid "Diwali"
 msgstr "Diwali"
 
-#: religiousHolidays.js:187
+#: religiousHolidays.js:189
 msgid "Parinirvana Day"
 msgstr "Parinirvana-dag"
 
-#: religiousHolidays.js:188
+#: religiousHolidays.js:190
 msgid "Vesak"
 msgstr "Vesak"
 
-#: religiousHolidays.js:189
+#: religiousHolidays.js:191
 msgid "Bodhi Day"
 msgstr "Bodhi-dag"
 
-#: religiousHolidays.js:192
+#: religiousHolidays.js:194
 msgid "Guru Gobind Singh Jayanti"
 msgstr "Goeroe Gobind Singh Jayanti"
 
-#: religiousHolidays.js:193
+#: religiousHolidays.js:195
 msgid "Vaisakhi"
 msgstr "Vaisakhi"
 
-#: religiousHolidays.js:194
+#: religiousHolidays.js:196
 msgid "Guru Nanak Jayanti"
 msgstr "Goeroe Nanak Jayanti"
 
-#: religiousHolidays.js:197
+#: religiousHolidays.js:199
 msgid "Purim"
 msgstr "Poerim"
 
-#: religiousHolidays.js:198
+#: religiousHolidays.js:200
 msgid "Passover begins"
 msgstr "Pesach begint"
 
-#: religiousHolidays.js:199
+#: religiousHolidays.js:201
 #, javascript-format
 msgid "Sefirat HaOmer — Day %s"
 msgstr "Sefirat HaOmer — Dag %s"
 
-#: religiousHolidays.js:200
+#: religiousHolidays.js:202
 msgid "Shavuot"
 msgstr "Sjavoeot"
 
-#: religiousHolidays.js:201
+#: religiousHolidays.js:203
 msgid "Rosh Hashanah"
 msgstr "Rosj Hasjana"
 
-#: religiousHolidays.js:202
+#: religiousHolidays.js:204
 msgid "Yom Kippur"
 msgstr "Jom Kipoer"
 
-#: religiousHolidays.js:203
+#: religiousHolidays.js:205
 msgid "Hanukkah begins"
 msgstr "Chanoeka begint"
 
-#: religiousHolidays.js:206
+#: religiousHolidays.js:208
 msgid "Naw-Rúz"
 msgstr "Naw-Rúz"
 
-#: religiousHolidays.js:212
+#: religiousHolidays.js:214
 msgid "Ridván begins"
 msgstr "Ridvan begint"
 
-#: religiousHolidays.js:215
+#: religiousHolidays.js:217
 msgid "Mahavir Jayanti"
 msgstr "Mahavir Jayanti"
 
-#: religiousHolidays.js:216
+#: religiousHolidays.js:218
 msgid "Paryushana begins"
 msgstr "Paryushana begint"
 
-#: religiousHolidays.js:219
+#: religiousHolidays.js:221
 msgid "Shōgatsu"
 msgstr "Shōgatsu"
 
-#: religiousHolidays.js:220
+#: religiousHolidays.js:222
 msgid "Hinamatsuri"
 msgstr "Hinamatsuri"
 
-#: religiousHolidays.js:221
+#: religiousHolidays.js:223
 msgid "Tanabata"
 msgstr "Tanabata"
 
-#: religiousHolidays.js:222
+#: religiousHolidays.js:224
 msgid "Shichi-Go-San"
 msgstr "Shichi-Go-San"
 
-#: religiousHolidays.js:225
+#: religiousHolidays.js:227
 msgid "Chinese New Year"
 msgstr "Chinees Nieuwjaar"
 
-#: religiousHolidays.js:226
+#: religiousHolidays.js:228
 msgid "Qingming"
 msgstr "Qingming"
 
-#: religiousHolidays.js:227
+#: religiousHolidays.js:229
 msgid "Ghost Festival"
 msgstr "Spookfestival"
 
-#: worldclockData.js:76 chronos_settings_widgets_worldclocks.py:68
+#: religiousHolidays.js:233
+msgid "Oxóssi"
+msgstr ""
+
+#: religiousHolidays.js:234
+msgid "Iemanjá"
+msgstr ""
+
+#: religiousHolidays.js:235
+msgid "Ogum — São Paulo"
+msgstr ""
+
+#: religiousHolidays.js:236
+msgid "Exu"
+msgstr ""
+
+#: religiousHolidays.js:237
+msgid "Ogum — Bahia"
+msgstr ""
+
+#: religiousHolidays.js:238 religiousHolidays.js:239 religiousHolidays.js:243
+msgid "Xangô"
+msgstr ""
+
+#: religiousHolidays.js:240
+msgid "Nanã"
+msgstr ""
+
+#: religiousHolidays.js:241 religiousHolidays.js:246 religiousHolidays.js:249
+msgid "Obaluaê"
+msgstr ""
+
+#: religiousHolidays.js:242
+msgid "Ibeji / Erês"
+msgstr ""
+
+#: religiousHolidays.js:244
+msgid "Ossain"
+msgstr ""
+
+#: religiousHolidays.js:245 religiousHolidays.js:248
+msgid "Oxum"
+msgstr ""
+
+#: religiousHolidays.js:247
+msgid "Iansã"
+msgstr ""
+
+#: religiousHolidays.js:250
+msgid "Oxalá"
+msgstr ""
+
+#: worldclockData.js:79 chronos_settings_widgets_worldclocks.py:72
 msgid "Invalid timezone"
 msgstr "Ongeldige tijdzone"
 
-#: worldclockData.js:77
+#: worldclockData.js:80
 msgid "Local time"
 msgstr "Lokale tijd"
 
-#: 6.0/applet.js:36
+#: 6.0/applet.js:41
 msgid "Calendar applet encountered an error. Check the system log."
 msgstr ""
 "De agenda-applet heeft een fout aangetroffen. Controleer het systeemlogboek."
 
-#: 6.0/applet.js:38
-msgid "Chronos was updated. Restart Cinnamon to finish the update."
-msgstr "Chronos is bijgewerkt. Herstart Cinnamon om de update te voltooien."
+#: 6.0/appletMenuBuilder.js:279
+msgid "Chronos Settings"
+msgstr ""
 
-#: 6.0/appletMenuBuilder.js:321 6.0/appletMenuBuilder.js:327
+#: 6.0/appletMenuBuilder.js:305 6.0/appletMenuBuilder.js:311
 msgid "Go to today"
 msgstr "Ga naar vandaag"
 
-#: 6.0/appletMenuBuilder.js:413
-msgid "Date and Time Settings"
-msgstr "Instellingen voor datum en tijd"
+#: 6.0/appletMenuBuilder.js:383
+msgid "System Date and Time Settings"
+msgstr ""
 
-#: 6.0/appletPanelStatus.js:56
+#: 6.0/appletPanelStatus.js:57
 msgid "Invalid time format; edit it in Settings"
 msgstr "Ongeldige tijdnotatie; bewerk deze in Instellingen"
 
-#: 6.0/appletPanelStatus.js:83
-msgid "Location not found"
-msgstr "Locatie niet gevonden"
-
-#: 6.0/appletPanelStatus.js:84
-msgid "Weather service unavailable"
-msgstr "Weerdienst niet beschikbaar"
-
-#: 6.0/appletPanelStatus.js:85
-msgid "Set a weather location"
-msgstr "Stel een weerlocatie in"
-
-#: 6.0/appletPanelStatus.js:86
-msgid "No network connection"
-msgstr "Geen netwerkverbinding"
-
-#: 6.0/appletPanelStatus.js:95
-msgid "Clear"
-msgstr "Helder"
-
-#: 6.0/appletPanelStatus.js:96
-msgid "Partly cloudy"
-msgstr "Gedeeltelijk bewolkt"
-
-#: 6.0/appletPanelStatus.js:97
-msgid "Cloudy"
-msgstr "Bewolkt"
-
-#: 6.0/appletPanelStatus.js:98
-msgid "Rain"
-msgstr "Regen"
-
-#: 6.0/appletPanelStatus.js:99
-msgid "Snow"
-msgstr "Sneeuw"
-
-#: 6.0/appletPanelStatus.js:100
-msgid "Showers"
-msgstr "Buien"
-
-#: 6.0/appletPanelStatus.js:101
-msgid "Thunderstorm"
-msgstr "Onweer"
-
-#: 6.0/appletPanelStatus.js:102
-msgid "Fair"
-msgstr "Mooi weer"
-
-#: 6.0/appletPanelStatus.js:122 6.0/appletPanelStatus.js:540
-#: 6.0/appletPanelStatus.js:734
+#: 6.0/appletPanelStatus.js:95 6.0/appletPanelStatus.js:423
+#: 6.0/appletPanelStatus.js:598
 msgid "Weather: loading…"
 msgstr "Weer: laden…"
 
-#: 6.0/appletPanelStatus.js:564
+#: 6.0/appletPanelStatus.js:447
 msgid "No weather for this timezone"
 msgstr "Geen weer voor deze tijdzone"
 
-#: 6.0/appletPanelStatus.js:575 6.0/appletPanelStatus.js:577
+#: 6.0/appletPanelStatus.js:458 6.0/appletPanelStatus.js:460
 #, javascript-format
 msgid "%s Last known reading"
 msgstr "%s Laatst bekende meting"
 
-#: 6.0/astronomyView.js:28
+#: 6.0/astronomyView.js:39
 msgid "Times shown in this computer's time zone"
 msgstr "Tijden worden weergegeven in de tijdzone van deze computer"
 
-#: 6.0/astronomyView.js:218
+#: 6.0/astronomyView.js:182
 msgid "Sunrise"
 msgstr "Zonsopkomst"
 
-#: 6.0/astronomyView.js:218
+#: 6.0/astronomyView.js:182
 msgid "Sunset"
 msgstr "Zonsondergang"
 
-#: 6.0/astronomyView.js:219
+#: 6.0/astronomyView.js:183
 msgid "Sun is above the horizon all day"
 msgstr "De zon staat de hele dag boven de horizon"
 
-#: 6.0/astronomyView.js:220
+#: 6.0/astronomyView.js:184
 msgid "Sun is below the horizon all day"
 msgstr "De zon staat de hele dag onder de horizon"
 
-#: 6.0/astronomyView.js:222
+#: 6.0/astronomyView.js:186
 msgid "Moonrise"
 msgstr "Maanopkomst"
 
-#: 6.0/astronomyView.js:222
+#: 6.0/astronomyView.js:186
 msgid "Moonset"
 msgstr "Maanondergang"
 
-#: 6.0/astronomyView.js:223
+#: 6.0/astronomyView.js:187
 msgid "Moon is above the horizon all day"
 msgstr "De maan staat de hele dag boven de horizon"
 
-#: 6.0/astronomyView.js:224
+#: 6.0/astronomyView.js:188
 msgid "Moon is below the horizon all day"
 msgstr "De maan staat de hele dag onder de horizon"
 
-#: 6.0/calendar.js:351
+#: 6.0/calendar.js:456
+msgid "Previous month"
+msgstr "Vorige maand"
+
+#: 6.0/calendar.js:486
+msgid "Next month"
+msgstr "Volgende maand"
+
+#: 6.0/calendar.js:492
+msgid "Previous year"
+msgstr "Vorig jaar"
+
+#: 6.0/calendar.js:503
+msgid "Next year"
+msgstr "Volgend jaar"
+
+#: 6.0/calendar.js:521
+msgid "Week"
+msgstr "Week"
+
+#: 6.0/calendarAnnotations.js:105
+msgid "Holiday service unavailable"
+msgstr "Feestdagendienst niet beschikbaar"
+
+#: 6.0/calendarAnnotations.js:106
+msgid "Holiday data unavailable"
+msgstr "Feestdaggegevens niet beschikbaar"
+
+#: 6.0/calendarAnnotations.js:273
+msgid "Holiday data: loading…"
+msgstr "Feestdaggegevens: laden…"
+
+#: 6.0/calendarAnnotations.js:313
+#, javascript-format
+msgid "Holiday data: %s"
+msgstr "Feestdaggegevens: %s"
+
+#: 6.0/calendarGrid.js:239
 msgid "Selected"
 msgstr "Geselecteerd"
 
-#: 6.0/calendar.js:355
+#: 6.0/calendarGrid.js:243
 #, javascript-format
 msgid "%d event"
 msgid_plural "%d events"
 msgstr[0] "%d afspraak"
 msgstr[1] "%d afspraken"
 
-#: 6.0/calendar.js:573
+#: 6.0/calendarGrid.js:461
 #, javascript-format
 msgid "Week %s"
 msgstr "Week %s"
 
-#: 6.0/calendar.js:952
-msgid "Previous month"
-msgstr "Vorige maand"
+#: 6.0/eventRow.js:165
+msgid "Ended"
+msgstr "Afgelopen"
 
-#: 6.0/calendar.js:982
-msgid "Next month"
-msgstr "Volgende maand"
+#: 6.0/eventRow.js:202
+msgid "In progress"
+msgstr "Bezig"
 
-#: 6.0/calendar.js:986
-msgid "Previous year"
-msgstr "Vorig jaar"
-
-#: 6.0/calendar.js:997
-msgid "Next year"
-msgstr "Volgend jaar"
-
-#: 6.0/calendar.js:1010
-msgid "Week"
-msgstr "Week"
-
-#: 6.0/calendarAnnotations.js:111
-msgid "Holiday service unavailable"
-msgstr "Feestdagendienst niet beschikbaar"
-
-#: 6.0/calendarAnnotations.js:112
-msgid "Holiday data unavailable"
-msgstr "Feestdaggegevens niet beschikbaar"
-
-#: 6.0/calendarAnnotations.js:114
-msgid "Religious dates unavailable for this year"
-msgstr "Religieuze datums niet beschikbaar voor dit jaar"
-
-#: 6.0/calendarAnnotations.js:282
-msgid "Holiday data: loading…"
-msgstr "Feestdaggegevens: laden…"
-
-#: 6.0/calendarAnnotations.js:324
-#, javascript-format
-msgid "Holiday data: %s"
-msgstr "Feestdaggegevens: %s"
-
-#: 6.0/eventView.js:49
+#: 6.0/eventView.js:55
 msgid ""
 "Calendar events are unavailable — no calendar service is running. Install or "
 "enable Evolution Data Server."
@@ -447,80 +461,76 @@ msgstr ""
 "Agenda-afspraken zijn niet beschikbaar — er draait geen agendadienst. "
 "Installeer of activeer Evolution Data Server."
 
-#: 6.0/eventView.js:51
+#: 6.0/eventView.js:57
 msgid "Calendar events could not be refreshed."
 msgstr "De agenda-afspraken konden niet worden vernieuwd."
 
-#: 6.0/eventView.js:64
+#: 6.0/eventView.js:199
+msgid "Loading…"
+msgstr "Laden…"
+
+#: 6.0/eventView.js:203 6.0/eventView.js:213 6.0/eventView.js:376
+#: 6.0/eventView.js:855
+msgid "No Events"
+msgstr "Geen evenementen"
+
+#: 6.0/eventView.js:399 6.0/eventView.js:418 6.0/eventView.js:429
+msgid "Open the calendar app"
+msgstr "Agendatoepassing openen"
+
+#: 6.0/eventView.js:554
+msgid "Events for the selected day"
+msgstr "Afspraken van de geselecteerde dag"
+
+#: 6.0/eventView.js:606
+msgid "Add an event"
+msgstr "Een afspraak toevoegen"
+
+#: 6.0/selectedDayAgenda.js:31
 msgid "Public holiday and religious observance"
 msgstr "Officiële feestdag en religieuze viering"
 
-#: 6.0/eventView.js:67
+#: 6.0/selectedDayAgenda.js:34
 msgid "Public holiday"
 msgstr "Officiële feestdag"
 
-#: 6.0/eventView.js:70
+#: 6.0/selectedDayAgenda.js:37
 msgid "Religious observance"
 msgstr "Religieuze viering"
 
-#: 6.0/eventView.js:72
+#: 6.0/selectedDayAgenda.js:40
+msgid "Calendar observance"
+msgstr ""
+
+#: 6.0/selectedDayAgenda.js:42
 msgid "Holiday"
 msgstr "Feestdag"
 
-#: 6.0/eventView.js:131
+#: 6.0/selectedDayAgenda.js:101
 msgid "Starting in a few minutes"
 msgstr "Begint over enkele minuten"
 
-#: 6.0/eventView.js:138
+#: 6.0/selectedDayAgenda.js:108
 #, javascript-format
 msgid "Starting in %d minute"
 msgid_plural "Starting in %d minutes"
 msgstr[0] "Begint over %d minuut"
 msgstr[1] "Begint over %d minuten"
 
-#: 6.0/eventView.js:148
+#: 6.0/selectedDayAgenda.js:118
 msgid "This evening"
 msgstr "Vanavond"
 
-#: 6.0/eventView.js:151
+#: 6.0/selectedDayAgenda.js:121
 msgid "Starting later today"
 msgstr "Start later vandaag"
 
-#: 6.0/eventView.js:154
+#: 6.0/selectedDayAgenda.js:124
 #, javascript-format
 msgid "In %d hour"
 msgid_plural "In %d hours"
 msgstr[0] "Over %d uur"
 msgstr[1] "Over %d uren"
-
-#: 6.0/eventView.js:240
-msgid "Loading…"
-msgstr "Laden…"
-
-#: 6.0/eventView.js:244 6.0/eventView.js:254 6.0/eventView.js:399
-#: 6.0/eventView.js:801
-msgid "No Events"
-msgstr "Geen evenementen"
-
-#: 6.0/eventView.js:422 6.0/eventView.js:441 6.0/eventView.js:452
-msgid "Open the calendar app"
-msgstr "Agendatoepassing openen"
-
-#: 6.0/eventView.js:561
-msgid "Events for the selected day"
-msgstr "Afspraken van de geselecteerde dag"
-
-#: 6.0/eventView.js:614
-msgid "Add an event"
-msgstr "Een afspraak toevoegen"
-
-#: 6.0/eventView.js:947
-msgid "Ended"
-msgstr "Afgelopen"
-
-#: 6.0/eventView.js:984
-msgid "In progress"
-msgstr "Bezig"
 
 #: 6.0/uiVocabulary.js:35
 msgid "Some calendar events were hidden to keep the desktop responsive."
@@ -528,63 +538,1041 @@ msgstr ""
 "Sommige agenda-afspraken zijn verborgen om het bureaublad responsief te "
 "houden."
 
-#: 6.0/worldclocks.js:270 6.0/worldclocks.js:271
+#: 6.0/weatherCardModel.js:27 chronos_settings_widgets_weather.py:109
+msgid "Updated just now"
+msgstr ""
+
+#: 6.0/weatherCardModel.js:28 chronos_settings_widgets_weather.py:111
+#, python-format, javascript-format
+msgid "Updated %s min ago"
+msgstr ""
+
+#: 6.0/weatherCardModel.js:30 chronos_settings_widgets_weather.py:113
+#, python-format, javascript-format
+msgid "Updated %s h ago"
+msgstr ""
+
+#: 6.0/weatherCardModel.js:43 6.0/weatherCardModel.js:47
+msgid "Last known reading"
+msgstr ""
+
+#: 6.0/weatherCardModel.js:43 6.0/weatherCardModel.js:49
+msgid "Loading weather"
+msgstr ""
+
+#: 6.0/weatherCardModel.js:50
+msgid "Weather unavailable"
+msgstr ""
+
+#. 6.0->settings-schema.json->page3->title
+#. 6.0->settings-schema.json->section5->title
+#: 6.0/weatherCardModel.js:68
+msgid "Weather"
+msgstr ""
+
+#: 6.0/weatherCardView.js:76
+msgid "Try again"
+msgstr ""
+
+#: 6.0/weatherCardView.js:77
+msgid "Weather settings"
+msgstr ""
+
+#: 6.0/weatherCardView.js:138
+#, javascript-format
+msgid "%s (%s)"
+msgstr ""
+
+#: 6.0/weatherText.js:15 chronos_settings_widgets_weather.py:41
+msgid "Location not found"
+msgstr "Locatie niet gevonden"
+
+#: 6.0/weatherText.js:16 chronos_settings_widgets_weather.py:42
+msgid "Weather service unavailable"
+msgstr "Weerdienst niet beschikbaar"
+
+#: 6.0/weatherText.js:17 chronos_settings_widgets_weather.py:43
+msgid "Set a weather location"
+msgstr "Stel een weerlocatie in"
+
+#: 6.0/weatherText.js:18 chronos_settings_widgets_weather.py:44
+msgid "No network connection"
+msgstr "Geen netwerkverbinding"
+
+#: 6.0/weatherText.js:28
+msgid "Clear"
+msgstr "Helder"
+
+#: 6.0/weatherText.js:29
+msgid "Partly cloudy"
+msgstr "Gedeeltelijk bewolkt"
+
+#: 6.0/weatherText.js:30
+msgid "Cloudy"
+msgstr "Bewolkt"
+
+#: 6.0/weatherText.js:31
+msgid "Rain"
+msgstr "Regen"
+
+#: 6.0/weatherText.js:32
+msgid "Snow"
+msgstr "Sneeuw"
+
+#: 6.0/weatherText.js:33
+msgid "Showers"
+msgstr "Buien"
+
+#: 6.0/weatherText.js:34
+msgid "Thunderstorm"
+msgstr "Onweer"
+
+#: 6.0/weatherText.js:35
+msgid "Fair"
+msgstr "Mooi weer"
+
+#: 6.0/worldclocks.js:39
+msgid "2 days ago"
+msgstr ""
+
+#: 6.0/worldclocks.js:39
+msgid "Yesterday"
+msgstr ""
+
+#: 6.0/worldclocks.js:39
+msgid "Tomorrow"
+msgstr ""
+
+#: 6.0/worldclocks.js:39
+msgid "In 2 days"
+msgstr ""
+
+#. 6.0->settings-schema.json->world-clocks->title
+#: 6.0/worldclocks.js:59 6.0/worldclocks.js:77
 msgid "World clocks"
 msgstr "Wereldklokken"
 
-#: 6.0/worldclocks.js:270
-#, javascript-format
-msgid "Source: %s"
-msgstr "Bron: %s"
+#: chronos_format_draft.py:27
+msgid "Enter between 1 and 256 characters."
+msgstr ""
 
-#: chronos_settings_widgets_holidays.py:27
+#: chronos_format_draft.py:29
+msgid "Use a single line without control characters."
+msgstr ""
+
+#: chronos_format_draft.py:38
+msgid "Complete the format token after %. Use %% for a literal percent sign."
+msgstr ""
+
+#: chronos_format_draft.py:104
+msgid "Correct both formats before saving."
+msgstr ""
+
+#: chronos_format_native.py:40
+msgid "This format cannot be rendered by the panel and world clocks."
+msgstr ""
+
+#: chronos_format_native.py:106 chronos_format_native.py:124
+msgid "The settings file exceeds the safe size limit."
+msgstr ""
+
+#: chronos_format_native.py:109
+msgid "The settings file is not a settings document."
+msgstr ""
+
+#: chronos_format_native.py:127
+msgid "Could not save the formats."
+msgstr ""
+
+#: chronos_format_native.py:146
+msgid "Formats changed in another window. Reload saved formats before saving."
+msgstr ""
+
+#: chronos_format_native.py:160
+msgid "Saved; close and reopen settings to refresh the controls."
+msgstr ""
+
+#: chronos_format_native.py:174
+msgid "Saved; applet refresh pending. Try Refresh applet."
+msgstr ""
+
+#: chronos_format_reference.py:20
+msgid "Short weekday"
+msgstr ""
+
+#: chronos_format_reference.py:20
+msgid "Full weekday"
+msgstr ""
+
+#: chronos_format_reference.py:21
+msgid "Short month"
+msgstr ""
+
+#: chronos_format_reference.py:21
+msgid "Full month"
+msgstr ""
+
+#: chronos_format_reference.py:22
+msgid "Date and time in your language"
+msgstr ""
+
+#: chronos_format_reference.py:22
+msgid "Century"
+msgstr ""
+
+#: chronos_format_reference.py:23
+msgid "Day with leading zero"
+msgstr ""
+
+#: chronos_format_reference.py:23
+msgid "Day with leading figure space"
+msgstr ""
+
+#: chronos_format_reference.py:24
+msgid "ISO date: year-month-day"
+msgstr ""
+
+#: chronos_format_reference.py:24
+msgid "Microseconds; preview refreshes once a second"
+msgstr ""
+
+#: chronos_format_reference.py:25
+msgid "Two-digit ISO week-year"
+msgstr ""
+
+#: chronos_format_reference.py:25
+msgid "Full ISO week-year"
+msgstr ""
+
+#: chronos_format_reference.py:26
+msgid "Short month; same as %b"
+msgstr ""
+
+#: chronos_format_reference.py:26
+msgid "24-hour hour"
+msgstr ""
+
+#: chronos_format_reference.py:27
+msgid "12-hour hour"
+msgstr ""
+
+#: chronos_format_reference.py:27
+msgid "Day of year"
+msgstr ""
+
+#: chronos_format_reference.py:28
+msgid "24-hour hour with leading figure space"
+msgstr ""
+
+#: chronos_format_reference.py:29
+msgid "12-hour hour with leading figure space"
+msgstr ""
+
+#: chronos_format_reference.py:30
+msgid "Month number"
+msgstr ""
+
+#: chronos_format_reference.py:30
+msgid "Minute"
+msgstr ""
+
+#: chronos_format_reference.py:31
+msgid "AM/PM in your language"
+msgstr ""
+
+#: chronos_format_reference.py:31
+msgid "Lowercase AM/PM"
+msgstr ""
+
+#: chronos_format_reference.py:32
+msgid "12-hour time in your language; may be unavailable"
+msgstr ""
+
+#: chronos_format_reference.py:33
+msgid "24-hour time: hour:minute"
+msgstr ""
+
+#: chronos_format_reference.py:33
+msgid "Seconds since the Unix epoch"
+msgstr ""
+
+#: chronos_format_reference.py:34
+msgid "Second"
+msgstr ""
+
+#: chronos_format_reference.py:34
+msgid "24-hour time with seconds"
+msgstr ""
+
+#: chronos_format_reference.py:35
+msgid "Weekday number: Monday is 1"
+msgstr ""
+
+#: chronos_format_reference.py:35
+#, python-format
+msgid "ISO week number; pair with %G"
+msgstr ""
+
+#: chronos_format_reference.py:36
+msgid "Weekday number: Sunday is 0"
+msgstr ""
+
+#: chronos_format_reference.py:37
+msgid "Date in your language"
+msgstr ""
+
+#: chronos_format_reference.py:37
+msgid "Time in your language"
+msgstr ""
+
+#: chronos_format_reference.py:38
+msgid "Two-digit year"
+msgstr ""
+
+#: chronos_format_reference.py:38
+msgid "Full year"
+msgstr ""
+
+#: chronos_format_reference.py:39
+msgid "UTC offset"
+msgstr ""
+
+#: chronos_format_reference.py:39
+msgid "Timezone name or abbreviation"
+msgstr ""
+
+#: chronos_format_reference.py:40
+msgid "Literal percent sign"
+msgstr ""
+
+#: chronos_format_reference.py:41
+msgid "_ modifier: pad with ordinary spaces"
+msgstr ""
+
+#: chronos_format_reference.py:42
+msgid "- modifier: remove padding"
+msgstr ""
+
+#: chronos_format_reference.py:42
+msgid "0 modifier: pad with zeros"
+msgstr ""
+
+#: chronos_format_reference.py:43
+msgid "O modifier: alternative digits when available"
+msgstr ""
+
+#: chronos_format_reference.py:44
+msgid "Alternative full month form"
+msgstr ""
+
+#: chronos_format_reference.py:44
+msgid "Alternative short month form"
+msgstr ""
+
+#: chronos_format_reference.py:45
+msgid "Alternative short month; same as %Ob"
+msgstr ""
+
+#: chronos_format_reference.py:46
+msgid "^ modifier: uppercase; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py:47
+msgid "# modifier: opposite case; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py:48
+msgid "Era date and time; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py:49
+msgid "Era name; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py:50
+msgid "Era date; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py:51
+msgid "Era time; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py:52
+msgid "Year within the era; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py:53
+msgid "Full era year; GLib 2.80 or later"
+msgstr ""
+
+#: chronos_format_reference.py:54
+msgid "UTC offset with hours and minutes"
+msgstr ""
+
+#: chronos_format_reference.py:55
+msgid "UTC offset with hours, minutes and seconds"
+msgstr ""
+
+#: chronos_format_reference.py:56
+msgid "UTC offset with only necessary precision"
+msgstr ""
+
+#: chronos_format_reference.py:57
+msgid "Newline"
+msgstr ""
+
+#: chronos_format_reference.py:57
+msgid "Tab"
+msgstr ""
+
+#: chronos_format_reference.py:78
+msgid "Not allowed: keep formats on one line"
+msgstr ""
+
+#: chronos_format_reference.py:82
+msgid "Unavailable in this language or formatter version"
+msgstr ""
+
+#: chronos_format_reference.py:83
+msgid "No text in this language"
+msgstr ""
+
+#: chronos_format_reference.py:101
+msgid "The format exceeds the 256-character limit."
+msgstr ""
+
+#: chronos_format_reference.py:103
+msgid "The selected text changed. Open format help again."
+msgstr ""
+
+#: chronos_format_reference.py:105
+msgid "Choose an available format token."
+msgstr ""
+
+#: chronos_format_reference.py:108
+msgid "The inserted token would exceed 256 characters."
+msgstr ""
+
+#: chronos_settings_clock_preview.py:69 chronos_settings_clock_preview.py:75
+msgid "Preview unavailable"
+msgstr ""
+
+#: chronos_settings_clock_preview.py:73
+#, python-format
+msgid "Current time: %s"
+msgstr ""
+
+#: chronos_settings_format_help.py:26
+msgid "Close"
+msgstr ""
+
+#: chronos_settings_format_help.py:27
+msgid "Insert"
+msgstr ""
+
+#: chronos_settings_format_help.py:39
+msgid "Search tokens or meanings"
+msgstr ""
+
+#: chronos_settings_format_help.py:40
+msgid "Search formats"
+msgstr ""
+
+#: chronos_settings_format_help.py:52
+msgid "Token"
+msgstr ""
+
+#: chronos_settings_format_help.py:52
+msgid "Meaning"
+msgstr ""
+
+#: chronos_settings_format_help.py:52
+msgid "Example or availability"
+msgstr ""
+
+#: chronos_settings_format_help.py:57
+msgid "Format tokens and current examples"
+msgstr ""
+
+#: chronos_settings_format_help.py:64
+#, python-format
+msgid ""
+"Examples use local time and your language. Each world clock uses its own "
+"timezone. Modifiers precede the final letter, for example %-d. Padding, "
+"case, alternative digits and era forms apply where supported. Numeric widths "
+"such as %2d are unavailable."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:31
+msgid "The calendar settings could not be saved. Choose Refresh to try again."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:32
+msgid ""
+"At most 32 calendars can be selected. Disable a calendar or clear a "
+"selection under Unavailable calendars."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:113
+msgid "Only nationwide holidays are available for this country."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:114
+msgid ""
+"Regions and cities are offered only where a holiday service lists their "
+"holidays."
+msgstr ""
+
+#. 6.0->settings-schema.json->region_aus->options
+#. 6.0->settings-schema.json->region_bel->options
+#. 6.0->settings-schema.json->region_can->options
+#. 6.0->settings-schema.json->region_deu->options
+#. 6.0->settings-schema.json->region_esp->options
+#. 6.0->settings-schema.json->region_nzl->options
+#. 6.0->settings-schema.json->region_svk->options
+#. 6.0->settings-schema.json->region_che->options
+#. 6.0->settings-schema.json->region_gbr->options
+#. 6.0->settings-schema.json->region_usa->options
+#. 6.0->settings-schema.json->region_fra->options
+#. 6.0->settings-schema.json->region_ita->options
+#. 6.0->settings-schema.json->region_prt->options
+#: chronos_settings_widgets_calendars.py:135
+#: chronos_settings_widgets_calendars.py:269
+#: chronos_settings_widgets_calendars.py:270
+msgid "Nationwide only"
+msgstr "Alleen landelijk"
+
+#: chronos_settings_widgets_calendars.py:163
+msgid "Unavailable region"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:187
+msgid ""
+"Enable at most 16 country/region pairs. Choose Nationwide only for national "
+"holidays."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:204
+msgid "Undo"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:234
+#, python-format
+msgid "Removed %s"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:324
+msgid "At most 64 country/region pairs can be stored. Remove a pair first."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:326
+#: chronos_settings_widgets_calendars.py:373
+msgid "Choose a supported country and region, or Nationwide only."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:329
+msgid "This country/region pair is already listed. Edit the existing pair."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:331
+msgid ""
+"At most 16 country/region pairs can be enabled. Disable another pair first."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:383
+msgid ""
+"Country calendars changed while this dialog was open. Reopen Add or Edit to "
+"continue."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:408
+msgid "Add country calendar"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:408
+msgid "Edit country calendar"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:412
+#: chronos_settings_widgets_calendars.py:834
+#: chronos_settings_widgets_calendars.py:931
+#: chronos_settings_widgets_worldclocks.py:957
+msgid "Cancel"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:412
+msgid "Save"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:423
+#, python-format
+msgid "Coverage: %(from)s–%(through)s"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:424
+msgid "Coverage unknown"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:428
+msgid "Computed by Chronos"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:429
+msgid "Dates from the issuing authority"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:430
+msgid "Dates from institutional planning guides"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:431
+msgid "Dates from named community sources"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:432
+msgid "Dates from a national tourism reference"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:458
+msgid "Western churches; no denomination chosen"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:459
+msgid ""
+"Gregorian Easter computus and fixed Gregorian dates; Eastern Orthodox dates "
+"are not included"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:460
+msgid "Broad label; no school, authority or locality chosen"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:461
+msgid "Published dates for 2025–2027; actual dates can differ by moon sighting"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:462
+msgid "Broad label; no tradition or locality chosen"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:463
+msgid "Published dates for 2025–2027; Makar Sankranti as a fixed 14 January"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:464
+msgid "Broad label; no school or locality chosen"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:465
+msgid ""
+"Published Vesak dates for 2025–2027; Parinirvana and Bodhi Day as fixed "
+"Gregorian dates"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:466
+msgid "Broad label; no reckoning chosen"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:467
+msgid "Published dates for 2025–2027"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:468
+msgid ""
+"Guru Gobind Singh Jayanti follows the guides, not a chosen Sikh reckoning"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:469
+msgid ""
+"Rule-based Hebrew calendar; diaspora and Israel practice are not "
+"distinguished"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:470
+msgid ""
+"Arithmetic Hebrew calendar; each observance on the civil day it begins, "
+"without sunset rollover; Sefirat HaOmer as 49 daily entries"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:471
+msgid "Badí' calendar as published by the Bahá'í World Centre"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:472
+msgid ""
+"21 March Naw-Rúz before 2015, then the World Centre's published Naw-Rúz "
+"through 2064; Ridván derived from Naw-Rúz"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:473
+msgid "Broad label; no sect chosen"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:474
+msgid ""
+"Paryushana dates follow the guides and do not consistently match one Jain "
+"tradition"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:475
+msgid "Japanese seasonal observances kept at shrines and at home"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:476
+msgid ""
+"Fixed modern Gregorian dates; some regions keep Tanabata on 7 August, and "
+"Shichi-Go-San visits usually fall on the nearest weekend"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:477
+msgid "Chinese festival dates; no Taoist tradition chosen"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:478
+msgid "Published dates for 2025–2027; no in-tree astronomical calendar"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:479
+msgid ""
+"FUCESP Orixá dates with regional alternatives; no agreement across "
+"communities claimed"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:480
+msgid "Documented annual Gregorian dates; Oxalá on 25 December from TUCTVC"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:518
+msgid "Enabled, but unavailable this year"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:518
+msgid "Unavailable this year"
+msgstr ""
+
+#. 6.0->settings-schema.json->extra-country-calendars->columns->title
+#: chronos_settings_widgets_calendars.py:535
+msgid "Enabled"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:535
+msgid "Available, not enabled"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:585
+msgid "Import JSON"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:586
+#: chronos_settings_widgets_calendars.py:655
+msgid "Delete imported file"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:587
+msgid "Refresh"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:601
+msgid "Enable calendar"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:628
+msgid "The imported calendar is enabled."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:632
+msgid "Unavailable calendars"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:659
+msgid "Enabled, but not loaded"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:660
+msgid "Clear selection"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:668
+msgid "Invalid calendar file"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:685
+msgid "Not loaded"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:810
+msgid ""
+"Some imported calendars could not be loaded. Check Unavailable calendars to "
+"manage their files and selections."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:812
+msgid ""
+"No imported calendars cover this year. Import a calendar to add choices, or "
+"manage files under Unavailable calendars."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:813
+msgid "Calendars unavailable for this year are hidden."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:834
+msgid "Import"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:839
+msgid "JSON calendar files"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:848
+msgid "Import calendar"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:879
+msgid ""
+"The calendar could not be imported. Choose a valid calendar JSON file and "
+"ensure fewer than 32 files are installed; Unavailable calendars lets you "
+"remove old files."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:883
+#, python-format
+msgid "Imported %s."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:894
+#, python-format
+msgid ""
+"It has no dates for this year (%s), so it is listed under Unavailable "
+"calendars."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:898
+msgid "It is enabled."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:901
+msgid "It is available but not enabled."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:918
+#, python-format
+msgid "Delete imported calendar “%s”?"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:932
+msgid "Delete file"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:935
+#, python-format
+msgid ""
+"This deletes %s from Chronos and removes its selection. To hide events "
+"without deleting the file, cancel and turn off the calendar."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:953
+msgid "The calendar could not be removed. Refresh the choices and try again."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:962
+msgid ""
+"The calendar file was deleted, but the calendar settings could not be saved. "
+"Choose Refresh to try again."
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:60
+msgid "Format help"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:61
+msgid ""
+"%a  Short weekday\n"
+"%A  Full weekday\n"
+"%d  Day\n"
+"%b  Short month\n"
+"%B  Full month\n"
+"%Y  Year\n"
+"%H:%M  24-hour time\n"
+"%I:%M %p  12-hour time\n"
+"%%  Percent sign"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:62
+msgid "All formats"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:74
+#: chronos_settings_widgets_formats.py:122
+msgid "Panel and world clocks"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:74
+#: chronos_settings_widgets_formats.py:122
+msgid "Tooltip"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:82
+msgid "Rendered as"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:108
+#, python-format
+msgid "Format reference: %s"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:114
+#, python-format
+msgid "Could not insert a format token: %s"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:129
+msgid "The format changed while help was open. Open help again."
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:150
+msgid "Save formats"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:152
+msgid "Reload saved formats"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:154
+msgid "Refresh applet"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:170
+msgid ""
+"The saved format cannot be shown in this field. Enter a replacement to save "
+"it."
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:172
+msgid "Showing the last valid preview."
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:188
+msgid "Unsaved changes"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:206
+msgid "Formats saved"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:208
+#, python-format
+msgid "Formats were not saved: %s"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:228
+msgid "Saved formats loaded"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:230
+#, python-format
+msgid "Could not reload formats: %s"
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:236
+msgid "Saved formats changed. Reload saved formats to discard your draft."
+msgstr ""
+
+#: chronos_settings_widgets_formats.py:243
+msgid "Applet refreshed"
+msgstr ""
+
+#: chronos_settings_widgets_holidays.py:28
 msgid "Type a country name"
 msgstr "Typ de naam van een land"
 
-#: chronos_settings_widgets_holidays.py:29
+#: chronos_settings_widgets_holidays.py:30
 #, python-format
 msgid "%s is not in the list, so the holiday country is unchanged"
 msgstr "%s staat niet in de lijst, dus het feestdagenland is ongewijzigd"
 
-#: chronos_settings_widgets_weather.py:30
+#: chronos_settings_widgets_weather.py:34
 msgid "City or town (e.g. Lisbon)"
 msgstr "Stad of plaats (bijv. Lissabon)"
 
-#: chronos_settings_widgets_weather.py:31
+#: chronos_settings_widgets_weather.py:35
 msgid "This location is too long to save"
 msgstr "Deze locatie is te lang om op te slaan"
 
-#: chronos_settings_widgets_worldclocks.py:66
+#: chronos_settings_widgets_weather.py:36
+msgid "This location contains invalid Unicode; enter a replacement"
+msgstr ""
+
+#: chronos_settings_widgets_weather.py:37
+msgid "This location contains a null character; enter a replacement"
+msgstr ""
+
+#: chronos_settings_widgets_weather.py:115
+#, python-format
+msgid "Updated %s day ago"
+msgid_plural "Updated %s days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: chronos_settings_widgets_weather.py:130
+#, python-format
+msgid "Resolved location: %s"
+msgstr ""
+
+#: chronos_settings_widgets_weather.py:131
+#: chronos_settings_widgets_weather.py:253
+#, python-format
+msgid "Saved location: %s"
+msgstr ""
+
+#: chronos_settings_widgets_weather.py:222
+msgid "Use suggested city"
+msgstr ""
+
+#: chronos_settings_widgets_weather.py:248
+#, python-format
+msgid "Suggested city: %s"
+msgstr ""
+
+#: chronos_settings_widgets_weather.py:254
+msgid "Not saved yet"
+msgstr ""
+
+#: chronos_settings_widgets_weather.py:254
+msgid "No saved location"
+msgstr ""
+
+#: chronos_settings_widgets_worldclocks.py:70
 msgid "City or timezone (e.g. Buenos Aires)"
 msgstr "Stad of tijdzone (bijv. Buenos Aires)"
 
-#: chronos_settings_widgets_worldclocks.py:67
+#: chronos_settings_widgets_worldclocks.py:71
 #, python-format
 msgid "Timezone to save: %s"
 msgstr "Op te slaan tijdzone: %s"
 
-#: chronos_settings_widgets_worldclocks.py:69
+#: chronos_settings_widgets_worldclocks.py:73
 msgid "No timezone selected"
 msgstr "Geen tijdzone geselecteerd"
 
-#: chronos_settings_widgets_worldclocks.py:70
+#: chronos_settings_widgets_worldclocks.py:74
 msgid "UTC and local time are already shown as built-in clocks"
 msgstr "UTC en lokale tijd worden al als ingebouwde klokken getoond"
 
-#: chronos_settings_widgets_worldclocks.py:71
+#: chronos_settings_widgets_worldclocks.py:75
 msgid "This timezone is already in the list"
 msgstr "Deze tijdzone staat al in de lijst"
 
-#: chronos_settings_widgets_worldclocks.py:72
+#: chronos_settings_widgets_worldclocks.py:76
 msgid "Enter a display name for this clock"
 msgstr "Voer een weergavenaam in voor deze klok"
 
-#: chronos_settings_widgets_worldclocks.py:76
+#: chronos_settings_widgets_worldclocks.py:80
 #, python-format
 msgid "No more than %d clocks can be added."
 msgstr "Er kunnen niet meer dan %d klokken worden toegevoegd."
 
-#: chronos_settings_widgets_worldclocks.py:79
+#: chronos_settings_widgets_worldclocks.py:83
 msgid ""
 "No timezone database found. Install python3-pytz to type a city name; "
 "without it, only a full identifier such as America/Sao_Paulo is accepted."
@@ -593,25 +1581,40 @@ msgstr ""
 "kunnen typen; zonder deze wordt alleen een volledige aanduiding zoals "
 "America/Sao_Paulo geaccepteerd."
 
+#: chronos_settings_widgets_worldclocks.py:311
+#: chronos_settings_widgets_worldclocks.py:809
+#: chronos_settings_widgets_worldclocks.py:955
+msgid "Add clock"
+msgstr ""
+
 #: chronos_settings_widgets_worldclocks.py:315
-#: chronos_settings_widgets_worldclocks.py:650
-msgid "Add new entry"
-msgstr "Nieuwe invoer toevoegen"
+msgid "Edit clock"
+msgstr ""
 
-#: chronos_settings_widgets_worldclocks.py:319
-msgid "Edit entry"
-msgstr "Invoer bewerken"
+#: chronos_settings_widgets_worldclocks.py:792
+#, python-format
+msgid "2 built-in clocks · %(count)d of %(limit)d additional clocks"
+msgstr ""
 
-#. 6.0->settings-schema.json->openstreetmap-attribution->description
-#: 6.0/settings_about.py:37
+#: chronos_settings_widgets_worldclocks.py:901
+msgid ""
+"World clocks changed while this dialog was open. Reopen Add or Edit to "
+"continue."
+msgstr ""
+
+#: chronos_settings_widgets_worldclocks.py:955
+msgid "Save changes"
+msgstr ""
+
+#: 6.0/settings_about.py:43
 msgid "OpenStreetMap contributors"
 msgstr "OpenStreetMap-bijdragers"
 
-#: 6.0/settings_about.py:46
+#: 6.0/settings_about.py:52
 msgid "Primary place search and weather forecast service."
 msgstr "Primaire service voor het zoeken van plaatsen en weersverwachtingen."
 
-#: 6.0/settings_about.py:54
+#: 6.0/settings_about.py:60
 msgid ""
 "Fallback place search using OpenStreetMap data. Chronos does not download "
 "map tiles or other map assets."
@@ -619,73 +1622,103 @@ msgstr ""
 "Alternatieve plaatszoekservice met OpenStreetMap-gegevens. Chronos downloadt "
 "geen kaarttegels of andere kaartbronnen."
 
-#: 6.0/settings_about.py:63
+#: 6.0/settings_about.py:69
 msgid "First fallback weather service, using nearby METAR observations."
 msgstr "Eerste alternatieve weerservice, met nabijgelegen METAR-waarnemingen."
 
-#: 6.0/settings_about.py:70
+#: 6.0/settings_about.py:76
 msgid "Final fallback weather forecast service."
 msgstr "Laatste alternatieve weersverwachtingsservice."
 
-#: 6.0/settings_about.py:80
+#: 6.0/settings_about.py:86
 msgid "Primary public-holiday service."
 msgstr "Primaire feestdagenservice."
 
-#: 6.0/settings_about.py:87
-msgid "First fallback public-holiday service."
-msgstr "Eerste alternatieve feestdagenservice."
+#: 6.0/settings_about.py:93
+msgid ""
+"First fallback public-holiday service, and the only one asked for the "
+"smaller subdivisions it lists, such as districts, departments, provinces, "
+"metropolitan cities, islands and municipalities."
+msgstr ""
 
-#: 6.0/settings_about.py:94
-msgid "Final fallback public-holiday service."
-msgstr "Laatste alternatieve feestdagenservice."
+#: 6.0/settings_about.py:100
+msgid ""
+"Final fallback public-holiday service, and the first one asked for "
+"nationwide holidays in countries Enrico divides into regions."
+msgstr ""
 
-#: 6.0/settings_about.py:140
+#: 6.0/settings_about.py:108
+msgid ""
+"Islamic, Hindu, Buddhist, Sikh, Jain and Taoist observance dates for 2025–"
+"2027."
+msgstr ""
+
+#: 6.0/settings_about.py:118
+msgid "Bahá'í Holy Day dates through 2064."
+msgstr ""
+
+#: 6.0/settings_about.py:120
+msgid "Shinto seasonal observance dates."
+msgstr ""
+
+#: 6.0/settings_about.py:122
+msgid "Hebrew calendar arithmetic."
+msgstr ""
+
+#: 6.0/settings_about.py:125
+msgid "Easter date algorithm."
+msgstr ""
+
+#: 6.0/settings_about.py:127
+msgid "Umbanda observance dates."
+msgstr ""
+
+#: 6.0/settings_about.py:129
+msgid "Oxalá observance date."
+msgstr ""
+
+#: 6.0/settings_about.py:169
 #, python-format
 msgid "Version %s"
 msgstr "Versie %s"
 
-#: 6.0/settings_about.py:147
+#: 6.0/settings_about.py:174
 msgid "Project website and source code"
 msgstr "Projectwebsite en broncode"
 
-#: 6.0/settings_about.py:148
+#: 6.0/settings_about.py:178
 msgid "License: GPL 2.0 or later"
 msgstr "Licentie: GPL 2.0 of hoger"
 
-#. 6.0->settings-schema.json->section5->title
-#: 6.0/settings_about.py:184
+#: 6.0/settings_about.py:270
 msgid "Weather and location services"
 msgstr "Weer- en locatieservices"
 
-#: 6.0/settings_about.py:186
+#: 6.0/settings_about.py:271
 msgid ""
-"Used only when weather is enabled. A place name is sent to a geocoder, then "
-"its coordinates are sent to a weather provider."
+"Used only when weather is enabled. A place name and the session language are "
+"sent to a geocoder about once a day, then its coordinates are sent to a "
+"weather provider about every 30 minutes."
 msgstr ""
-"Wordt alleen gebruikt wanneer weer is ingeschakeld. Een plaatsnaam wordt "
-"naar een geocoder gestuurd, waarna de coördinaten naar een weeraanbieder "
-"worden gestuurd."
 
-#: 6.0/settings_about.py:192
-msgid "Holiday services"
-msgstr "Feestdagenservices"
+#: 6.0/settings_about.py:276
+msgid "Calendar and holiday sources"
+msgstr ""
 
-#: 6.0/settings_about.py:194
+#: 6.0/settings_about.py:277
 msgid ""
-"Used only when holidays are enabled. The selected country, region, and "
-"requested year may be sent to these providers."
+"Used only when holidays are enabled. The selected country, region, requested "
+"year, and session language may be sent to public-holiday providers. Built-in "
+"religious calendars are stored locally and make no network requests."
 msgstr ""
-"Wordt alleen gebruikt wanneer feestdagen zijn ingeschakeld. Het "
-"geselecteerde land, de regio en het gevraagde jaar kunnen naar deze "
-"aanbieders worden verzonden."
 
-#: 6.0/settings_about.py:201
-msgid "About Chronos"
-msgstr "Over Chronos"
+#: 6.0/settings_about.py:285
+msgid "Chronos author and maintainer"
+msgstr ""
 
-#: 6.0/settings_about.py:205
-msgid "Authors and credits"
-msgstr "Auteurs en dankbetuigingen"
+#: 6.0/settings_about.py:287
+msgid "Based on"
+msgstr ""
 
 #. metadata.json->name
 msgid "Chronos Calendar"
@@ -699,26 +1732,13 @@ msgstr "Agenda met feestdagen, afspraken, weer en wereldklokken"
 msgid "Geraldo Netto"
 msgstr "Geraldo Netto"
 
-#. metadata.json->contributors
-msgid "Claus Colloseus (ccprog)"
-msgstr "Claus Colloseus (ccprog)"
-
-#. metadata.json->contributors
-msgid "Simon Wiles (simonwiles)"
-msgstr "Simon Wiles (simonwiles)"
-
 #. 6.0->settings-schema.json->page1->title
 msgid "Calendar"
 msgstr "Kalender"
 
-#. 6.0->settings-schema.json->page2->title
-#. 6.0->settings-schema.json->worldclocks->description
-msgid "World Clocks"
-msgstr "Wereldklokken"
-
-#. 6.0->settings-schema.json->page3->title
-msgid "About"
-msgstr "Over"
+#. 6.0->settings-schema.json->page4->title
+msgid "Calendars & holidays"
+msgstr ""
 
 #. 6.0->settings-schema.json->section1->title
 msgid "Display"
@@ -739,6 +1759,23 @@ msgstr "Religieuze vieringen"
 #. 6.0->settings-schema.json->section4->title
 msgid "Show World Times"
 msgstr "Wereldtijden tonen"
+
+#. 6.0->settings-schema.json->section-calendar-plugins->title
+#. 6.0->settings-schema.json->calendar-plugins->description
+msgid "Imported calendars"
+msgstr ""
+
+#. 6.0->settings-schema.json->appearance->title
+msgid "Appearance"
+msgstr ""
+
+#. 6.0->settings-schema.json->section-appearance->title
+msgid "Clock display"
+msgstr ""
+
+#. 6.0->settings-schema.json->section-about->title
+msgid "Chronos"
+msgstr ""
 
 #. 6.0->settings-schema.json->show-events->description
 msgid "Show calendar events"
@@ -771,31 +1808,6 @@ msgstr "Eén dag"
 #. 6.0->settings-schema.json->weekend-length->options
 msgid "Two days"
 msgstr "Twee dagen"
-
-#. 6.0->settings-schema.json->custom-format->description
-msgid "Date format"
-msgstr "Datumformaat"
-
-#. 6.0->settings-schema.json->custom-format->tooltip
-msgid "Set your custom format here."
-msgstr "Stel hier uw aangepaste formaat in."
-
-#. 6.0->settings-schema.json->custom-tooltip-format->description
-msgid "Date format for tooltip"
-msgstr "Datumformaat voor tooltip"
-
-#. 6.0->settings-schema.json->custom-tooltip-format->tooltip
-msgid "Set your custom tooltip format here."
-msgstr "Stel hier uw aangepaste tooltip formaat in."
-
-#. 6.0->settings-schema.json->format-button->description
-msgid "Show information on date format syntax"
-msgstr "Informatie over de syntaxis van het datumformaat tonen"
-
-#. 6.0->settings-schema.json->format-button->tooltip
-msgid "Click this button to know more about the syntax for date formats."
-msgstr ""
-"Klik op deze knop voor meer informatie over de syntaxis van datumformaten."
 
 #. 6.0->settings-schema.json->show-weather->description
 msgid "Show weather on the panel"
@@ -830,19 +1842,11 @@ msgstr "Weerlocatie"
 msgid ""
 "City or town used for the weather lookup - for example \"Lisbon\" or \"Porto "
 "Alegre\". Leave it empty and the panel shows a bare warning marker instead "
-"of a reading. It is sent to a third-party geocoding service to find its "
-"coordinates, and then to a third-party forecast service, about every 30 "
+"of a reading. Its name and the session language are sent to a third-party "
+"geocoding service to find its coordinates, again about once a day; the "
+"coordinates are sent to a third-party forecast service about every 30 "
 "minutes."
 msgstr ""
-"Stad of plaats voor de weeropvraging — bijvoorbeeld \"Lissabon\" of \"Porto "
-"Alegre\". Laat het veld leeg en het paneel toont alleen een "
-"waarschuwingsteken in plaats van een meting. De plaats wordt naar een "
-"geocoderingsdienst van derden gestuurd om de coördinaten te bepalen, en "
-"daarna ongeveer elke 30 minuten naar een weerdienst van derden."
-
-#. 6.0->settings-schema.json->openstreetmap-attribution->tooltip
-msgid "Open the OpenStreetMap copyright and attribution page."
-msgstr "Open de pagina over auteursrecht en naamsvermelding van OpenStreetMap."
 
 #. 6.0->settings-schema.json->weather-units->description
 msgid "Weather units"
@@ -857,29 +1861,15 @@ msgstr ""
 "naast elke wereldklok."
 
 #. 6.0->settings-schema.json->weather-units->options
-msgid "SI (Celsius)"
-msgstr "SI (Celsius)"
+msgid "Celsius (°C)"
+msgstr ""
 
 #. 6.0->settings-schema.json->weather-units->options
-msgid "Imperial (Fahrenheit)"
-msgstr "Imperiaal (Fahrenheit)"
-
-#. 6.0->settings-schema.json->show-religious-observances->description
-msgid "Show religious observances"
-msgstr "Laat religieuze gebruiken zien"
-
-#. 6.0->settings-schema.json->show-religious-observances->tooltip
-msgid ""
-"Enable this, then select the religions to mark in the calendar. Observance "
-"dates come only from data bundled with the applet, and the selections never "
-"leave this computer. Observances are not marked as non-working days."
+msgid "Fahrenheit (°F)"
 msgstr ""
-"Schakel dit in en selecteer vervolgens de religies die u in de kalender wilt "
-"markeren. Nalevingsdata zijn alleen afkomstig van gegevens die bij de applet "
-"zijn geleverd, en de selecties verlaten deze computer nooit. Nalevingen "
-"worden niet aangemerkt als niet-werkdagen."
 
 #. 6.0->settings-schema.json->country->description
+#. 6.0->settings-schema.json->extra-country-calendars->columns->title
 msgid "Country"
 msgstr "Land"
 
@@ -888,14 +1878,9 @@ msgid ""
 "Country whose public holidays are marked in the calendar. For new settings, "
 "the applet fills this from the operating-system timezone when supported; "
 "otherwise holidays stay disabled. You can change or disable it at any time. "
-"The lookup may send the selected country to up to three third-party holiday "
-"services."
+"The lookup may send the selected country and region to up to three third-"
+"party holiday services."
 msgstr ""
-"Land waarvan de feestdagen in de agenda worden gemarkeerd. Bij nieuwe "
-"instellingen vult het applet dit in op basis van de tijdzone van het "
-"besturingssysteem wanneer die wordt ondersteund; anders blijven feestdagen "
-"uit. U kunt het op elk moment wijzigen of uitschakelen. De opvraging kan het "
-"gekozen land naar maximaal drie feestdagendiensten van derden sturen."
 
 #. 6.0->settings-schema.json->country->options
 msgid "None (disable holidays)"
@@ -1151,6 +2136,10 @@ msgstr "Verenigde Staten van Amerika"
 #. 6.0->settings-schema.json->region_che->description
 #. 6.0->settings-schema.json->region_gbr->description
 #. 6.0->settings-schema.json->region_usa->description
+#. 6.0->settings-schema.json->extra-country-calendars->columns->title
+#. 6.0->settings-schema.json->region_fra->description
+#. 6.0->settings-schema.json->region_ita->description
+#. 6.0->settings-schema.json->region_prt->description
 msgid "Region"
 msgstr "Regio"
 
@@ -1164,25 +2153,14 @@ msgstr "Regio"
 #. 6.0->settings-schema.json->region_che->tooltip
 #. 6.0->settings-schema.json->region_gbr->tooltip
 #. 6.0->settings-schema.json->region_usa->tooltip
+#. 6.0->settings-schema.json->region_fra->tooltip
+#. 6.0->settings-schema.json->region_ita->tooltip
+#. 6.0->settings-schema.json->region_prt->tooltip
 msgid ""
-"Region whose public holidays are marked, on top of the national ones. Leave "
-"it unset to mark only the holidays that apply nationwide."
+"Region whose public holidays are marked, on top of the national ones. Choose "
+"Nationwide only to mark just the holidays that apply nationwide. The region "
+"is sent to the holiday services along with the country."
 msgstr ""
-"Regio waarvan de feestdagen worden gemarkeerd, naast de landelijke. Laat dit "
-"leeg om alleen de landelijke feestdagen te markeren."
-
-#. 6.0->settings-schema.json->region_aus->options
-#. 6.0->settings-schema.json->region_bel->options
-#. 6.0->settings-schema.json->region_can->options
-#. 6.0->settings-schema.json->region_deu->options
-#. 6.0->settings-schema.json->region_esp->options
-#. 6.0->settings-schema.json->region_nzl->options
-#. 6.0->settings-schema.json->region_svk->options
-#. 6.0->settings-schema.json->region_che->options
-#. 6.0->settings-schema.json->region_gbr->options
-#. 6.0->settings-schema.json->region_usa->options
-msgid "Nationwide only"
-msgstr "Alleen landelijk"
 
 #. 6.0->settings-schema.json->region_aus->options
 msgid "Australian Capital Territory"
@@ -1344,6 +2322,10 @@ msgstr "Schleswig-Holstein"
 msgid "Thüringen"
 msgstr "Thüringen"
 
+#. 6.0->settings-schema.json->region_deu->options
+msgid "Augsburg (municipality, Bayern)"
+msgstr ""
+
 #. 6.0->settings-schema.json->region_esp->options
 msgid "Andalucía"
 msgstr "Andalusië"
@@ -1419,6 +2401,34 @@ msgstr "Baskenland"
 #. 6.0->settings-schema.json->region_esp->options
 msgid "Valencia"
 msgstr "Valencia"
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "El Hierro (island, Santa Cruz de Tenerife)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "Fuerteventura (island, Las Palmas)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "Gran Canaria (island, Las Palmas)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "La Gomera (island, Santa Cruz de Tenerife)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "La Palma (island, Santa Cruz de Tenerife)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "Lanzarote (island, Las Palmas)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "Tenerife (island, Santa Cruz de Tenerife)"
+msgstr ""
 
 #. 6.0->settings-schema.json->region_nzl->options
 msgid "Auckland"
@@ -1623,6 +2633,366 @@ msgstr "Zug"
 #. 6.0->settings-schema.json->region_che->options
 msgid "Zürich"
 msgstr "Zürich"
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Aarau (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Aedermannsdorf (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Appenzell (municipality, Appenzell Innerrhoden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Baden (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Baden (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Balsthal (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Bellikon (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Bergdietikon (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Birmenstorf (AG) (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Bremgarten (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Brugg (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Bucheggberg (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Dorneck (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Ehrendingen (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Einsiedeln (district, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Engelberg (municipality, Obwalden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Ennetbaden (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Fislisbach (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Fräschels (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Freienwil (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Gäu (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Gebenstorf (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Gonten (municipality, Appenzell Innerrhoden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Gösgen (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Greng (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Hellikon (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Herbetswil (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Holderbank (SO) (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Kaiseraugst (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Kerzers (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Killwangen (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Kulm (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Künten (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Laufenburg (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Laupersdorf (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Lebern (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Lenzburg (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Magden (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Mägenwil (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Matzendorf (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Mellingen (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Merlach (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Möhlin (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Mont-Vully (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Morschach (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Mümliswil-Ramiswil (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Mumpf (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Muntelier (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Muotathal (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Muri (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Murten (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Neuenhof (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Niederrohrdorf (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Obermumpf (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Oberrohrdorf (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Obersiggenthal (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Olsberg (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Olten (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Remetschwil (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Rheinfelden (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Rheinfelden (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Ried bei Kerzers (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Rothenthurm (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Sattel (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Schlatt-Haslen (municipality, Appenzell Innerrhoden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Schupfart (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Schwende-Rüte (municipality, Appenzell Innerrhoden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Schwyz (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Solothurn (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Spreitenbach (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Stein (AG) (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Stetten (AG) (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Thal (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Thierstein (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Ulmiz (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Unteriberg (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Untersiggenthal (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Wallbach (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Wasseramt (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Wegenstetten (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Welschenrohr-Gänsbrunnen (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Wettingen (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Wohlenschwil (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Würenlingen (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Würenlos (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Zeiningen (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Zofingen (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Zürich (municipality, Zürich)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Zurzach (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Zuzgen (municipality, Rheinfelden)"
+msgstr ""
 
 #. 6.0->settings-schema.json->region_gbr->options
 msgid "England"
@@ -1864,6 +3234,10 @@ msgstr ""
 "Vink dit uit om de wereldklokrijen te verbergen, inclusief de ingebouwde "
 "UTC- en lokale tijd."
 
+#. 6.0->settings-schema.json->worldclocks->description
+msgid "World Clocks"
+msgstr "Wereldklokken"
+
 #. 6.0->settings-schema.json->worldclocks->tooltip
 msgid ""
 "UTC and your local time are always shown in the calendar menu; add up to 8 "
@@ -1885,47 +3259,1380 @@ msgstr "Weergavenaam"
 msgid "Timezone"
 msgstr "Tijdzone"
 
-#. 6.0->settings-schema.json->panel-font-scale->description
+#. 6.0->settings-schema.json->panel-text-size->units
+msgid "%"
+msgstr ""
+
+#. 6.0->settings-schema.json->panel-text-size->description
 msgid "Panel text size"
 msgstr "Tekstgrootte in de balk"
 
-#. 6.0->settings-schema.json->panel-font-scale->tooltip
-msgid "Multiplies the theme's panel font size. 1.0 keeps the theme's own size."
-msgstr "Vermenigvuldigt de lettergrootte van de balk uit het thema. 1.0 behoudt de grootte van het thema."
+#. 6.0->settings-schema.json->panel-text-size->tooltip
+msgid "100% uses the theme's text size. Adjust from 80% to 160%."
+msgstr ""
 
-#, javascript-format
-#~ msgid "Sunrise: %s — Sunset: %s"
-#~ msgstr "Zonsopkomst: %s — Zonsondergang: %s"
+#. 6.0->settings-schema.json->calendar-plugins->tooltip
+msgid ""
+"Import local calendar JSON files, then enable the calendars to show. "
+"Calendars without dates for this year are listed under Unavailable "
+"calendars. Your selections stay on this computer."
+msgstr ""
 
-#, javascript-format
-#~ msgid "Moonrise: %s — Moonset: %s"
-#~ msgstr "Maanopkomst: %s — Maanondergang: %s"
+#. 6.0->settings-schema.json->extra-country-calendars->description
+msgid "Additional country calendars"
+msgstr ""
 
-#~ msgid "Panel Label"
-#~ msgstr "Paneellabel"
+#. 6.0->settings-schema.json->extra-country-calendars->tooltip
+msgid ""
+"Show public holidays from additional countries alongside the primary "
+"country. Choose a named region or Nationwide only. Each enabled country and "
+"its region may be sent to the holiday services."
+msgstr ""
 
-#, python-format
-#~ msgid "License: %s"
-#~ msgstr "Licentie: %s"
+#. 6.0->settings-schema.json->about-button->description
+msgid "About and services"
+msgstr ""
 
-#~ msgid "%b %-e"
-#~ msgstr "%-e %b"
+#. 6.0->settings-schema.json->default->tooltip
+msgid "%d %b %H:%M"
+msgstr ""
 
-#~ msgid "Invalid tooltip format; edit it in Settings"
-#~ msgstr "Ongeldige tooltipnotatie; bewerk deze in Instellingen"
+#. 6.0->settings-schema.json->clock-formats->description
+msgid "Clock formats"
+msgstr ""
 
-#~ msgid "Use a custom date format"
-#~ msgstr "Gebruik een aangepast datumformaat"
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Bas-Rhin (department, Grand Est)"
+msgstr ""
 
-#~ msgid ""
-#~ "Check this to define a custom format for the date in the calendar applet."
-#~ msgstr ""
-#~ "Vink dit aan om een aangepast formaat voor de datum in de kalender-applet "
-#~ "te definiëren."
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Guadeloupe (overseas departmental collectivity)"
+msgstr ""
 
-#, fuzzy
-#~ msgid "calendar:MY"
-#~ msgstr "Kalender"
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Guyane (overseas unique territorial collectivity)"
+msgstr ""
 
-#~ msgid "loading…"
-#~ msgstr "laden…"
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Haut-Rhin (department, Grand Est)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "La Réunion (overseas departmental collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Martinique (overseas unique territorial collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Mayotte (overseas departmental collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Moselle (department, Grand Est)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Saint-Barthélemy (overseas collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Saint-Martin (overseas collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Bari (metropolitan city, Puglia)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Bologna (metropolitan city, Emilia-Romagna)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Bolzano (province, Trentino-Alto Adige)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Cagliari (metropolitan city, Sardegna)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Firenze (metropolitan city, Toscana)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Genova (metropolitan city, Liguria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Milano (metropolitan city, Lombardia)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Napoli (metropolitan city, Campania)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Palermo (metropolitan city, Sicilia)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Roma (metropolitan city, Lazio)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Sardegna (autonomous region)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Torino (metropolitan city, Piemonte)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Trieste (decentralized regional entity, Friuli Venezia Giulia)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Venezia (metropolitan city, Veneto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Abrantes (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Águeda (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Aguiar da Beira (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alandroal (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Albergaria-a-Velha (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Albufeira (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alcácer do Sal (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alcanena (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alcobaça (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alcochete (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alcoutim (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alenquer (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alfândega da Fé (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alijó (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Aljezur (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Aljustrel (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Almada (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Almeida (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Almeirim (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Almodôvar (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alpiarça (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alter do Chão (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alvaiázere (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alvito (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Amadora (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Amarante (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Amares (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Anadia (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Angra do Heroísmo (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ansião (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arcos de Valdevez (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arganil (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Armamar (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arouca (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arraiolos (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arronches (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arruda dos Vinhos (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Aveiro (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Avis (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Azambuja (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Baião (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Barcelos (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Barrancos (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Barreiro (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Batalha (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Beja (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Belmonte (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Benavente (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Bombarral (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Borba (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Boticas (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Braga (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Bragança (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cabeceiras de Basto (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cadaval (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Caldas da Rainha (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Calheta (Açores) (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Calheta (Madeira) (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Câmara de Lobos (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Caminha (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Campo Maior (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cantanhede (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Carrazeda de Ansiães (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Carregal do Sal (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cartaxo (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cascais (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castanheira de Pera (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castelo Branco (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castelo de Paiva (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castelo de Vide (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castro Daire (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castro Marim (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castro Verde (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Celorico da Beira (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Celorico de Basto (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Chamusca (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Chaves (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cinfães (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Coimbra (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Condeixa-a-Nova (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Constância (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Coruche (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Corvo (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Covilhã (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Crato (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cuba (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Elvas (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Entroncamento (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Espinho (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Esposende (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Estarreja (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Estremoz (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Évora (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Fafe (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Faro (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Felgueiras (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ferreira do Alentejo (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ferreira do Zêzere (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Figueira da Foz (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Figueira de Castelo Rodrigo (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Figueiró dos Vinhos (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Fornos de Algodres (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Freixo de Espada à Cinta (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Fronteira (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Funchal (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Fundão (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Gavião (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Góis (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Golegã (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Gondomar (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Gouveia (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Grândola (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Guarda (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Guimarães (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Horta (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Idanha-a-Nova (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ílhavo (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lagoa (Açores) (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lagoa (Algarve) (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lagos (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lajes das Flores (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lajes do Pico (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lamego (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Leiria (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lisboa (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Loulé (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Loures (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lourinhã (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lousã (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lousada (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mação (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Macedo de Cavaleiros (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Machico (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Madalena (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mafra (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Maia (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mangualde (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Manteigas (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Marco de Canaveses (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Marinha Grande (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Marvão (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Matosinhos (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mealhada (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mêda (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Melgaço (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mértola (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mesão Frio (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mira (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Miranda do Corvo (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Miranda do Douro (Miranda de l Douro) (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mirandela (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mogadouro (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Moimenta da Beira (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Moita (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Monção (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Monchique (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mondim de Basto (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Monforte (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Montalegre (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Montemor-o-Novo (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Montemor-o-Velho (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Montijo (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mora (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mortágua (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Moura (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mourão (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Murça (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Murtosa (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Nazaré (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Nelas (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Nisa (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Nordeste (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Óbidos (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Odemira (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Odivelas (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oeiras (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oleiros (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Olhão (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oliveira de Azeméis (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oliveira de Frades (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oliveira do Bairro (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oliveira do Hospital (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ourém (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ourique (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ovar (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Paços de Ferreira (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Palmela (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Pampilhosa da Serra (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Paredes (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Paredes de Coura (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Pedrógão Grande (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penacova (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penafiel (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penalva do Castelo (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penamacor (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penedono (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penela (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Peniche (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Peso da Régua (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Pinhel (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Pombal (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ponta Delgada (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ponta do Sol (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ponte da Barca (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ponte de Lima (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ponte de Sor (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Portalegre (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Portel (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Portimão (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Porto (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Porto de Mós (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Porto Moniz (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Porto Santo (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Póvoa de Lanhoso (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Póvoa de Varzim (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Povoação (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Praia da Vitória (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Proença-a-Nova (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Redondo (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Região Autónoma da Madeira (autonomous region)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Região Autónoma dos Açores (autonomous region)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Reguengos de Monsaraz (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Resende (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ribeira Brava (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ribeira de Pena (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ribeira Grande (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Rio Maior (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sabrosa (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sabugal (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Salvaterra de Magos (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Comba Dão (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Cruz (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Cruz da Graciosa (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Cruz das Flores (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Maria da Feira (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Marta de Penaguião (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santana (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santarém (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santiago do Cacém (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santo Tirso (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São Brás de Alportel (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São João da Madeira (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São João da Pesqueira (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São Pedro do Sul (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São Roque do Pico (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São Vicente (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sardoal (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sátão (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Seia (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Seixal (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sernancelhe (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Serpa (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sertã (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sesimbra (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Setúbal (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sever do Vouga (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Silves (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sines (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sintra (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sobral de Monte Agraço (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Soure (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sousel (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tábua (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tabuaço (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tarouca (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tavira (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Terras de Bouro (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tomar (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tondela (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Torre de Moncorvo (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Torres Novas (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Torres Vedras (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Trancoso (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Trofa (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vagos (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vale de Cambra (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Valença (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Valongo (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Valpaços (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Velas (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vendas Novas (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Viana do Alentejo (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Viana do Castelo (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vidigueira (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vieira do Minho (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila de Rei (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila do Bispo (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila do Conde (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila do Porto (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Flor (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Franca de Xira (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Franca do Campo (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova da Barquinha (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Cerveira (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Famalicão (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Foz Côa (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Gaia (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Paiva (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Poiares (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Pouca de Aguiar (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Real (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Real de Santo António (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Velha de Ródão (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Verde (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Viçosa (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vimioso (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vinhais (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Viseu (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vizela (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vouzela (municipality, Viseu)"
+msgstr ""

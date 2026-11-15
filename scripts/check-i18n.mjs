@@ -137,6 +137,41 @@ export async function checkCatalogSourceCopies(catalogPaths, read = readFile) {
     }
 }
 
+function messageKey(block) {
+    const msgid = poField(block, "msgid");
+    return msgid ? `${poField(block, "msgctxt") ?? ""}\u0004${msgid}` : null;
+}
+
+function templateKeys(template) {
+    return new Set(template.split(/\n{2,}/).map(messageKey).filter(Boolean));
+}
+
+// A translation whose source string left the template still compiles into the
+// .mo and ships: the catalogs went unmerged for months while the gate stayed
+// green (T1356). Untranslated and fuzzy leftovers compile to nothing.
+export function retiredTranslations(template, catalog) {
+    const current = templateKeys(template);
+    const retired = [];
+    for (const block of catalog.split(/\n{2,}/)) {
+        const key = messageKey(block);
+        if (!key || /^#,.*\bfuzzy\b/m.test(block) || !poField(block, "msgstr")) continue;
+        if (!current.has(key)) retired.push(key.split("\u0004")[1]);
+    }
+    return retired;
+}
+
+export async function checkCatalogsAgainstTemplate(templatePath, catalogPaths, read = readFile) {
+    const template = await read(templatePath, "utf8");
+    for (const catalogPath of catalogPaths) {
+        const retired = retiredTranslations(template, await read(catalogPath, "utf8"));
+        if (retired.length > 0) {
+            throw new Error(`${path.basename(catalogPath)} translates ${retired.length} ` +
+                `message(s) the template no longer has, e.g. ${JSON.stringify(retired[0])}; ` +
+                "run po/makepot to merge the catalogs");
+        }
+    }
+}
+
 export function checkCatalogInventory(catalogs, expected = EXPECTED_CATALOGS) {
     const found = new Set(catalogs);
     const missing = expected.filter((name) => !found.has(name));
@@ -189,6 +224,7 @@ export async function checkI18n(projectRoot, run = execFileAsync,
 
     await Promise.all(catalogPaths.map((catalogPath) => validateCatalog(catalogPath, run)));
     await checkCatalogSourceCopies(catalogPaths);
+    await checkCatalogsAgainstTemplate(path.join(poDir, `${UUID}.pot`), catalogPaths);
 
     // Missing entries and stale extraction references are translation maintenance,
     // not catalog corruption. gettext displays the source English for missing entries.
