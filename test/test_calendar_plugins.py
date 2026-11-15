@@ -1932,6 +1932,20 @@ class CalendarCatalogTests(unittest.TestCase):
                     self.assertIsNone(DATA.builtin_catalog_entry("islam", path))
             self.assertIsNone(DATA.builtin_catalog_entry("islam", Path(temporary) / "missing.json"))
 
+    def test_t1186_no_separate_omer_selection_or_unverified_sunset_claim(self):
+        schema = json.loads((APPLET_DIR / "6.0/settings-schema.json").read_text(encoding="utf-8"))
+        self.assertFalse([key for key in schema if "omer" in key.lower()], "T1186: no separate Omer selection")
+        text = json.dumps(schema) + json.dumps(CATALOG)
+        for proposal in ("Includes Sefirat HaOmer", "Chronos Hebrew calendar", "Your requested examples"):
+            self.assertNotIn(proposal, text)
+        basis = CATALOG["religious"]["judaism"]["basis"]
+        self.assertIn("without sunset rollover", basis, "T1186: the civil-date behaviour is stated, not overclaimed")
+        self.assertIn("Sefirat HaOmer", basis)
+        for entry in CATALOG["religious"].values():
+            self.assertNotIn("default", entry, "T1186: religious calendars stay opt-in")
+        defaults = {key: schema[key]["default"] for key in schema["layout"]["section6"]["keys"]}
+        self.assertEqual(set(defaults.values()), {False}, "T1186: every religious calendar starts off")
+
     def test_t1182_caveats_and_missing_metadata_reach_the_summary(self):
         module = load_python(WIDGET_PATH, "calendar_catalog_summary_test", widget_modules(DATA))
         self.assertIn("T774", module.religious_summary("jainism", {"from": 2025, "through": 2027}))

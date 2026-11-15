@@ -791,3 +791,18 @@ for (const retained of [false, true]) {
         } finally { registry.destroy(); if (!retained) adapter.destroy(); }
     });
 }
+
+test("T1186: religious calendars are opt-in, and the Omer series lives inside Judaism", () => {
+    const { ReligiousHolidayProvider } = loadHolidays();
+    const provider = new ReligiousHolidayProvider(baseProvider("", "Primary date"), [], (text) => text);
+    const omer = (month) => [...(answerFor(provider, 2026, month)[0] || new Map()).values()]
+        .flatMap((entry) => entry.name.split("\n")).filter((name) => name.startsWith("Sefirat HaOmer"));
+    assert.deepEqual(omer(4), [], "nothing religious is shown until it is chosen");
+    provider.setEnabledIds(["judaism"]);
+    const series = [4, 5].flatMap(omer);
+    assert.equal(series.length, 49, "T1186: the existing 49-day series, one civil day each");
+    assert.ok(series.every((name) => name.endsWith("(Judaism)")), "attributed to Judaism, not a separate calendar");
+    provider.setEnabledIds([]);
+    assert.deepEqual([4, 5].flatMap(omer), [], "T1186: turning the calendar off removes the series");
+    provider.destroy();
+});

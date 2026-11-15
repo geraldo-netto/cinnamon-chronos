@@ -98,6 +98,15 @@ class AboutPageTests(unittest.TestCase):
                 "Enrico": "https://kayaposoft.com/enrico/",
                 "OpenHolidays API": "https://www.openholidaysapi.org/",
                 "Nager.Date": "https://date.nager.at/",
+                "Case Western Reserve University":
+                    "https://case.edu/studentlife/dean/interreligious-council-irc/religious-holidays-observances-calendar",
+                "Xavier University":
+                    "https://www.xavier.edu/jesuitresource/online-resources/calendar-religious-holidays-and-observances/"
+                    "multi-faith-calendar---next-year",
+                "Bahá'í World Centre": "https://bahai-library.com/pdf/uhj/uhj_bahai_dates_172-221.pdf",
+                "Japan National Tourism Organization": "https://www.japan.travel/en/",
+                "Reingold & Dershowitz": "https://doi.org/10.1017/9781107415058",
+                "Meeus/Jones/Butcher": "https://en.wikipedia.org/wiki/Date_of_Easter#Anonymous_Gregorian_algorithm",
                 "FUCESP": "https://www.fucesp.com.br/orixas-na-umbanda",
                 "TUCTVC": "https://tuctvc.com/AUmbanda_OXALA.php",
             },
@@ -106,6 +115,21 @@ class AboutPageTests(unittest.TestCase):
         self.assertNotIn(metadata["license"], visible_text)
         self.assertIn("does not download map tiles or other map assets", visible_text)
         self.assertTrue(all(label.line_wrap for label in GtkLabel.instances))
+
+    def test_t1186_every_religious_calendar_source_is_credited(self):
+        catalog = json.loads((APPLET_DIR / "calendar-catalog.json").read_text(encoding="utf-8"))
+        _page, _metadata = self.page_and_metadata()
+        credited = {self.domain(button.uri) for button in GtkLinkButton.instances}
+        for identifier, entry in catalog["religious"].items():
+            for source in entry["sources"]:
+                with self.subTest(calendar=identifier, source=source["name"]):
+                    self.assertIn(self.domain(source["url"]), credited,
+                                  "T1186: a built-in calendar's source is credited in About")
+
+    @staticmethod
+    def domain(url):
+        host = url.split("/")[2]
+        return ".".join(host.split(".")[-2:])
 
     def test_only_copyable_identity_text_enters_the_label_tab_order(self):
         _page, metadata = self.page_and_metadata()

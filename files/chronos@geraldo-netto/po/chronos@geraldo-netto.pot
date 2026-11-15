@@ -2553,3 +2553,18 @@ msgstr ""
 
 msgid "Resolved location: %s"
 msgstr ""
+
+msgid "Islamic, Hindu, Buddhist, Sikh, Jain and Taoist observance dates for 2025–2027."
+msgstr ""
+
+msgid "Bahá'í Holy Day dates through 2064."
+msgstr ""
+
+msgid "Shinto seasonal observance dates."
+msgstr ""
+
+msgid "Hebrew calendar arithmetic."
+msgstr ""
+
+msgid "Easter date algorithm."
+msgstr ""

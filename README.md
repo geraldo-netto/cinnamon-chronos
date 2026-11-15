@@ -335,7 +335,7 @@ in the two places with room for them — the panel's tooltip and the popup.
 **Calendars & holidays page**
 
 The **Get Public Holidays for** section contains the primary and additional
-country settings. **Imported calendars** contains personal calendar plugins. Each built-in religious calendar shows its scope, date basis, review status and coverage; [docs/calendar-catalog.md](docs/calendar-catalog.md) is the source-linked review behind them.
+country settings. **Imported calendars** contains personal calendar plugins. Each built-in religious calendar shows its scope, date basis, review status and coverage; [the calendar catalog review](https://github.com/geraldo-netto/cinnamon-chronos/blob/develop/docs/calendar-catalog.md) is the source-linked review behind them.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -479,7 +479,8 @@ visible but disabled when today is selected. **Chronos Settings** opens this
 applet's preferences, organized into Appearance, Calendar, World clocks, Weather,
 and Calendars & holidays. **About and services** is available under Appearance.
 About uses two service columns when they fit and stacks them at larger text
-sizes. A divider separates those integrations from Chronos and original-project
+sizes. Its calendar column credits every source behind the built-in religious
+calendars as well as the public-holiday services. A divider separates those integrations from Chronos and original-project
 credits; the fixed-size window scrolls within the monitor's work area.
 **System Date and Time Settings** opens Cinnamon's
 separate system clock settings. The calendar, agenda and current information

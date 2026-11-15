@@ -202,6 +202,14 @@ def check_constructor_cancellation(module):
     assert set(Gtk.Window.list_toplevels()) == before
 
 
+def expected_links(module):
+    # project and licence, the services and their attributions, the calendar
+    # references, the author and the two upstream projects
+    services = module.WEATHER_SERVICES + module.HOLIDAY_SERVICES
+    return (2 + len(services) + sum(1 for service in services if service[4])
+            + len(module.CALENDAR_REFERENCES) + 3)
+
+
 def main():
     # T1190: profiles are applied before About is built, as a session's are
     import os
@@ -215,7 +223,7 @@ def main():
         assert result["window"][1] <= result["workarea"][1], result
         assert result["creditsBelowSources"], result
         assert result["initialFocus"] == "LinkButton", result
-        assert result["keyboardLinks"] == result["activatedLinks"] == 15, result
+        assert result["keyboardLinks"] == result["activatedLinks"] == expected_links(module), result
         assert not result["resizable"], result
         assert "https://open-meteo.com/" in result["links"], result
         assert module._("Used only when weather is enabled. A place name is sent to a "

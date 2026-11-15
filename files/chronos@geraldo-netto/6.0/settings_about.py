@@ -103,7 +103,26 @@ HOLIDAY_SERVICES = (
 )
 
 
+# Every source behind a built-in religious calendar (calendar-catalog.json),
+# credited where its dates are used; a test keeps the two from drifting.
+PLANNING_GUIDE_DATES = _("Islamic, Hindu, Buddhist, Sikh, Jain and Taoist observance dates for 2025–2027.")
 CALENDAR_REFERENCES = (
+    ("CWRU", "Case Western Reserve University",
+     "https://case.edu/studentlife/dean/interreligious-council-irc/religious-holidays-observances-calendar",
+     PLANNING_GUIDE_DATES, None),
+    ("Xavier", "Xavier University",
+     "https://www.xavier.edu/jesuitresource/online-resources/calendar-religious-holidays-and-observances/"
+     "multi-faith-calendar---next-year",
+     PLANNING_GUIDE_DATES, None),
+    ("Bahá'í World Centre", "Bahá'í World Centre", "https://bahai-library.com/pdf/uhj/uhj_bahai_dates_172-221.pdf",
+     _("Bahá'í Holy Day dates through 2064."), None),
+    ("JNTO", "Japan National Tourism Organization", "https://www.japan.travel/en/",
+     _("Shinto seasonal observance dates."), None),
+    ("Calendrical Calculations", "Reingold & Dershowitz", "https://doi.org/10.1017/9781107415058",
+     _("Hebrew calendar arithmetic."), None),
+    ("Gregorian computus", "Meeus/Jones/Butcher",
+     "https://en.wikipedia.org/wiki/Date_of_Easter#Anonymous_Gregorian_algorithm",
+     _("Easter date algorithm."), None),
     ("FUCESP", "FUCESP", "https://www.fucesp.com.br/orixas-na-umbanda",
      _("Umbanda observance dates."), None),
     ("TUCTVC", "TUCTVC", "https://tuctvc.com/AUmbanda_OXALA.php",
