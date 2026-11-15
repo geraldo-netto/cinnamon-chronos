@@ -469,10 +469,12 @@ var OpenHolidaysServiceAdapter = class OpenHolidaysServiceAdapter extends IsoHol
             (!holiday.subdivisions || Array.isArray(holiday.subdivisions));
     }
 
-    // OpenHolidays writes hierarchical subdivision codes, so a request for a
-    // state also takes its districts.
+    // OpenHolidays writes hierarchical subdivision codes and answers a state and
+    // its districts with the same rows. A row listed for a state holds in each
+    // of its districts; a row listed for one district does not hold for the
+    // whole state, and Chronos has no part-of-area class to show it as (T1283).
     _subdivisionMatches(code, expectedCode) {
-        return code === expectedCode || code.indexOf(expectedCode + "-") === 0;
+        return code === expectedCode || expectedCode.startsWith(code + "-");
     }
 
     _regionList(holiday) {

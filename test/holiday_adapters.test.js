@@ -466,7 +466,7 @@ test("OpenHolidaysServiceAdapter translates dates and subdivisions", () => {
             type: i % 2 === 0 ? "Public" : "Optional",
             name: [{ language: "EN", text: `Holiday ${i}` }],
             nationwide: false,
-            subdivisions: [{ code: `CH-FR-LA-${i}`, shortName: "FR" }]
+            subdivisions: [{ code: "CH-FR", shortName: "FR" }]
         });
     }
     payload.push({
@@ -487,6 +487,38 @@ test("OpenHolidaysServiceAdapter translates dates and subdivisions", () => {
         assert.equal(holiday.date.year, 2030);
         assert.equal(holiday.name[0].lang, "en");
     }
+});
+
+// T1283: rows recorded from OpenHolidays /PublicHolidays for 2026, which answers
+// a state and its districts with the same rows; which apply is the adapter's call.
+const BAVARIA_2026 = [
+    { startDate: "2026-01-06", type: "Public", nationwide: false,
+        name: [{ language: "EN", text: "Epiphany" }],
+        subdivisions: [{ code: "DE-ST" }, { code: "DE-BW" }, { code: "DE-BY" }] },
+    { startDate: "2026-08-08", type: "Public", nationwide: false,
+        name: [{ language: "EN", text: "High Festival of Peace" }],
+        subdivisions: [{ code: "DE-BY-AU" }] },
+    { startDate: "2026-12-25", type: "Public", nationwide: true,
+        name: [{ language: "EN", text: "Christmas Day" }] }
+];
+
+function openHolidayNames(adapter, subdivisionCode) {
+    const params = Object.assign(adapter.params("deu", "by", 2026), { subdivisionCode });
+    return adapter.translateResponse(BAVARIA_2026, params).map((holiday) => holiday.name[0].text);
+}
+
+test("T1283: a region takes no holiday of only one of its districts", () => {
+    const { OpenHolidaysServiceAdapter } = loadHolidays();
+    const adapter = new OpenHolidaysServiceAdapter(() => {}, "en");
+
+    assert.deepEqual(openHolidayNames(adapter, "DE-BY"), ["Epiphany", "Christmas Day"],
+        "Augsburg's festival is not a Bavarian public holiday");
+    assert.deepEqual(openHolidayNames(adapter, "DE-BY-AU"),
+        ["Epiphany", "High Festival of Peace", "Christmas Day"],
+        "a district keeps its state's holidays and its own");
+    assert.deepEqual(openHolidayNames(adapter, "DE-BW"), ["Epiphany", "Christmas Day"]);
+    assert.deepEqual(openHolidayNames(adapter, "DE-B"), ["Christmas Day"],
+        "a code prefix that is not an ancestor is not one");
 });
 
 // A real one, over the same adapter: the old test built 40 perfectly well-formed
