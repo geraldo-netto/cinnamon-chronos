@@ -209,9 +209,19 @@
     spacing: 0.5em;
 }
 
+/*
+ * One width, not a range. Between a 16em floor and a 22em cap St sized the
+ * agenda to its widest row, so an empty day, a short title and a long one each
+ * gave the column — and the whole popup — a different width. Titles wrap
+ * within it, so the wider it is the fewer lines each event takes and the more
+ * of the day fits before the list scrolls: 32em is about a fifth of a 1080p
+ * screen at the default font. A narrower work area wraps or stacks the
+ * columns first (menuLayout.js), and the floor lets a cramped one shrink it.
+ */
 .calendar-main-box .calendar-events-main-box {
     min-width: 16em;
-    max-width: 22em;
+    width: 32em;
+    max-width: 32em;
 }
 
 .calendar-main-box {

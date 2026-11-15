@@ -254,6 +254,40 @@
         checks.push("T1308 bounded header place");
     }
 
+    // T1344: the agenda column sized itself to its longest title between its
+    // 16em floor and 22em cap, so the popup grew and shrank from day to day
+    function agendaOf(titles) {
+        const namespace = imports.ui.appletManager.applets["chronos@geraldo-netto"];
+        const start = applet.event_list.selectedDate.to_unix() + 3600;
+        const events = titles.map((title, index) => new namespace.eventData.EventData({ deep_unpack: () => [
+            `native-width-${index}`, "#123456", title, false, start, start + 3600, start] }, 1));
+        return { timestamp: Date.now(), length: events.length, get_event_list: () => events };
+    }
+
+    // one row builds in the idle that the first settle lets run
+    async function agendaWidth(titles) {
+        applet.event_list.set_events(agendaOf(titles), false);
+        await settle();
+        layout.reflow({ workAreaWidth: 1920, workAreaHeight: 1080 });
+        await settle();
+        return { column: applet.event_list.actor.width, popup: applet.menu.actor.width };
+    }
+
+    async function checkAgendaWidth() {
+        try {
+            const widths = [await agendaWidth([]), await agendaWidth(["Gym"]),
+                await agendaWidth(["Quarterly planning review with the regional operations team"])];
+            assert(widths.every(width => width.column === widths[0].column),
+                `T1344: agenda column keeps one width whatever its titles (${JSON.stringify(widths)})`);
+            assert(widths.every(width => width.popup === widths[0].popup),
+                `T1344: popup keeps one width whatever the agenda titles (${JSON.stringify(widths)})`);
+        } finally {
+            applet.event_list.set_events(null, false);
+            await settle();
+        }
+        checks.push("T1344 fixed agenda column width");
+    }
+
     async function checkClockAlignment() {
         const clocks = applet._worldclocks;
         assert(clocks.actor.get_accessible_name() === "World clocks",
@@ -310,6 +344,7 @@
             await checkAstronomyPairs();
             await checkNaturalWidth();
             await checkHeaderPlace();
+            await checkAgendaWidth();
             await checkClockAlignment();
             applet.menu.close(false);
             return { checks, allocations, failures: [] };
