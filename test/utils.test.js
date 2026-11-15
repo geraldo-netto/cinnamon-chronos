@@ -528,6 +528,33 @@ test("T1340: a cache read that never returns settles at its deadline and frees t
     assert.equal(replies.length, 2, "a read that returns after its deadline is ignored");
 });
 
+// T1346: the deadline's {} with no etag was handed to the update's transform
+// and written, replacing every entry a slow read had not yet returned
+test("T1346: an update whose read hits the deadline writes nothing and reports stale", () => {
+    const utils = loadIoUtils();
+    const deadlines = [];
+    global.imports.gi.GLib.SOURCE_REMOVE = false;
+    global.imports.gi.GLib.source_remove = () => {};
+    global.imports.gi.GLib.timeout_add_seconds = (_priority, _seconds, callback) => deadlines.push(callback);
+    const pending = [];
+    const file = deferredCacheFile(pending);
+    file.load_contents_async = () => {};
+    file.replace_contents_async = () => assert.fail("a read that timed out is not written over");
+    const done = [];
+    utils.updateJsonFileAsync(file, () => assert.fail("nothing is built from an unread file"),
+        (stale) => done.push(stale));
+    while (pending.length) pending.shift()();
+    assert.equal(deadlines.length, 1);
+    deadlines[0]();
+    assert.deepEqual(done, [true], "stale, so the caller re-reads and merges");
+
+    const replies = [];
+    utils.readJsonFileAsync(file, (data) => replies.push(data));
+    while (pending.length) pending.shift()();
+    deadlines[1]();
+    assert.deepEqual(replies, [{}], "a plain read still answers empty");
+});
+
 test("cache read failures settle once even when their diagnostics fail", () => {
     const utils = loadIoUtils();
     global.logError = () => { throw new Error("diagnostics unavailable"); };

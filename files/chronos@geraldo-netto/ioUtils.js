@@ -76,10 +76,18 @@ function _runJsonFile(key, queue) {
             _advanceJsonFileQueue(key, queue);
         }
     };
-    _readJsonFileAsync(job.file, (data, etag) => {
+    _readJsonFileAsync(job.file, (data, etag, timedOut = false) => {
         if (settled) return;
         if (job.transform === null) {
             finish(data, etag);
+            return;
+        }
+        // A read that ran out of time knows nothing about the file: writing
+        // the transform of {} with no etag would replace every entry another
+        // writer or a slow disk still holds (T1346). Report it stale, which
+        // re-reads and merges rather than overwriting.
+        if (timedOut) {
+            finish(true);
             return;
         }
         try {
@@ -235,24 +243,25 @@ function _readJsonFileAsync(file, callback) {
 // between only reads another file of the same user, which is then validated
 // as cache JSON like any other; a FIFO swapped in parks Gio's worker in an
 // open that never returns. The deadline settles that read empty so the file's
-// queue moves on; the parked open's late answer, if any, is ignored.
+// queue moves on, and marks it timed out so an update does not write from it;
+// the parked open's late answer, if any, is ignored.
 var CACHE_READ_DEADLINE_SECONDS = 10; // NOSONAR [S3504] -- GJS importer export
 
 function _loadCacheFile(file, callback) {
     let settled = false;
     let deadline = 0;
-    const settle = (data, etag = null) => {
+    const settle = (data, etag = null, timedOut = false) => {
         if (settled) return;
         settled = true;
         if (deadline > 0) GLib.source_remove(deadline);
         deadline = 0;
-        callback(data, etag);
+        callback(data, etag, timedOut);
     };
     try {
         deadline = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, CACHE_READ_DEADLINE_SECONDS, () => {
             deadline = 0;
             Diagnostics.logSafely("log", "the holiday cache file did not open in time; reading it as empty");
-            settle({});
+            settle({}, null, true);
             return GLib.SOURCE_REMOVE;
         });
         file.load_contents_async(null, (source, result) => {
