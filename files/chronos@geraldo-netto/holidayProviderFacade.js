@@ -124,6 +124,7 @@ var ReligiousHolidayProvider = class ReligiousHolidayProvider { // NOSONAR [S350
 
     clearPlace() {
         if (this._destroyed) return;
+        this._placedCountry = "";
         this._placeGeneration++;
         this._base.clearPlace();
         this._region = GLOBAL_REGION;
@@ -139,11 +140,16 @@ var ReligiousHolidayProvider = class ReligiousHolidayProvider { // NOSONAR [S350
             Diagnostics.logSafely("log", `holiday region for ${country} is not listed; using nationwide holidays`);
         }
         const region = listed || GLOBAL_REGION;
+        // the additional countries depend on the primary place only through
+        // the pair they skip; the same place rebuilding them dropped their
+        // requests and failure status (T1323)
+        const samePlace = Boolean(country) && country === this._placedCountry && region === this._region;
+        this._placedCountry = country;
         const generation = ++this._placeGeneration;
         const update = this._deferredUpdate(onUpdated, () => generation === this._placeGeneration);
         this._base.setPlace(country, region, update.notify);
-        this._region = region || GLOBAL_REGION;
-        this._rebuildCountries(update.notify, false);
+        this._region = region;
+        if (!samePlace) this._rebuildCountries(update.notify, false);
         update.publish(false);
     }
 

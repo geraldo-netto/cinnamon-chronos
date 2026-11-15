@@ -819,6 +819,30 @@ test("T1186: religious calendars are opt-in, and the Omer series lives inside Ju
     provider.destroy();
 });
 
+test("T1323: re-applying the same place keeps every additional-country calendar", () => {
+    const { ReligiousHolidayProvider } = loadHolidays();
+    let created = 0;
+    let destroyed = 0;
+    const provider = new ReligiousHolidayProvider(baseProvider(""), [], undefined, {
+        createCountry() {
+            created++;
+            const extra = baseProvider();
+            extra.destroy = () => destroyed++;
+            return extra;
+        }
+    });
+    provider.setCountries([{ country: "ita", region: "li-ge" }]);
+    provider.setPlace("deu", "by");
+    const before = created;
+    provider.setPlace("deu", "by");
+    provider.setPlace("deu", " BY ");
+    assert.equal(created, before, "their requests and failure status survive");
+    provider.setPlace("deu", "global");
+    assert.equal(created, before + 1, "a real place change still rebuilds them");
+    assert.equal(destroyed, created - 1);
+    provider.destroy();
+});
+
 test("T1262: every line of a joined extra-country day carries its country", () => {
     const base = baseProvider("deu");
     base.getHolidays = (year, month, done) => done(new Map([["5/1", {
