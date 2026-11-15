@@ -1174,6 +1174,12 @@ class WeatherLocationRuntimeStatusTest(unittest.TestCase):
         settings = FakeSettings({"weather-location": "Genoa"})
         self.assertIsNone(self.module.weather_status.settings_instance(settings))
 
+    def test_t1332_status_text_loses_bidi_overrides_and_line_controls(self):
+        raw = json.dumps({"version": 1, "query": "Genova", "error": "",
+                          "place": {"name": "Genova\u0085\u202eailatI", "timezone": "Europe/Rome"}}).encode()
+        status = self.module.weather_status.parse_location_status(raw)
+        self.assertEqual(status["place"], "Genova ailatI")
+
     def test_t1178_age_wording_matches_the_popup(self):
         age = self.module.weather_age_text
         self.assertEqual(age(None, 1000), "")

@@ -628,3 +628,9 @@ test("T1324: a real EventData knows when it ends at midnight", () => {
     assert.equal(at(10 * DAY_S, 10 * DAY_S), false, "a zero-length event at midnight");
     assert.equal(at(10 * DAY_S, 13 * DAY_S, true), false, "all-day events are not timed ends");
 });
+
+test("T1332: an event summary from a calendar feed loses bidi overrides and line controls", () => {
+    const summary = new EventData(makeVariant({ summary: "Dinner\u202e)ylimaF(\u0085Fake", startUnix: 10 * DAY_S,
+        endUnix: 10 * DAY_S + 3600 }), 0).summary;
+    assert.equal(summary, "Dinner )ylimaF( Fake");
+});

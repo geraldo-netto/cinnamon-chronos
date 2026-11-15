@@ -472,8 +472,9 @@ function foldPlaceName(name) {
         .trim();
 }
 
+// a geocoder's name may carry bidi overrides or line controls (T1332)
 function geocodePlaceName(name) {
-    return TextUtils.clampText(name, MAX_GEOCODE_PLACE_NAME_LENGTH);
+    return TextUtils.clampText(TextUtils.sanitizeControlCharacters(name), MAX_GEOCODE_PLACE_NAME_LENGTH);
 }
 
 // A vendor timezone is held to the IANA shape here, at the boundary: GLib

@@ -282,7 +282,9 @@ var HolidayRecordContract = class HolidayRecordContract { // NOSONAR [S3504] -- 
             .filter((entry) => entry.lang === lang || entry.lang === "en")
             .sort((a, b) => Number(a.lang === "en") - Number(b.lang === "en"))[0];
 
-        return (localized || usable[0] || { text: "" }).text.trim();
+        // a provider's name may carry bidi overrides or line controls that
+        // rewrite the label around it (T1332)
+        return TextUtils.sanitizeControlCharacters((localized || usable[0] || { text: "" }).text).trim();
     }
 
     expandHoliday(holiday, region) {

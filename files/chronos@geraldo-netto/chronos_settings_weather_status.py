@@ -24,7 +24,7 @@ from pathlib import Path
 import re
 from typing import Callable, Optional
 
-from chronos_text import valid_unicode
+from chronos_text import sanitize_control_characters, valid_unicode
 
 INSTANCE_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 STATUS_VERSION = 1
@@ -35,7 +35,8 @@ MAX_STATUS_TEXT = 256
 def _status_text(value) -> str:
     if not isinstance(value, str) or "\0" in value or not valid_unicode(value):
         return ""
-    text = " ".join(value.split())
+    # the applet already sanitized it; the file is still another process's (T1332)
+    text = " ".join(sanitize_control_characters(value).split())
     return text if len(text) <= MAX_STATUS_TEXT else ""
 
 

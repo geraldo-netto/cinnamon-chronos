@@ -180,7 +180,9 @@ var EventData = class EventData { // NOSONAR [S3504] -- GJS importer export
 
         // both go straight into St actors; the summary is a label and the
         // colour is filtered again before it reaches an inline style
-        this.summary = clampEventSummary(summary);
+        // a feed's summary may carry bidi overrides or line controls (T1332);
+        // the agenda's own holiday row keeps its deliberate line breaks
+        this.summary = clampEventSummary(TextUtils.sanitizeControlCharacters(summary));
         this.color = StyleUtils.safeCssColor(color, "");
         // This is the time_t for when event was last modified by e-d-s
         this.modified = mod_time;
