@@ -1149,3 +1149,30 @@ test("Enrico's part-day flag survives the wire, the contract and the cache", () 
     assert.deepEqual(
         service.matchMonth(FIXED_YEAR, 12).get("12/24").flags, ["public_holiday"]);
 });
+
+// T1312: opening settings can rewrite a region to the value the applet already
+// uses (an unlisted one healed to global, " BY " canonicalized to by)
+test("T1312: re-applying the place in use keeps its failure and its request", () => {
+    const { HolidayService, HOLIDAY_ERRORS } = loadHolidays();
+    let fetches = 0;
+    let pending = null;
+    const service = new HolidayService({ fetchYear(_country, region, year, done) {
+        fetches++;
+        pending = () => done({ error: HOLIDAY_ERRORS.SERVICE_UNAVAILABLE }, { year, region }, null);
+    } }, makeMemoryCache(), { record: anyRecord() });
+    const year = new Date().getFullYear();
+
+    service.setPlace("ita", "global");
+    assert.equal(fetches, 1);
+    service.setPlace("ita", "global");
+    pending();
+    assert.equal(fetches, 1, "the same place is not asked again");
+    let reported;
+    service.getHolidays(year, 6, (_map, error) => { reported = error; });
+    assert.equal(reported, HOLIDAY_ERRORS.SERVICE_UNAVAILABLE,
+        "the request in flight still lands and its failure is still shown");
+    service.setPlace("ita", "global");
+    service.getHolidays(year, 6, (_map, error) => { reported = error; });
+    assert.equal(reported, HOLIDAY_ERRORS.SERVICE_UNAVAILABLE, "a later re-apply keeps it too");
+    assert.equal(fetches, 1);
+});

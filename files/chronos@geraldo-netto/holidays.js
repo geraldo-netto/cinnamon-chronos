@@ -473,6 +473,13 @@ var HolidayService = class HolidayService { // NOSONAR [S3504] -- GJS importer e
     }
 
     setPlace (country, region = GLOBAL_REGION, onUpdated) { // NOSONAR [S1788] -- accepted compatible form
+        // Re-applying the place in use keeps its status and its flights:
+        // clearing them below would hide a failure the cache's retry period
+        // then keeps from being refetched (T1312). Staleness still decides.
+        if (country && country === this.cache.country && (region || GLOBAL_REGION) === this.cache.region) {
+            this._refreshCurrentYear(onUpdated);
+            return;
+        }
         // a fetch still in flight was dispatched for the place we are leaving
         this._place_generation++;
         this._inflight.clear();
@@ -496,18 +503,22 @@ var HolidayService = class HolidayService { // NOSONAR [S3504] -- GJS importer e
                 return;
             }
 
-            const year = new Date().getFullYear();
-            // a never-fetched region is already stale (data and attempts are
-            // per-region), so this also honors RETRY_PERIOD after a failure
-            if (this.staleCache(year)) {
-                // the response lands long after the place change; without the
-                // callback nothing would repaint the calendar with the new data
-                this.retrieveForYear(year, onUpdated);
-            } else if (onUpdated) {
-                // the cache answered: repaint with what it holds
-                onUpdated();
-            }
+            this._refreshCurrentYear(onUpdated);
         });
+    }
+
+    _refreshCurrentYear(onUpdated) {
+        const year = new Date().getFullYear();
+        // a never-fetched region is already stale (data and attempts are
+        // per-region), so this also honors RETRY_PERIOD after a failure
+        if (this.staleCache(year)) {
+            // the response lands long after the place change; without the
+            // callback nothing would repaint the calendar with the new data
+            this.retrieveForYear(year, onUpdated);
+        } else if (onUpdated) {
+            // the cache answered: repaint with what it holds
+            onUpdated();
+        }
     }
 
     matchMonth (year, month) {
