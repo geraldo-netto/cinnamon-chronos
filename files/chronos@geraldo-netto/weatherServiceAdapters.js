@@ -476,9 +476,15 @@ function geocodePlaceName(name) {
     return TextUtils.clampText(name, MAX_GEOCODE_PLACE_NAME_LENGTH);
 }
 
+// A vendor timezone is held to the IANA shape here, at the boundary: GLib
+// would otherwise open a path it named (T1331).
 function geocodeTimezone(value) {
-    return TextUtils.validNativeText(value) ?
-        TextUtils.clampText(value.trim(), MAX_GEOCODE_TIMEZONE_LENGTH) : "";
+    if (!TextUtils.validNativeText(value)) {
+        return "";
+    }
+    const timezone = value.trim();
+    return TextUtils.validTimezoneIdentifier(timezone) ?
+        TextUtils.clampText(timezone, MAX_GEOCODE_TIMEZONE_LENGTH) : "";
 }
 
 function openMeteoHasLocationData(place) {

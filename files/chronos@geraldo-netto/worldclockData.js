@@ -92,7 +92,7 @@ function timezoneFromIdentifier(timezone) {
         return GLib.TimeZone.new_local();
     }
 
-    return GLib.TimeZone.new_identifier(timezone);
+    return TextUtils.validTimezoneIdentifier(timezone) ? GLib.TimeZone.new_identifier(timezone) : null;
 }
 
 function builtinClocks() {

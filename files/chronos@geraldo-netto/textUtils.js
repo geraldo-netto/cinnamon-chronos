@@ -318,8 +318,19 @@ function numericInput(value) {
         Number(value) : Number.NaN;
 }
 
+// GLib.TimeZone.new_identifier reads an identifier starting with / (or the
+// POSIX :) as a file to open, and joins any other to its zoneinfo directory,
+// so a .. segment escapes it; opening a FIFO there blocks the shell. IANA
+// names, POSIX TZ rules (EST5EDT,M3.2.0/2,M11.1.0/2) and offsets (+05:30) are
+// none of those (T1331).
+function validTimezoneIdentifier(text) {
+    return typeof text === "string" && text !== "" && !/^[/:]/.test(text) &&
+        text.split("/").every((segment) => segment !== "." && segment !== "..");
+}
+
 if (typeof module !== "undefined") {
     module.exports = {
+        validTimezoneIdentifier,
         clampText,
         fillTemplate,
         clampToWidth,
