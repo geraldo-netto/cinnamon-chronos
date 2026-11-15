@@ -45,10 +45,14 @@ function countrySelections(rows) {
         .map(({ country, region }) => ({ country, region }));
 }
 
+// A country's cache joins its own same-day names into one entry, so the label
+// goes on every line: the registry splits them, and an unlabelled line would
+// read as a primary-country holiday (T1262).
 function publicMonthMap(map, label) {
     const result = new Map();
     for (const [key, entry] of map) {
-        const name = label ? `${entry.name} (${label})` : entry.name;
+        const name = label ?
+            entry.name.split("\n").map((line) => `${line} (${label})`).join("\n") : entry.name;
         result.set(key, Constants.monthHolidayEntry(name, entry.flags));
     }
     return result;

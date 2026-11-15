@@ -806,3 +806,13 @@ test("T1186: religious calendars are opt-in, and the Omer series lives inside Ju
     assert.deepEqual([4, 5].flatMap(omer), [], "T1186: turning the calendar off removes the series");
     provider.destroy();
 });
+
+test("T1262: every line of a joined extra-country day carries its country", () => {
+    const base = baseProvider("deu");
+    base.getHolidays = (year, month, done) => done(new Map([["5/1", {
+        name: "Ascension Day\nLabour Day", flags: ["public_holiday"] }]]), "", "Country source");
+    const lines = answerFor(publicCalendar("country:deu:global", base, "Germany"), 2026, 5)[0]
+        .get("5/1").name.split("\n");
+    assert.deepEqual(lines, ["Ascension Day (Germany)", "Labour Day (Germany)"],
+        "T1262: no line of another country reads as a primary-country holiday");
+});
