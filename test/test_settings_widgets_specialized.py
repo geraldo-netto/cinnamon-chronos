@@ -904,6 +904,17 @@ class WeatherLocationSuggestionTest(unittest.TestCase):
             self.assertFalse(widget.use_suggested_button.get_visible())
             self.assertEqual(widget.content_widget.placeholder, self.module.WEATHER_LOCATION_HINT)
 
+    def test_t1273_closing_an_untouched_unnormalized_location_writes_nothing(self):
+        widget, settings = self.entry(saved="  Lisbon  ")
+        self.assertEqual(widget.content_widget.get_text(), "Lisbon")
+        widget.commit_edit()
+        widget.finish_edit_lifetime()
+        self.assertEqual(settings.writes, [], "T1273: an untouched value causes no write and no refetch")
+        edited, settings = self.entry(saved="  Lisbon  ")
+        edited.content_widget.set_text("Porto")
+        edited.commit_edit()
+        self.assertEqual(settings.writes, [("weather-location", "Porto")], "a real edit still saves")
+
     def test_t1178_accepts_displayed_suggestion_exactly_once(self):
         widget, settings = self.entry()
         self.assertEqual(widget.location_status.text, "Suggested city: Rome")

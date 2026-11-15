@@ -391,7 +391,10 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         if self._edit_closed:
             return ""
         self._show_normalized_location(location)
-        if self._edit_closed or location == (self.get_value() or ""):
+        # Compared as the runtime reads it: a stored value that only differs by
+        # surrounding whitespace is the same location, and rewriting it on close
+        # would notify the applet and refetch the weather for nothing (T1273).
+        if self._edit_closed or location == normalize_weather_location(self.get_value() or ""):
             return ""
         self.set_value(location)
         self._refresh_location_info()
