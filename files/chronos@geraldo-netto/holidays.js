@@ -477,7 +477,11 @@ var HolidayService = class HolidayService { // NOSONAR [S3504] -- GJS importer e
         // clearing them below would hide a failure the cache's retry period
         // then keeps from being refetched (T1312). Staleness still decides.
         if (country && country === this.cache.country && (region || GLOBAL_REGION) === this.cache.region) {
-            this._refreshCurrentYear(onUpdated);
+            // after a load in progress, as below: an unread cache looks stale (T1322)
+            const generation = this._place_generation;
+            this.cache.whenReady(() => {
+                if (this._isCurrentPlace(generation)) this._refreshCurrentYear(onUpdated);
+            });
             return;
         }
         // a fetch still in flight was dispatched for the place we are leaving

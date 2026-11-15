@@ -1217,3 +1217,20 @@ test("T1320: the composed provider retries the main and every additional country
     assert.equal(repaints, 3);
     provider.destroy();
 });
+
+test("T1322: re-applying the place while its cache loads fetches nothing fresh", () => {
+    const { HolidayService, HolidayCache } = loadHolidays();
+    const year = new Date().getFullYear();
+    let finishLoad = null;
+    const cache = new HolidayCache((_country, done) => {
+        finishLoad = () => done({ years: { [year]: { global: new Date().toUTCString() } },
+            holidays: [{ year, month: 6, day: 2, region: "global", name: "Republic Day", flags: [] }] });
+    }, () => {});
+    let fetches = 0;
+    const service = new HolidayService({ fetchYear() { fetches++; } }, cache, { record: anyRecord() });
+
+    service.setPlace("ita", "global");
+    service.setPlace("ita", "global");
+    finishLoad();
+    assert.equal(fetches, 0, "fresh data on disk is not asked for again");
+});
