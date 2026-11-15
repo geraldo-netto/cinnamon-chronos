@@ -90,12 +90,14 @@ test("T1184: regenerating replaces earlier subdivisions and adds new countries",
 
 test("T1184: the generated block loads and names its source", async () => {
     const { renderBlock, replaceBlock } = await generator();
-    const block = renderBlock({ ita: [{ key: "li-ge", code: "IT-LI-GE" }] },
+    const block = renderBlock({ ita: [{ key: "li-ge", code: "IT-LI-GE", name: "Genova" }] },
         { retrieved: "2026-11-15", years: [2025, 2026, 2027] });
     const source = replaceBlock("head\n// BEGIN GENERATED SUBDIVISIONS\nstale\n// END GENERATED SUBDIVISIONS\ntail\n", block);
-    const table = new Function(`${source.replace(/^(head|tail)$/gm, "")}; return OPEN_HOLIDAYS_SUBDIVISIONS;`)();
+    const [table, names] = new Function(`${source.replace(/^(head|tail)$/gm, "")};
+        return [OPEN_HOLIDAYS_SUBDIVISIONS, OPEN_HOLIDAYS_SUBDIVISION_NAMES];`)();
 
     assert.deepEqual(table, { ita: { "li-ge": "IT-LI-GE" } });
+    assert.deepEqual(names, { ita: { "li-ge": "Genova" } }, "T1327: the place names travel with the codes");
     assert.doesNotMatch(source, /stale/);
     assert.match(source, /on 2026-11-15 from\n\/\/ https:\/\/openholidaysapi\.org public holidays for 2025–2027/);
     assert.throws(() => replaceBlock("no markers", block), /no generated subdivision block/);

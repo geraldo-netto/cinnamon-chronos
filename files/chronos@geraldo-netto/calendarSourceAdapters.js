@@ -108,7 +108,11 @@ function manifestCalendar(manifest) {
 function countryCalendarName(country, region, language = sibling("localeQuery").messageLanguage()) {
     const name = new Intl.DisplayNames([language, "en"], { type: "region" })
         .of(Constants.COUNTRY_TO_ISO2[country]);
-    return region === "global" ? name : `${name} / ${region.toUpperCase()}`;
+    if (region === "global") return name;
+    // an OpenHolidays key is no place name (li-li is Lisboa); ISO codes read as
+    // their usual abbreviations (T1327)
+    const place = Constants.OPEN_HOLIDAYS_SUBDIVISION_NAMES[country]?.[region];
+    return `${name} / ${place || region.toUpperCase()}`;
 }
 
 if (typeof module !== "undefined") {

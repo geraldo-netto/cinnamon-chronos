@@ -870,6 +870,12 @@ test("T1306: a long extra-country name keeps its country label", () => {
     registry.destroy();
 });
 
+test("T1327: an OpenHolidays subdivision is labelled by its place name", () => {
+    assert.equal(countryCalendarName("prt", "li-li", "en"), "Portugal / Lisboa");
+    assert.equal(countryCalendarName("ita", "li-ge", "it"), "Italia / Genova");
+    assert.equal(countryCalendarName("usa", "ma", "en"), "United States / MA", "ISO regions keep their code");
+});
+
 test("T1264: extra-country names follow the message language, with English behind it", () => {
     assert.equal(countryCalendarName("deu", "global", "it"), "Germania");
     assert.equal(countryCalendarName("usa", "ma", "de"), "Vereinigte Staaten / MA");
