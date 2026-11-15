@@ -187,11 +187,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
             onEventsManagerReady: () => this._events_manager_ready(),
             onVisibleRefresh: () => this._clockNotify(),
             onHasCalendarsChanged: () => this._has_calendars_changed(),
-            onHolidayDataChanged: () => this._guarded("holiday-place", () => {
-                if (this._calendar) {
-                    this._calendar.refreshHolidays();
-                }
-            }),
+            onHolidayDataChanged: () => this._repaintHolidays(),
             onHolidayCountryUnresolved: () => this._inferHolidayCountry(),
             onSettingsChanged: () => this._onSettingsChanged(),
             onResume: () => this._onResume(),
@@ -438,8 +434,19 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
     _onNetworkRestored() {
         this._guarded("network-restored", () => {
             this._scheduleWeatherRefresh({ force: true });
-            // the holidays that failed offline are asked again too (T1320)
-            this.holiday_provider?.retryFailed(() => this._calendar?.refreshHolidays());
+            // the holidays that failed offline are asked again too (T1320);
+            // their answers repaint later, under their own guard (T1335)
+            this.holiday_provider?.retryFailed(() => this._repaintHolidays());
+        });
+    }
+
+    // every holiday repaint runs guarded: most arrive from an HTTP answer,
+    // where a throw would escape into the transport's callback
+    _repaintHolidays() {
+        this._guarded("holiday-place", () => {
+            if (this._calendar) {
+                this._calendar.refreshHolidays();
+            }
         });
     }
 

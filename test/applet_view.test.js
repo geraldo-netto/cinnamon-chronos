@@ -1602,6 +1602,26 @@ test("resuming forces the city weather past its unchanged-settings guard", () =>
         "T1320: the holidays that failed offline are asked again and repainted");
 });
 
+test("T1335: a holiday repaint after a network retry runs under its own guard", () => {
+    const guarded = [];
+    let later = null;
+    const stub = Object.assign(Object.create(Proto), {
+        _guarded(source, callback) {
+            try {
+                callback();
+            } catch (error) {
+                guarded.push([source, error.message]);
+            }
+        },
+        _scheduleWeatherRefresh() {},
+        holiday_provider: { retryFailed: (onUpdated) => { later = onUpdated; } },
+        _calendar: { refreshHolidays: () => { throw new Error("repaint failed"); } }
+    });
+    Proto._onNetworkRestored.call(stub);
+    assert.doesNotThrow(() => later(), "the answer arrives later, outside the network-restored guard");
+    assert.deepEqual(guarded, [["holiday-place", "repaint failed"]]);
+});
+
 // The menu builder connects six signals — three on the events manager, three on the
 // event list — and discarded every handler id. There was no teardown path from
 // on_applet_removed_from_panel that could have used them: they were the only set
