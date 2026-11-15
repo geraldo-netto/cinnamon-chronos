@@ -438,6 +438,8 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
     _onNetworkRestored() {
         this._guarded("network-restored", () => {
             this._scheduleWeatherRefresh({ force: true });
+            // the holidays that failed offline are asked again too (T1320)
+            this.holiday_provider?.retryFailed(() => this._calendar?.refreshHolidays());
         });
     }
 

@@ -622,6 +622,18 @@ var HolidayCache = class HolidayCache { // NOSONAR [S3504] -- GJS importer expor
         this._dropCachedPlace();
     }
 
+    // A failure's throttle is lifted when the reason for it has gone away:
+    // the network came back (T1320).
+    forgetAttempt(year, region) {
+        if (!Object.hasOwn(this.attempts, year) || !_metadataObject(this.attempts[year])) {
+            return;
+        }
+        delete this.attempts[year][region];
+        if (Object.keys(this.attempts[year]).length === 0) {
+            delete this.attempts[year];
+        }
+    }
+
     recordAttempt(year, region, attempted = new Date().toUTCString()) {
         if (!this._isActive() || !_storeStamp(this.attempts, year, region, attempted)) {
             return;

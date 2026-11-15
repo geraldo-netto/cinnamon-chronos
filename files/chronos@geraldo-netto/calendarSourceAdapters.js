@@ -76,6 +76,7 @@ function publicCalendar(id, provider, label = "") {
             provider.getHolidays(year, month, (map, error, source) =>
                 callback(publicMonthMap(map, label), error, source));
         },
+        retryFailed: (onUpdated) => provider.retryFailed(onUpdated),
         destroy: () => provider.destroy()
     };
 }

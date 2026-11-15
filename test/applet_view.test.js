@@ -1593,8 +1593,13 @@ test("resuming forces the city weather past its unchanged-settings guard", () =>
     // deferred — same shape as a resume: the settings have not changed, the
     // world has, so the city half is forced past its unchanged-settings guard
     scheduled.length = 0;
+    const retried = [];
+    stub.holiday_provider = { retryFailed: (onUpdated) => { retried.push("holidays"); onUpdated(); } };
+    stub._calendar = { refreshHolidays: () => retried.push("repaint") };
     Proto._onNetworkRestored.call(stub);
     assert.deepEqual(scheduled, [["panel"], ["cities", true]]);
+    assert.deepEqual(retried, ["holidays", "repaint"],
+        "T1320: the holidays that failed offline are asked again and repainted");
 });
 
 // The menu builder connects six signals — three on the events manager, three on the

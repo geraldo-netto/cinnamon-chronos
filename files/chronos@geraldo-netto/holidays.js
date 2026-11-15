@@ -507,6 +507,19 @@ var HolidayService = class HolidayService { // NOSONAR [S3504] -- GJS importer e
         });
     }
 
+    // The network came back: every year of this place whose last answer was a
+    // failure is asked again now, not after its hour-long retry throttle
+    // (T1320). Years that answered keep their cached rows.
+    retryFailed(onUpdated) {
+        if (!this.cache.country) return;
+        for (const key of this._status.failedKeys()) {
+            const [year, region] = key.split("/");
+            if (region !== this.region) continue;
+            this.cache.forgetAttempt(Number(year), region);
+            this.retrieveForYear(Number(year), onUpdated);
+        }
+    }
+
     _refreshCurrentYear(onUpdated) {
         const year = new Date().getFullYear();
         // a never-fetched region is already stale (data and attempts are

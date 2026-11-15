@@ -63,6 +63,10 @@ var HolidayProviderFacade = class HolidayProviderFacade { // NOSONAR [S3504] -- 
     getHolidays(year, month, callback) {
         this._provider.getHolidays(year, month, callback);
     }
+
+    retryFailed(onUpdated) {
+        this._provider.retryFailed(onUpdated);
+    }
 };
 
 // Keeps the existing provider entry point while aggregating every selected
@@ -167,6 +171,14 @@ var ReligiousHolidayProvider = class ReligiousHolidayProvider { // NOSONAR [S350
         return adapters.map((adapter) => adapter.id);
     }
 
+    // the main country and every additional one ask again for the years that
+    // failed, once the network is back (T1320)
+    retryFailed(onUpdated = () => {}) {
+        if (this._destroyed) return;
+        this._base.retryFailed(onUpdated);
+        for (const calendar of this._countryCalendars || []) calendar.retryFailed(onUpdated);
+    }
+
     setCountries(rows, onUpdated) {
         if (this._destroyed) return;
         this._countries = CalendarAdapters.countrySelections(rows);
@@ -197,6 +209,7 @@ var ReligiousHolidayProvider = class ReligiousHolidayProvider { // NOSONAR [S350
             const removed = this._registry.replace(this._countryAdapters, adapters);
             provisional.length = 0;
             this._countryAdapters = adapters.map((adapter) => adapter.id);
+            this._countryCalendars = adapters;
             this._activeCountriesGeneration = generation;
             const changed = removed.length > 0 || adapters.length > 0;
             this._releaseCountries(removed);

@@ -1176,3 +1176,44 @@ test("T1312: re-applying the place in use keeps its failure and its request", ()
     assert.equal(reported, HOLIDAY_ERRORS.SERVICE_UNAVAILABLE, "a later re-apply keeps it too");
     assert.equal(fetches, 1);
 });
+
+// T1320: an offline failure records an attempt that throttles the year for an
+// hour; when the network returns, the failed years are asked again
+test("T1320: a failed year is retried when the network comes back", () => {
+    const { HolidayService, HolidayRecordContract, HOLIDAY_ERRORS } = loadHolidays();
+    let online = false;
+    let fetches = 0;
+    const service = new HolidayService({ fetchYear(_country, region, year, done) {
+        fetches++;
+        done(online ? [holiday("Republic Day", year, 6, 2)] : { error: HOLIDAY_ERRORS.SERVICE_UNAVAILABLE },
+            { year, region, providerName: "Enrico" }, online ? STAMP : null);
+    } }, makeMemoryCache(), { record: new HolidayRecordContract("en") });
+    const year = new Date().getFullYear();
+    service.setPlace("ita", "global");
+    assert.equal(fetches, 1);
+    online = true;
+    let repainted = 0;
+    service.retryFailed(() => repainted++);
+    assert.equal(fetches, 2, "the throttled year is asked again");
+    let answer;
+    service.getHolidays(year, 6, (map, error) => { answer = [map.size, error]; });
+    assert.deepEqual(answer, [1, ""]);
+    assert.equal(repainted, 1);
+    service.retryFailed(() => {});
+    assert.equal(fetches, 2, "a year that answered is not asked again");
+});
+
+test("T1320: the composed provider retries the main and every additional country", () => {
+    const { ReligiousHolidayProvider } = loadHolidays();
+    const retried = [];
+    const service = (name) => ({ country: name, active: true, setPlace() {}, getHolidays() {}, destroy() {},
+        retryFailed: (onUpdated) => { retried.push(name); onUpdated(); } });
+    const provider = new ReligiousHolidayProvider(service("ita"), [], undefined, {
+        createCountry: (country) => service(country) });
+    provider.setCountries([{ country: "prt", region: "li-li" }, { country: "usa", region: "ma" }]);
+    let repaints = 0;
+    provider.retryFailed(() => repaints++);
+    assert.deepEqual(retried, ["ita", "prt", "usa"]);
+    assert.equal(repaints, 3);
+    provider.destroy();
+});

@@ -55,6 +55,11 @@ var HolidayStatusLedger = class HolidayStatusLedger { // NOSONAR [S3504] -- GJS 
         });
     }
 
+    // the year/region keys whose last answer was a failure (T1320)
+    failedKeys() {
+        return Object.keys(this._status).filter((key) => this._status[key].error);
+    }
+
     clear() { // NOSONAR [S4144] -- distinct provider contract
         this._status = {};
         this.lastError = "";
