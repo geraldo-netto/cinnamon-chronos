@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: chronos@geraldo-netto 0.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/geraldo-netto/cinnamon-chronos/issues\n"
-"POT-Creation-Date: 2026-11-15 11:35+0100\n"
+"POT-Creation-Date: 2026-11-15 13:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1860,8 +1860,8 @@ msgid ""
 "Country whose public holidays are marked in the calendar. For new settings, "
 "the applet fills this from the operating-system timezone when supported; "
 "otherwise holidays stay disabled. You can change or disable it at any time. "
-"The lookup may send the selected country to up to three third-party holiday "
-"services."
+"The lookup may send the selected country and region to up to three third-"
+"party holiday services."
 msgstr ""
 
 #. 6.0->settings-schema.json->country->options
@@ -2140,7 +2140,8 @@ msgstr ""
 #. 6.0->settings-schema.json->region_prt->tooltip
 msgid ""
 "Region whose public holidays are marked, on top of the national ones. Choose"
-" Nationwide only to mark just the holidays that apply nationwide."
+" Nationwide only to mark just the holidays that apply nationwide. The region"
+" is sent to the holiday services along with the country."
 msgstr ""
 
 #. 6.0->settings-schema.json->region_aus->options
@@ -3259,8 +3260,8 @@ msgstr ""
 #. 6.0->settings-schema.json->extra-country-calendars->tooltip
 msgid ""
 "Show public holidays from additional countries alongside the primary "
-"country. Choose a named region or Nationwide only. Each enabled country may "
-"be sent to the holiday services."
+"country. Choose a named region or Nationwide only. Each enabled country and "
+"its region may be sent to the holiday services."
 msgstr ""
 
 #. 6.0->settings-schema.json->about-button->description

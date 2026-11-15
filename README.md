@@ -577,8 +577,9 @@ Open-Meteo cannot resolve the place), then the coordinates are sent to
 `api.open-meteo.com` for the current forecast about every 30 minutes; if that
 fails, `aviationweather.gov` is asked for the METARs around the place and the
 nearest reporting airport is used, and `api.met.no` is the last resort. The
-applet keeps resolved coordinates in memory while it is running; disabling
-weather stops these lookups.
+applet keeps resolved coordinates in memory for a day, so the place is sent to
+the geocoder again at least daily while weather is on; disabling weather stops
+these lookups.
 
 Nominatim search data is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 All panel and world-clock Nominatim fallbacks share one process-wide queue:
@@ -640,8 +641,10 @@ automatically only when the operating-system timezone maps to a supported
 country. Responses are treated as untrusted: they are size-capped,
 shape-checked, and colors or text taken from them are never interpolated into
 markup. No account or API key is involved. The network-visible values are the
-weather location and world-clock cities used for forecasts, plus the holiday
-country and region you configure.
+weather location and world-clock cities used for forecasts, the holiday
+country and region you configure, and the session language, which names
+results and holidays: it is sent to the Open-Meteo geocoder (`language`),
+Nominatim (`accept-language`) and OpenHolidays (`languageIsoCode`).
 
 The applet maintains its own supported-country and region mappings because the
 three holiday providers cover different sets and formats. Enrico Service 2.0 is
