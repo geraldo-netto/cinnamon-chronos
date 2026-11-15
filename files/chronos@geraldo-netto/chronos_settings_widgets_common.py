@@ -96,17 +96,18 @@ def wrap_option_labels(combo):
 # holds up to 311 places, each a settings write and a holiday lookup the user
 # never chose (T1321); CountryComboBox guards the country field for the same
 # reason. Alt+Down, Space and Enter still open the list.
-REGION_CYCLING_KEYS = frozenset(("Up", "Down", "Home", "End", "Page_Up", "Page_Down",
-                                 "KP_Up", "KP_Down", "KP_Home", "KP_End", "KP_Page_Up", "KP_Page_Down"))
+REGION_CYCLING_KEYS = ("Up", "Down", "Home", "End", "Page_Up", "Page_Down",
+                       "KP_Up", "KP_Down", "KP_Home", "KP_End", "KP_Page_Up", "KP_Page_Down")
 
 
 def refuse_region_cycling(_combo, event):
     # a key-press handler receives a Gdk.EventKey: its fields, not the
-    # Gdk.Event getters' (ok, value) pairs (T1329)
+    # Gdk.Event getters' (ok, value) pairs (T1329). Key values, not names: GDK
+    # names keypad Page Down KP_Next (T1338).
     from gi.repository import Gdk
     if event.state & Gdk.ModifierType.MOD1_MASK:
         return False
-    return Gdk.keyval_name(event.keyval) in REGION_CYCLING_KEYS
+    return event.keyval in {Gdk.keyval_from_name(name) for name in REGION_CYCLING_KEYS}
 
 
 def pass_region_scroll(combo, _event):

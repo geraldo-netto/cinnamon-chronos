@@ -1043,7 +1043,8 @@ def region_scroll_event(combo):
     return combo.emit("scroll-event", event)
 
 
-CYCLING_KEYS = ("Down", "End", "Page_Down", "Up", "Home")
+CYCLING_KEYS = ("Down", "End", "Page_Down", "Up", "Home", "KP_Down", "KP_End", "KP_Page_Down",
+                "KP_Up", "KP_Home", "KP_Page_Up", "Page_Up")
 
 
 def check_region_cycling(schema):
