@@ -21,8 +21,8 @@ from unittest import mock
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_cinnamon_imports import (SessionStalled, private_environment, report_progress, run_session,
-                                    verify_isolation)
+from check_cinnamon_imports import (SessionStalled, private_environment, release_mounts, report_progress,
+                                    run_session, verify_isolation)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1068,6 +1068,8 @@ def main():
             status = 1
         except KeyboardInterrupt:
             status = 1
+        finally:
+            release_mounts(directory)
         diagnostic = (directory / "session.log").read_text(errors="replace")
         if diagnostic:
             print(diagnostic[-8000:], file=sys.stderr)

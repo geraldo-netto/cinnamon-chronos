@@ -252,3 +252,43 @@ class NativeImportHarnessTests(unittest.TestCase):
     def test_startup_wait_reports_an_exited_desktop_immediately(self):
         with self.assertRaisesRegex(RuntimeError, "exited"):
             CHECK.wait_for(mock.Mock(), "true", mock.Mock(poll=lambda: 1))
+
+
+class ReleaseMountsTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.directory = Path(self.temporary.name)
+
+    def mounts(self, *points):
+        table = self.directory.parent / (self.directory.name + "-mounts")
+        table.write_text("".join(f"portal {point} fuse.portal rw 0 0\n" for point in points))
+        self.addCleanup(table.unlink, missing_ok=True)
+        return table
+
+    def test_T1281_only_mounts_inside_the_private_directory_are_detached(self):
+        root = str(self.directory.resolve())
+        table = self.mounts("/run/user/1000/doc", root + "/runtime/doc", root + "/runtime/doc/nested",
+                            root + "-sibling/doc", root + "/with\\040space")
+        calls = []
+        with mock.patch.object(CHECK.shutil, "which", side_effect=lambda name: "/usr/bin/" + name):
+            released = CHECK.release_mounts(self.directory, table, lambda args, check: calls.append(args))
+        self.assertEqual(released, [root + "/with space", root + "/runtime/doc/nested", root + "/runtime/doc"])
+        self.assertEqual([call[-1] for call in calls], released, "T1281: nested first, nothing outside")
+        self.assertTrue(all(call[:3] == ["/usr/bin/fusermount3", "-u", "-z"] for call in calls))
+
+    def test_T1281_missing_tools_or_table_detach_nothing(self):
+        table = self.mounts(str(self.directory.resolve()) + "/runtime/doc")
+        with mock.patch.object(CHECK.shutil, "which", return_value=None):
+            CHECK.release_mounts(self.directory, table, lambda *args, **kwargs: self.fail("no tool"))
+        self.assertEqual(CHECK.release_mounts(self.directory, self.directory / "absent"), [])
+
+    def test_T1281_main_releases_mounts_even_when_the_session_fails(self):
+        released = []
+        with mock.patch.object(CHECK.shutil, "which", return_value="/usr/bin/tool"), \
+                mock.patch.object(CHECK, "prepare_applet"), \
+                mock.patch.object(CHECK, "run_session", side_effect=CHECK.SessionStalled("stalled")), \
+                mock.patch.object(CHECK, "release_mounts", side_effect=released.append), \
+                mock.patch("sys.stderr", new_callable=io.StringIO):
+            self.assertEqual(CHECK.main(), 1)
+        self.assertEqual(len(released), 1, "T1281: the directory is settled before it is removed")

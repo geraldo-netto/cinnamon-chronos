@@ -254,6 +254,28 @@ def run_session(directory, environment, child_script=None):
             raise
 
 
+def release_mounts(directory, mounts=Path("/proc/self/mounts"), run=subprocess.run):
+    """Detach whatever the private session left mounted inside its directory.
+
+    A session can D-Bus-activate xdg-document-portal, which mounts its FUSE
+    filesystem at XDG_RUNTIME_DIR/doc. When the private bus goes away the mount
+    stays, disconnected, and removing the directory then fails with ENOTCONN and
+    leaks it (T1281). Only mount points under `directory` are touched; anything
+    still in the way afterwards is a real cleanup error and surfaces as one.
+    """
+    root = str(Path(directory).resolve())
+    tool = shutil.which("fusermount3") or shutil.which("fusermount")
+    try:
+        lines = mounts.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    points = [line.split()[1].replace("\\040", " ") for line in lines if len(line.split()) > 1]
+    inside = sorted((point for point in points if point.startswith(root + "/")), reverse=True)
+    for point in inside if tool else []:
+        run([tool, "-u", "-z", point], check=False)
+    return inside
+
+
 def main():
     missing = [name for name in TOOLS if shutil.which(name) is None]
     if missing:
@@ -270,6 +292,8 @@ def main():
             status = 1
         except KeyboardInterrupt:
             status = 1
+        finally:
+            release_mounts(directory)
         if status:
             for name in ("session.log", "cinnamon.log"):
                 path = directory / name
