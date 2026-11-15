@@ -78,7 +78,7 @@ jobs:
           sudo install -m 644 "$RUNNER_TEMP/linuxmint-keyring/etc/apt/trusted.gpg.d/linuxmint-keyring.gpg" /usr/share/keyrings/chronos-linuxmint.gpg
           echo 'deb [signed-by=/usr/share/keyrings/chronos-linuxmint.gpg] http://packages.linuxmint.com zena main upstream import backport' | sudo tee /etc/apt/sources.list.d/chronos-linuxmint.list
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends 'cinnamon=6.6.*' python3-gi python3-xapp python3-tz xvfb xauth dbus-x11
+          sudo apt-get install --yes --no-install-recommends 'cinnamon=6.6.*' python3-gi python3-xapp python3-tz xvfb xauth dbus-x11 gettext
 
       - run: npm ci
 

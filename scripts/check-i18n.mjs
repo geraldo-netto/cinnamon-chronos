@@ -165,6 +165,15 @@ export async function validateCatalog(catalogPath, run = execFileAsync) {
     }
 }
 
+// The template is what translators start and update catalogs from, so it has to
+// be valid gettext: a hand-appended duplicate definition made msgmerge, msginit
+// and msgattrib all fail on it while every catalog stayed green (T1267). Whether
+// it lists every current msgid is translation maintenance, which T1090 leaves
+// to English fallback.
+export async function validateTemplate(templatePath, run = execFileAsync) {
+    await run("msgattrib", ["-o", os.devNull, templatePath]);
+}
+
 export async function checkI18n(projectRoot, run = execFileAsync,
     expected = EXPECTED_CATALOGS) {
     const root = path.resolve(projectRoot);
@@ -176,6 +185,7 @@ export async function checkI18n(projectRoot, run = execFileAsync,
     const catalogPaths = catalogs.map((name) => path.join(poDir, name));
 
     checkCatalogInventory(catalogs, expected);
+    await validateTemplate(path.join(poDir, `${UUID}.pot`), run);
 
     await Promise.all(catalogPaths.map((catalogPath) => validateCatalog(catalogPath, run)));
     await checkCatalogSourceCopies(catalogPaths);

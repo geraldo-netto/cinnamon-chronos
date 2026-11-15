@@ -159,7 +159,8 @@ test("untranslated entries and stale references leave catalogs unchanged", async
         return {};
     };
     assert.equal(await checkI18n(root, run, ["de.po"]), 1);
-    assert.deepEqual(calls, ["msgfmt", "msgattrib"]);
+    assert.deepEqual(calls, ["msgattrib", "msgfmt", "msgattrib"],
+        "the template is validated, then each catalog");
     assert.equal(await fs.readFile(catalog, "utf8"), original);
 });
 
@@ -235,4 +236,17 @@ test("the i18n CLI dispatches the checked project", async (t) => {
         env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }
     });
     assert.match(stdout, /\d+ catalogs valid; untranslated messages use English/);
+});
+
+
+test("T1267: the gate refuses an invalid template and validates the committed one", async (t) => {
+    const scriptUrl = pathToFileURL(path.join(ROOT, "scripts", "check-i18n.mjs")).href;
+    const { checkI18n, validateTemplate } = await import(scriptUrl);
+    const duplicate = potWith("2026-07-01 00:00+0000", '\nmsgid "Twice"\nmsgstr ""\n\nmsgid "Twice"\nmsgstr ""\n');
+    const root = await makeFixtureProject(t, duplicate, duplicate);
+    await fs.writeFile(path.join(root, "files", UUID, "po", "de.po"), catalogWith("Hello", "Hallo"));
+    await assert.rejects(checkI18n(root, undefined, ["de.po"]), /duplicate message definition/,
+        "T1267: a template msgmerge cannot use fails the gate");
+    await assert.doesNotReject(validateTemplate(path.join(ROOT, "files", UUID, "po", `${UUID}.pot`)),
+        "the shipped template is valid gettext");
 });
