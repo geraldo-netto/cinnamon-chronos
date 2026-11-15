@@ -1932,6 +1932,13 @@ class CalendarCatalogTests(unittest.TestCase):
                     self.assertIsNone(DATA.builtin_catalog_entry("islam", path))
             self.assertIsNone(DATA.builtin_catalog_entry("islam", Path(temporary) / "missing.json"))
 
+    def test_t1277_display_text_carries_no_ledger_ids(self):
+        for identifier, entry in CATALOG["religious"].items():
+            for field in ("scope", "basis", "caveat"):
+                with self.subTest(identifier=identifier, field=field):
+                    self.assertNotRegex(entry.get(field, ""), r"\bT\d{3,4}\b",
+                                        "T1277: ledger ids belong in docs/calendar-catalog.md, not the settings page")
+
     def test_t1186_no_separate_omer_selection_or_unverified_sunset_claim(self):
         schema = json.loads((APPLET_DIR / "6.0/settings-schema.json").read_text(encoding="utf-8"))
         self.assertFalse([key for key in schema if "omer" in key.lower()], "T1186: no separate Omer selection")
@@ -1948,7 +1955,7 @@ class CalendarCatalogTests(unittest.TestCase):
 
     def test_t1182_caveats_and_missing_metadata_reach_the_summary(self):
         module = load_python(WIDGET_PATH, "calendar_catalog_summary_test", widget_modules(DATA))
-        self.assertIn("T774", module.religious_summary("jainism", {"from": 2025, "through": 2027}))
+        self.assertIn("one Jain tradition", module.religious_summary("jainism", {"from": 2025, "through": 2027}))
         with mock.patch.object(DATA, "builtin_catalog_entry", return_value=None):
             self.assertEqual(module.religious_summary("islam", None), "Coverage unknown")
 

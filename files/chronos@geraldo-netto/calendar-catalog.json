@@ -41,7 +41,7 @@
             "scope": "Broad label; no reckoning chosen",
             "basis": "Published dates for 2025–2027",
             "review": "planning-guide",
-            "caveat": "Guru Gobind Singh Jayanti follows the guides, not a chosen Sikh reckoning (T775)",
+            "caveat": "Guru Gobind Singh Jayanti follows the guides, not a chosen Sikh reckoning",
             "sources": [
                 {"name": "Case Western Reserve University observance calendar", "url": "https://case.edu/studentlife/dean/interreligious-council-irc/religious-holidays-observances-calendar"},
                 {"name": "Xavier University multi-faith calendar", "url": "https://www.xavier.edu/jesuitresource/online-resources/calendar-religious-holidays-and-observances/multi-faith-calendar---next-year"}
@@ -67,7 +67,7 @@
             "scope": "Broad label; no sect chosen",
             "basis": "Published dates for 2025–2027",
             "review": "planning-guide",
-            "caveat": "Paryushana dates follow the guides and do not consistently match one Jain tradition (T774)",
+            "caveat": "Paryushana dates follow the guides and do not consistently match one Jain tradition",
             "sources": [
                 {"name": "Case Western Reserve University observance calendar", "url": "https://case.edu/studentlife/dean/interreligious-council-irc/religious-holidays-observances-calendar"},
                 {"name": "Xavier University multi-faith calendar", "url": "https://www.xavier.edu/jesuitresource/online-resources/calendar-religious-holidays-and-observances/multi-faith-calendar---next-year"}
@@ -86,7 +86,7 @@
         },
         "taoism": {
             "scope": "Chinese festival dates; no Taoist tradition chosen",
-            "basis": "Published dates for 2025–2027; no in-tree astronomical calendar (T776)",
+            "basis": "Published dates for 2025–2027; no in-tree astronomical calendar",
             "review": "planning-guide",
             "sources": [
                 {"name": "Case Western Reserve University observance calendar", "url": "https://case.edu/studentlife/dean/interreligious-council-irc/religious-holidays-observances-calendar"},
