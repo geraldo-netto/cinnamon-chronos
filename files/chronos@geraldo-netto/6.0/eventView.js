@@ -848,9 +848,9 @@ class EventList {
         this._syncCalendarLaunchers();
         this._syncIssues();
 
-        // the unavailable state's own text is written by _syncIssues above;
-        // coming back from it restores the ordinary one. The re-render is
-        // unconditional either way.
+        // the unavailable state's own text is written by _renderCurrentEvents
+        // below; coming back from it restores the ordinary one. The re-render
+        // is unconditional either way.
         if (!unavailable) {
             this.set_no_events_text(_("No Events"));
         }
