@@ -1,0 +1,112 @@
+{
+    "version": 1,
+    "reviewed": "2026-11-15",
+    "religious": {
+        "christianity": {
+            "scope": "Western churches; no denomination chosen",
+            "basis": "Gregorian Easter computus and fixed Gregorian dates; Eastern Orthodox dates are not included",
+            "review": "computed",
+            "sources": [
+                {"name": "Anonymous Gregorian computus (Meeus/Jones/Butcher)", "url": "https://en.wikipedia.org/wiki/Date_of_Easter#Anonymous_Gregorian_algorithm"}
+            ]
+        },
+        "islam": {
+            "scope": "Broad label; no school, authority or locality chosen",
+            "basis": "Published dates for 2025–2027; actual dates can differ by moon sighting",
+            "review": "planning-guide",
+            "sources": [
+                {"name": "Case Western Reserve University observance calendar", "url": "https://case.edu/studentlife/dean/interreligious-council-irc/religious-holidays-observances-calendar"},
+                {"name": "Xavier University multi-faith calendar", "url": "https://www.xavier.edu/jesuitresource/online-resources/calendar-religious-holidays-and-observances/multi-faith-calendar---next-year"}
+            ]
+        },
+        "hinduism": {
+            "scope": "Broad label; no tradition or locality chosen",
+            "basis": "Published dates for 2025–2027; Makar Sankranti as a fixed 14 January",
+            "review": "planning-guide",
+            "sources": [
+                {"name": "Case Western Reserve University observance calendar", "url": "https://case.edu/studentlife/dean/interreligious-council-irc/religious-holidays-observances-calendar"},
+                {"name": "Xavier University multi-faith calendar", "url": "https://www.xavier.edu/jesuitresource/online-resources/calendar-religious-holidays-and-observances/multi-faith-calendar---next-year"}
+            ]
+        },
+        "buddhism": {
+            "scope": "Broad label; no school or locality chosen",
+            "basis": "Published Vesak dates for 2025–2027; Parinirvana and Bodhi Day as fixed Gregorian dates",
+            "review": "planning-guide",
+            "sources": [
+                {"name": "Case Western Reserve University observance calendar", "url": "https://case.edu/studentlife/dean/interreligious-council-irc/religious-holidays-observances-calendar"},
+                {"name": "Xavier University multi-faith calendar", "url": "https://www.xavier.edu/jesuitresource/online-resources/calendar-religious-holidays-and-observances/multi-faith-calendar---next-year"}
+            ]
+        },
+        "sikhism": {
+            "scope": "Broad label; no reckoning chosen",
+            "basis": "Published dates for 2025–2027",
+            "review": "planning-guide",
+            "caveat": "Guru Gobind Singh Jayanti follows the guides, not a chosen Sikh reckoning (T775)",
+            "sources": [
+                {"name": "Case Western Reserve University observance calendar", "url": "https://case.edu/studentlife/dean/interreligious-council-irc/religious-holidays-observances-calendar"},
+                {"name": "Xavier University multi-faith calendar", "url": "https://www.xavier.edu/jesuitresource/online-resources/calendar-religious-holidays-and-observances/multi-faith-calendar---next-year"}
+            ]
+        },
+        "judaism": {
+            "scope": "Rule-based Hebrew calendar; diaspora and Israel practice are not distinguished",
+            "basis": "Arithmetic Hebrew calendar; each observance on the civil day it begins, without sunset rollover; Sefirat HaOmer as 49 daily entries",
+            "review": "computed",
+            "sources": [
+                {"name": "Reingold & Dershowitz, Calendrical Calculations: The Ultimate Edition", "url": "https://doi.org/10.1017/9781107415058"}
+            ]
+        },
+        "bahai": {
+            "scope": "Badí' calendar as published by the Bahá'í World Centre",
+            "basis": "21 March Naw-Rúz before 2015, then the World Centre's published Naw-Rúz through 2064; Ridván derived from Naw-Rúz",
+            "review": "issuing-authority",
+            "sources": [
+                {"name": "Bahá'í World Centre dates for 172–221 BE", "url": "https://bahai-library.com/pdf/uhj/uhj_bahai_dates_172-221.pdf"}
+            ]
+        },
+        "jainism": {
+            "scope": "Broad label; no sect chosen",
+            "basis": "Published dates for 2025–2027",
+            "review": "planning-guide",
+            "caveat": "Paryushana dates follow the guides and do not consistently match one Jain tradition (T774)",
+            "sources": [
+                {"name": "Case Western Reserve University observance calendar", "url": "https://case.edu/studentlife/dean/interreligious-council-irc/religious-holidays-observances-calendar"},
+                {"name": "Xavier University multi-faith calendar", "url": "https://www.xavier.edu/jesuitresource/online-resources/calendar-religious-holidays-and-observances/multi-faith-calendar---next-year"}
+            ]
+        },
+        "shinto": {
+            "scope": "Japanese seasonal observances kept at shrines and at home",
+            "basis": "Fixed modern Gregorian dates; some regions keep Tanabata on 7 August, and Shichi-Go-San visits usually fall on the nearest weekend",
+            "review": "cultural-reference",
+            "sources": [
+                {"name": "Japan National Tourism Organization, Calendar of Events January 2025 (Shōgatsu)", "url": "https://asset.japan.travel/image/upload/v1735541334/pdf/2024_TIC/202501/Calender-Events_Jan.2025.pdf"},
+                {"name": "Japan National Tourism Organization, Hinamatsuri", "url": "https://www.japan.travel/en/de/story/hinamatsuri-kindertag/"},
+                {"name": "Japan National Tourism Organization, Calendar of Events July 2024 (Tanabata)", "url": "https://asset.japan.travel/image/upload/v1719904529/pdf/2024_TIC/202407/Calendar-Events-July.2024.pdf"},
+                {"name": "Japan National Tourism Organization, Calendar of Events November 2025 (Shichi-Go-San)", "url": "https://asset.japan.travel/image/upload/v1762259805/pdf/2025_TIC/202511/Calendar-Events-Nov.2025.pdf"}
+            ]
+        },
+        "taoism": {
+            "scope": "Chinese festival dates; no Taoist tradition chosen",
+            "basis": "Published dates for 2025–2027; no in-tree astronomical calendar (T776)",
+            "review": "planning-guide",
+            "sources": [
+                {"name": "Case Western Reserve University observance calendar", "url": "https://case.edu/studentlife/dean/interreligious-council-irc/religious-holidays-observances-calendar"},
+                {"name": "Xavier University multi-faith calendar", "url": "https://www.xavier.edu/jesuitresource/online-resources/calendar-religious-holidays-and-observances/multi-faith-calendar---next-year"}
+            ]
+        },
+        "umbanda": {
+            "scope": "FUCESP Orixá dates with regional alternatives; no agreement across communities claimed",
+            "basis": "Documented annual Gregorian dates; Oxalá on 25 December from TUCTVC",
+            "review": "community-source",
+            "sources": [
+                {"name": "FUCESP", "url": "https://www.fucesp.com.br/orixas-na-umbanda"},
+                {"name": "TUCTVC", "url": "https://tuctvc.com/AUmbanda_OXALA.php"}
+            ]
+        }
+    },
+    "deferred": [
+        {"todo": "T774", "name": "Paryushana for a named Jain tradition", "reason": "The maintainer declined choosing a Jain sect; the shipped dates are not tied to one."},
+        {"todo": "T775", "name": "Guru Gobind Singh Jayanti in a named Sikh reckoning", "reason": "One Gregorian date per year requires choosing a reckoning; the maintainer declined choosing one."},
+        {"todo": "T776", "name": "Chinese observances beyond published tables", "reason": "No in-tree ephemeris with an authoritative bounded range; carrying that machinery was declined."},
+        {"todo": "T1184", "name": "Municipal public holidays", "reason": "Holiday services answer for countries and listed regions only; no city observance source is integrated."}
+    ]
+}

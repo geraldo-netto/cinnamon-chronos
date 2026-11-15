@@ -103,7 +103,7 @@
         },
         "section-calendar-plugins": {
             "type": "section",
-            "title": "Additional Calendars",
+            "title": "Imported calendars",
             "keys": [
                 "calendar-plugins"
             ]
@@ -680,7 +680,7 @@
         "widget": "CalendarPluginChoices",
         "default": [],
         "description": "Installed calendars",
-        "tooltip": "Import local calendar JSON files, then enable the calendars to show. Only calendars covering this year are offered. Your selections stay on this computer."
+        "tooltip": "Import local calendar JSON files, then enable the calendars to show. Calendars without dates for this year are listed under Unavailable calendars. Your selections stay on this computer."
     },
     "calendar-plugins-revision": {
         "type": "generic",

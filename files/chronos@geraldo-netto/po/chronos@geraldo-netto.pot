@@ -1855,7 +1855,7 @@ msgstr ""
 
 #. calendar-plugins->tooltip
 #: 6.0/settings-schema.json
-msgid "Import local calendar JSON files, then enable the calendars to show. Only calendars covering this year are offered. Your selections stay on this computer."
+msgid "Import local calendar JSON files, then enable the calendars to show. Calendars without dates for this year are listed under Unavailable calendars. Your selections stay on this computer."
 msgstr ""
 
 #. extra-country-calendars->description
@@ -1970,14 +1970,14 @@ msgid "Public Holidays"
 msgstr ""
 
 #. 6.0->settings-schema.json->section-calendar-plugins->title
-msgid "Additional Calendars"
+msgid "Imported calendars"
 msgstr ""
 
 #. 6.0->settings-schema.json->calendar-plugins->tooltip
 msgid ""
-"Import local calendar JSON files, then enable the calendars to show. Only "
-"calendars covering this year are offered. Your selections stay on this "
-"computer."
+"Import local calendar JSON files, then enable the calendars to show. "
+"Calendars without dates for this year are listed under Unavailable "
+"calendars. Your selections stay on this computer."
 msgstr ""
 
 #. 6.0->settings-schema.json->extra-country-calendars->tooltip

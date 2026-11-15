@@ -335,7 +335,7 @@ in the two places with room for them — the panel's tooltip and the popup.
 **Calendars & holidays page**
 
 The **Get Public Holidays for** section contains the primary and additional
-country settings. **Additional Calendars** contains personal calendar plugins.
+country settings. **Imported calendars** contains personal calendar plugins. Each built-in religious calendar shows its scope, date basis, review status and coverage; [docs/calendar-catalog.md](docs/calendar-catalog.md) is the source-linked review behind them.
 
 | Setting | Default | What it does |
 |---|---|---|

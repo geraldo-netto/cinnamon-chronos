@@ -337,10 +337,48 @@ def coverage_text(coverage):
     return f'Coverage: {coverage["from"]}–{coverage["through"]}' if coverage else "Coverage unknown"
 
 
+REVIEW_TEXT = {
+    "computed": "Computed by Chronos",
+    "issuing-authority": "Dates from the issuing authority",
+    "planning-guide": "Dates from institutional planning guides",
+    "community-source": "Dates from named community sources",
+    "cultural-reference": "Dates from a national tourism reference",
+}
+
+
+def religious_summary(identifier, coverage):
+    """What a built-in calendar is, where its dates come from and how far they reach.
+
+    Showing the calendar is not a claim that its dates were verified: the review
+    status says which kind of source stands behind them (docs/calendar-catalog.md).
+    """
+    entry = plugin_data.builtin_catalog_entry(identifier)
+    if entry is None:
+        return coverage_text(coverage)
+    parts = (entry["scope"], entry["basis"], REVIEW_TEXT[entry["review"]], coverage_text(coverage), entry["caveat"])
+    return " · ".join(part for part in parts if part)
+
+
 def AvailableReligionSwitch(info, key, settings):
     if not plugin_data.builtin_available(key.removeprefix("religion-")):
         return UnavailableCalendarNotice(info, key, settings)
-    return JsonSettingsWidgets.JSONSettingsSwitch(key, settings, info)
+    return ReligiousCalendarChoice(info, key, settings)
+
+
+class ReligiousCalendarChoice(SettingsWidget):
+    """The opt-in switch with the calendar's scope, basis and coverage beneath it."""
+
+    def __init__(self, info, key, settings):
+        SettingsWidget.__init__(self)
+        self.set_orientation(Gtk.Orientation.VERTICAL)
+        identifier = key.removeprefix("religion-")
+        self.switch = JsonSettingsWidgets.JSONSettingsSwitch(key, settings, info)
+        self.pack_start(self.switch, False, False, 0)
+        self.summary = Gtk.Label(label=religious_summary(identifier, plugin_data.builtin_coverage(identifier)),
+                                 xalign=0)
+        self.summary.set_line_wrap(True)
+        self.summary.set_max_width_chars(60)
+        self.pack_start(self.summary, False, False, 0)
 
 
 class UnavailableCalendarNotice(SettingsWidget):
@@ -353,9 +391,10 @@ class UnavailableCalendarNotice(SettingsWidget):
 
     def __init__(self, info, key, settings):
         SettingsWidget.__init__(self)
-        coverage = plugin_data.builtin_coverage(key.removeprefix("religion-"))
+        identifier = key.removeprefix("religion-")
+        coverage = plugin_data.builtin_coverage(identifier)
         state = "Enabled, but unavailable this year" if settings.get_value(key) is True else "Unavailable this year"
-        self.label = Gtk.Label(label=f'{info.get("description", key)} · {state} · {coverage_text(coverage)}',
+        self.label = Gtk.Label(label=f'{info.get("description", key)} · {state} · {religious_summary(identifier, coverage)}',
                                xalign=0)
         self.label.set_line_wrap(True)
         self.label.set_max_width_chars(60)

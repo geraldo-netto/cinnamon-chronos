@@ -262,6 +262,23 @@ def builtin_coverage(identifier, metadata_path=None):
         return None
 
 
+CATALOG_REVIEWS = {"computed", "issuing-authority", "planning-guide", "community-source", "cultural-reference"}
+
+
+def builtin_catalog_entry(identifier, catalog_path=None):
+    """A built-in calendar's reviewed scope, date basis and provenance, or None."""
+    path = Path(catalog_path) if catalog_path is not None else Path(__file__).with_name("calendar-catalog.json")
+    try:
+        entry = _read_json(path)["religious"][identifier]
+        review = entry["review"]
+        _require(review in CATALOG_REVIEWS, "review", "unknown review status")
+        return {"scope": _text(entry["scope"], "scope", 200), "basis": _text(entry["basis"], "basis", 300),
+                "review": review,
+                "caveat": _text(entry["caveat"], "caveat", 300) if "caveat" in entry else ""}
+    except (OSError, ValueError, UnicodeError, KeyError, TypeError):
+        return None
+
+
 def builtin_available(identifier, year=None, metadata_path=None):
     year = date.today().year if year is None else year
     coverage = builtin_coverage(identifier, metadata_path)

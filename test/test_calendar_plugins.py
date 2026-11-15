@@ -4,6 +4,7 @@ from contextlib import ExitStack
 from datetime import date
 import importlib.util
 import json
+import re
 import os
 from pathlib import Path
 import random
@@ -753,7 +754,7 @@ def widget_modules(data):
         "JsonSettingsWidgets": types.SimpleNamespace(
             JSONSettingsBackend=FakeBackend,
             JSONSettingsList=FakeCountryList,
-            JSONSettingsSwitch=lambda *args: args,
+            JSONSettingsSwitch=lambda *args: WidgetNode(args=args),
         ),
         "gi": types.ModuleType("gi"),
         "gi.repository": types.SimpleNamespace(
@@ -1858,13 +1859,13 @@ process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(s
         with mock.patch.object(DATA, "builtin_available", return_value=False), \
                 mock.patch.object(DATA, "builtin_coverage", return_value={"from": 2025, "through": 2027}):
             notice = self.widget_module.AvailableReligionSwitch({"description": "Islam"}, "religion-islam", self.settings)
-            self.assertEqual(notice.label.properties["label"],
-                             "Islam · Unavailable this year · Coverage: 2025–2027",
-                             "T1179: an unavailable built-in is said, not hidden")
+            self.assertTrue(notice.label.properties["label"].startswith("Islam · Unavailable this year · "),
+                            "T1179: an unavailable built-in is said, not hidden")
+            self.assertIn("Coverage: 2025–2027", notice.label.properties["label"])
             self.settings.values["religion-islam"] = True
             notice = self.widget_module.AvailableReligionSwitch({"description": "Islam"}, "religion-islam", self.settings)
-            self.assertEqual(notice.label.properties["label"],
-                             "Islam · Enabled, but unavailable this year · Coverage: 2025–2027")
+            self.assertTrue(notice.label.properties["label"].startswith(
+                "Islam · Enabled, but unavailable this year · "))
             self.assertEqual(self.settings.values["religion-islam"], True, "T1179: the choice is kept")
         with mock.patch.object(DATA, "builtin_available", return_value=False), \
                 mock.patch.object(DATA, "builtin_coverage", return_value=None):
@@ -1872,9 +1873,70 @@ process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0, 'utf8')).map(s
             self.assertIn("Coverage unknown", notice.label.properties["label"])
         with mock.patch.object(DATA, "builtin_available", return_value=True):
             widget = self.widget_module.AvailableReligionSwitch({}, "religion-islam", self.settings)
-        self.assertEqual(widget, ("religion-islam", self.settings, {}))
+        self.assertEqual(widget.switch.properties["args"], ("religion-islam", self.settings, {}))
+        self.assertIn("Dates from institutional planning guides", widget.summary.properties["label"])
         self.assertEqual(self.widget_module.selected_ids("bad"), [])
         self.assertEqual(self.widget_module.selected_ids(["example.ok", None, "../bad", "example.ok"]), ["example.ok"])
+
+
+CATALOG = json.loads((APPLET_DIR / "calendar-catalog.json").read_text(encoding="utf-8"))
+REVIEWED_URLS = re.compile(r"https://[^\s\"]+")
+
+
+class CalendarCatalogTests(unittest.TestCase):
+    """T1182: every offered built-in calendar has reviewed scope, basis and provenance."""
+
+    def test_t1182_catalog_names_exactly_the_shipped_religious_calendars(self):
+        source = (APPLET_DIR / "religiousCatalog.js").read_text(encoding="utf-8")
+        shipped = re.findall(r'\{ id: "([a-z]+)"', source)
+        coverage = json.loads((APPLET_DIR / "religious-coverage.json").read_text(encoding="utf-8"))
+        schema = json.loads((APPLET_DIR / "6.0/settings-schema.json").read_text(encoding="utf-8"))
+        offered = [key.removeprefix("religion-") for key in schema["layout"]["section6"]["keys"]]
+        self.assertEqual(sorted(CATALOG["religious"]), sorted(shipped))
+        self.assertEqual(sorted(coverage), sorted(shipped))
+        self.assertEqual(offered, shipped)
+
+    def test_t1182_every_entry_has_a_review_status_and_https_sources(self):
+        for identifier, entry in CATALOG["religious"].items():
+            with self.subTest(identifier=identifier):
+                self.assertIn(entry["review"], DATA.CATALOG_REVIEWS)
+                self.assertTrue(entry["sources"])
+                for source in entry["sources"]:
+                    self.assertTrue(source["name"])
+                    self.assertRegex(source["url"], r"^https://")
+                self.assertEqual(DATA.builtin_catalog_entry(identifier)["review"], entry["review"])
+
+    def test_t1182_review_document_links_every_catalog_source(self):
+        review = (APPLET_DIR.parents[1] / "docs/calendar-catalog.md").read_text(encoding="utf-8")
+        linked = set(REVIEWED_URLS.findall(review.replace(")", " ")))
+        for identifier, entry in CATALOG["religious"].items():
+            for source in entry["sources"]:
+                with self.subTest(identifier=identifier, url=source["url"]):
+                    self.assertIn(source["url"], linked)
+
+    def test_t1182_deferred_entries_keep_their_recorded_dispositions(self):
+        ledger = (APPLET_DIR.parents[1] / "TODO.md").read_text(encoding="utf-8")
+        for entry in CATALOG["deferred"]:
+            with self.subTest(todo=entry["todo"]):
+                self.assertIn(f"| {entry['todo']} |", ledger)
+                self.assertTrue(entry["reason"])
+
+    def test_t1182_malformed_catalog_entries_fail_closed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "catalog.json"
+            for document in ({"religious": {"islam": {"scope": "x", "basis": "y", "review": "trusted"}}},
+                             {"religious": {"islam": {"scope": "", "basis": "y", "review": "computed"}}},
+                             {"religious": {}}, []):
+                with self.subTest(document=document):
+                    path.write_text(json.dumps(document))
+                    self.assertIsNone(DATA.builtin_catalog_entry("islam", path))
+            self.assertIsNone(DATA.builtin_catalog_entry("islam", Path(temporary) / "missing.json"))
+
+    def test_t1182_caveats_and_missing_metadata_reach_the_summary(self):
+        module = load_python(WIDGET_PATH, "calendar_catalog_summary_test", widget_modules(DATA))
+        self.assertIn("T774", module.religious_summary("jainism", {"from": 2025, "through": 2027}))
+        with mock.patch.object(DATA, "builtin_catalog_entry", return_value=None):
+            self.assertEqual(module.religious_summary("islam", None), "Coverage unknown")
 
 
 if __name__ == "__main__":
