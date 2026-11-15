@@ -5,13 +5,25 @@ from unittest import mock
 from helpers.settings_widgets_fixture import (
     APPLET_DIR, COMMON_PATH, WORLDCLOCKS_PATH, BaseWidget, DialogSettings, Entry, FakeSettings,
     FUZZ_SEED, GtkDialog, GtkLabel, GtkMessageDialog, Model,
-    importlib, install_stubs, json, load_gi_free_module, load_module, random, requires_pytz, sys,
+    importlib, install_stubs, json, load_gi_free_module, load_module, random, sys,
     tearDownModule as teardown_fixture, types, unittest,
 )
 
 
 def tearDownModule():
     teardown_fixture()
+
+class MissingPytzTests(unittest.TestCase):
+    # T1355: sixteen timezone tests skipped themselves without pytz and the
+    # gate stayed green, against README's promise that a missing tool fails
+    def test_t1355_a_missing_pytz_fails_the_run_instead_of_skipping(self):
+        import subprocess
+        probe = ("import sys; sys.modules['pytz'] = None; sys.path.insert(0, %r); "
+                 "import helpers.settings_widgets_fixture" % str(Path(__file__).resolve().parent))
+        result = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("pytz is not importable", result.stderr)
+
 
 class SettingsWidgetsTest(unittest.TestCase):
     @classmethod
@@ -783,7 +795,6 @@ class SettingsWidgetsTest(unittest.TestCase):
         self.assertEqual(resolver.normalize("America/Argentina/Buenos_Aires"),
                          "America/Argentina/Buenos_Aires")
 
-    @requires_pytz
     def test_normalize_timezone_accepts_identifier_or_city(self):
         clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
@@ -797,7 +808,6 @@ class SettingsWidgetsTest(unittest.TestCase):
         self.assertIsNone(clocks.normalize_timezone(""))
         self.assertIsNone(clocks.normalize_timezone("Not A Timezone"))
 
-    @requires_pytz
     def test_normalize_timezone_fuzzes_case_and_spaces(self):
         random.seed(FUZZ_SEED)
         clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
@@ -811,7 +821,6 @@ class SettingsWidgetsTest(unittest.TestCase):
                 )
                 self.assertEqual(clocks.normalize_timezone(f" {noisy} "), timezone)
 
-    @requires_pytz
     def test_normalize_timezone_uses_precomputed_maps(self):
         clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
         # the resolver is built on first use — which is what opening the World
@@ -835,7 +844,6 @@ class SettingsWidgetsTest(unittest.TestCase):
             self.module.common.pytz.all_timezones = original_all
             self.module.common.pytz.common_timezones = original_common
 
-    @requires_pytz
     def test_timezone_choice_previews_saved_value(self):
         clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
@@ -869,7 +877,6 @@ class SettingsWidgetsTest(unittest.TestCase):
         })
         self.assertEqual(clocks.format_timezone_preview(missing), "Invalid timezone")
 
-    @requires_pytz
     def test_timezone_choice_fuzzes_invalid_text(self):
         random.seed(FUZZ_SEED)
         clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
@@ -883,7 +890,6 @@ class SettingsWidgetsTest(unittest.TestCase):
             self.assertIsNone(choice["timezone"])
             self.assertTrue(choice["typed_invalid"])
 
-    @requires_pytz
     def test_timezone_choice_rejects_reserved_builtin_ids(self):
         clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
@@ -962,7 +968,6 @@ class SettingsWidgetsTest(unittest.TestCase):
                          "an edit may normalize its own saved spelling")
         self.assertEqual(unchanged["timezone"], "Europe/Rome")
 
-    @requires_pytz
     def test_add_dialog_gates_ok_and_returns_normalized_timezone(self):
         clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 
@@ -987,7 +992,6 @@ class SettingsWidgetsTest(unittest.TestCase):
 
         self.assertEqual(result, ["Home", "Asia/Tokyo"])
 
-    @requires_pytz
     def test_edit_dialog_seeds_the_saved_timezone_and_keeps_it_on_ok(self):
         clocks = self.module.ClocksList({
             "value": [{"label": "Tokyo", "timezone": "Asia/Tokyo"}]
@@ -1120,7 +1124,6 @@ class SettingsWidgetsTest(unittest.TestCase):
         self.assertEqual(len(runs), 2)
         self.assertTrue(runs[-1].destroyed)
 
-    @requires_pytz
     def test_timezone_entry_completes_a_typed_city_name(self):
         clocks = self.module.ClocksList({"value": []}, "worldclocks", DialogSettings())
 

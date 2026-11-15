@@ -651,7 +651,8 @@ test("CI runs the gates the README promises", () => {
     // sixteen timezone tests skipped themselves in CI because pytz was never
     // installed there, and neither the suite count nor a coverage number moved
     assert.match(workflow, /pip install .*pytz==\d/);
-    assert.match(workflow, /CHRONOS_REQUIRE_PYTZ: "1"/, "and the skip is a failure there");
+    // and a missing pytz fails the run everywhere, not only where CI opts in (T1355)
+    assert.doesNotMatch(workflow, /CHRONOS_REQUIRE_PYTZ/);
 });
 
 test("automatic Sonar analysis separates production and test code", () => {

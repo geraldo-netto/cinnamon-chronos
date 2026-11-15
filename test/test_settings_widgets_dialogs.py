@@ -4,7 +4,7 @@ from unittest import mock
 from helpers.settings_widgets_fixture import (
     COMMON_PATH, WEATHER_PATH, HOLIDAYS_PATH, WORLDCLOCKS_PATH, FUZZ_SEED, RESERVED_TIMEZONES, BaseWidget, BindObject,
     DialogSettings, GLibError, GLibStub, GtkDialog, GtkEntryCompletion, GtkLabel,
-    GtkStub, _pytz, load_module, random, re, requires_pytz,
+    GtkStub, _pytz, load_module, random, re,
     tearDownModule as teardown_fixture, types, unittest,
 )
 
@@ -648,7 +648,6 @@ class RegressionTest(unittest.TestCase):
     def setUpClass(cls):
         cls.module = load_module(WORLDCLOCKS_PATH, "settings_widgets_common_regression")
 
-    @requires_pytz
     def test_a_city_nested_below_its_region_is_findable_by_its_own_name(self):
         # bug: the old region/city split indexed America/Argentina/Buenos_Aires
         # by its first path segment, so the city was buried under a region combo
@@ -671,7 +670,6 @@ class RegressionTest(unittest.TestCase):
         self.assertIn(
             "America/Argentina/Buenos_Aires", completion.matches("buenos aires"))
 
-    @requires_pytz
     def test_picking_a_suggestion_saves_the_identifier_not_the_label(self):
         # bug: the entry was filled with the suggestion's display label
         # ("Buenos Aires (America / Argentina)"), which is not a timezone, so the
@@ -687,7 +685,6 @@ class RegressionTest(unittest.TestCase):
             clocks.normalize_timezone(entry.props["text"]),
             "America/Argentina/Buenos_Aires")
 
-    @requires_pytz
     def test_reserved_builtin_clocks_are_still_refused(self):
         # bug: UTC and local time could be added as user clocks, duplicating the
         # two rows the applet always shows itself
@@ -763,7 +760,6 @@ class FuzzTest(unittest.TestCase):
                 with self.subTest(key=repr(key)[:40], index=index):
                     self.assertIsInstance(match(None, key, index, model), bool)
 
-    @requires_pytz
     def test_completion_match_ignores_case_and_underscores(self):
         match = self.module.common.plain_completion_match
         resolver = self.module.common.TimezoneResolver(_pytz, None)
@@ -779,7 +775,6 @@ class FuzzTest(unittest.TestCase):
                 with self.subTest(timezone=timezone, typed=typed):
                     self.assertTrue(match(None, typed, index, model))
 
-    @requires_pytz
     def test_normalize_round_trips_real_zones_through_random_case_and_spacing(self):
         resolver = self.module.common.TimezoneResolver(_pytz, None)
         padding = ["", " ", "  ", "\t", "\n", " \t "]
@@ -791,7 +786,6 @@ class FuzzTest(unittest.TestCase):
             with self.subTest(timezone=timezone, noisy=noisy):
                 self.assertEqual(resolver.normalize(noisy), timezone)
 
-    @requires_pytz
     def test_normalize_round_trips_the_bare_city_name_of_real_zones(self):
         resolver = self.module.common.TimezoneResolver(_pytz, None)
 
@@ -814,7 +808,6 @@ class FuzzTest(unittest.TestCase):
             with self.subTest(value=repr(value)):
                 self.assertIsNone(resolver.normalize(value))
 
-    @requires_pytz
     def test_resolve_timezone_choice_never_throws_on_random_values(self):
         # the timezone field is a Gtk.Entry, so its value is always a string (or
         # None before the widget is filled); those are the shapes fuzzed here.

@@ -76,11 +76,7 @@ jobs:
       - run: npm run lint
 
       # Both suites, both coverage gates: 80/80/80 per file.
-      # CHRONOS_REQUIRE_PYTZ turns the pytz skips into a failure, so a future
-      # dependency drop cannot quietly take those sixteen tests out of CI again.
       - run: npm test
-        env:
-          CHRONOS_REQUIRE_PYTZ: "1"
 
   # Node packages are development tooling only; none enters the Spices
   # artifact, so an advisory against one cannot reach a user. `npm audit`

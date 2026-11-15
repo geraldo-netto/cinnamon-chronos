@@ -2,7 +2,6 @@ import atexit
 import builtins
 import importlib.util
 import json
-import os
 import random
 import re
 import shutil
@@ -46,24 +45,16 @@ _tzdata = load_gi_free_module(
     APPLET_DIR / "chronos_timezone_data.py", "chronos_timezone_data_for_tests")
 RESERVED_TIMEZONES = _tzdata.RESERVED_TIMEZONES
 
+# pytz is in README's development requirements. Skipping its sixteen tests
+# left the gate green on a machine without it, contradicting README's promise
+# that a missing tool fails test:py; it fails the run now, like a missing
+# native tool, here and in CI alike (T1355).
 try:
     import pytz as _pytz
-    HAS_PYTZ = _pytz is not None
-except ImportError:
-    _pytz = None
-    HAS_PYTZ = False
-
-# The skip is for a contributor who has not installed pytz; it was also what CI
-# did, on every push, and neither suite count nor coverage number moved when
-# sixteen tests took themselves out of the run. CI sets this, so there the
-# missing dependency is a build failure rather than a quiet skip.
-if os.environ.get("CHRONOS_REQUIRE_PYTZ") == "1" and not HAS_PYTZ:
+except ImportError as error:
     raise RuntimeError(
-        "CHRONOS_REQUIRE_PYTZ=1 but pytz is not importable: the timezone tests "
-        "would skip themselves and the gates would still report green. "
-        "pip install pytz")
-
-requires_pytz = unittest.skipUnless(HAS_PYTZ, "pytz is not installed")
+        "pytz is not importable, and the settings timezone tests need it: "
+        "sudo apt install python3-tz") from error
 
 
 class BindObject:
@@ -1227,7 +1218,7 @@ def tearDownModule():
 
 
 __all__ = [
-    "APPLET_DIR", "COMMON_PATH", "WEATHER_PATH", "HOLIDAYS_PATH", "WORLDCLOCKS_PATH", "RESERVED_TIMEZONES", "requires_pytz",
+    "APPLET_DIR", "COMMON_PATH", "WEATHER_PATH", "HOLIDAYS_PATH", "WORLDCLOCKS_PATH", "RESERVED_TIMEZONES",
     "BindObject", "GtkEntryCompletion", "GtkDialog", "GtkMessageDialog",
     "GtkLabel", "BaseWidget", "ComboBox", "Entry", "Model", "DialogSettings",
     "FakeSettings", "GLibError", "GLibStub", "GtkStub", "FileStub", "PRIVATE_CACHE",
