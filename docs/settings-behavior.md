@@ -8,10 +8,16 @@ pages or applet instances reuses those widgets. Reset and Import call the
 existing handler's value-update methods; they do not rebuild the pages. Closing
 the window destroys its widgets and immediately exits the GTK main loop.
 
-Chronos therefore uses Cinnamon's listener lifetime for these pages. It does
-not modify the handler's private listener or property-binding collections;
-the handler exposes no public detach operation. A future host that rebuilds
-pages while retaining their handler will need a supported teardown contract.
+Chronos therefore relies on Cinnamon's listener lifetime for these pages, with
+one exception the handler gives no public API for: a Chronos widget that owns a
+change listener removes exactly that callback from the handler's `listeners`
+list when it is destroyed, and leaves every other listener and property binding
+alone. The settings-backed widgets in `chronos_settings_widgets_common.py`,
+`_calendars.py`, `_worldclocks.py`, `_formats.py` and
+`chronos_settings_clock_preview.py` do this. The format editor also replaces
+the handler's in-memory settings document after a confirmed save
+([format-editor.md](format-editor.md)). A future host that rebuilds pages while
+retaining their handler will need a supported teardown contract.
 Chronos-owned work has its own teardown: pending window-centering idles cancel
 when their widget is destroyed.
 
