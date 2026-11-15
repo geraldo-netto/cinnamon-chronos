@@ -91,6 +91,28 @@ def wrap_option_labels(combo):
             cell.set_property("wrap-width", width)
 
 
+# A closed GtkComboBox steps through its options on Up/Down/Home/End/PageUp/
+# PageDown and on the mouse wheel, and xapp saves each step. A region list
+# holds up to 311 places, each a settings write and a holiday lookup the user
+# never chose (T1321); CountryComboBox guards the country field for the same
+# reason. Alt+Down, Space and Enter still open the list.
+REGION_CYCLING_KEYS = frozenset(("Up", "Down", "Home", "End", "Page_Up", "Page_Down",
+                                 "KP_Up", "KP_Down", "KP_Home", "KP_End", "KP_Page_Up", "KP_Page_Down"))
+
+
+def refuse_region_cycling(_combo, event):
+    from gi.repository import Gdk
+    if event.get_state()[1] & Gdk.ModifierType.MOD1_MASK:
+        return False
+    return Gdk.keyval_name(event.get_keyval()[1]) in REGION_CYCLING_KEYS
+
+
+def pass_region_scroll(combo, _event):
+    # the page scrolls on; the closed list keeps its value
+    combo.stop_emission_by_name("scroll-event")
+    return False
+
+
 class OptionLabelComboBox(ComboBox, JSONSettingsBackend):
     """A JSON combobox whose accessible name matches its visible option.
 
@@ -119,6 +141,9 @@ class OptionLabelComboBox(ComboBox, JSONSettingsBackend):
                 tooltip=info.get("tooltip", ""))
             self.connect("destroy", self._on_destroy)
             wrap_option_labels(self.content_widget)
+            if key.startswith("region_"):
+                self.content_widget.connect("key-press-event", refuse_region_cycling)
+                self.content_widget.connect("scroll-event", pass_region_scroll)
             self.attach()
         except BaseException as error:
             self._abort_construction(error)

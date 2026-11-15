@@ -1018,6 +1018,46 @@ def check_country_dialog_wrapping(schema):
     return 1
 
 
+def region_key_event(combo, keyval):
+    from gi.repository import Gdk
+    event = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+    event.key.keyval = keyval
+    event.key.window = combo.get_window()
+    event.key.set_device(Gdk.Display.get_default().get_default_seat().get_keyboard())
+    return combo.emit("key-press-event", event)
+
+
+def region_scroll_event(combo):
+    from gi.repository import Gdk
+    event = Gdk.Event.new(Gdk.EventType.SCROLL)
+    event.scroll.direction = Gdk.ScrollDirection.DOWN
+    event.scroll.window = combo.get_window()
+    event.scroll.set_device(Gdk.Display.get_default().get_default_seat().get_pointer())
+    return combo.emit("scroll-event", event)
+
+
+def check_region_cycling(schema):
+    # T1321: a closed region dropdown saves only a region the user chose
+    from gi.repository import Gdk, Gtk
+    from chronos_settings_widgets_common import OptionLabelComboBox
+    settings = MemorySettings(schema, "region_prt", "global")
+    widget = OptionLabelComboBox(schema["region_prt"], "region_prt", settings)
+    window = Gtk.Window()
+    try:
+        window.add(widget)
+        window.show_all()
+        combo = widget.content_widget
+        for keyval in (Gdk.KEY_Down, Gdk.KEY_Down, Gdk.KEY_End, Gdk.KEY_Page_Down):
+            region_key_event(combo, keyval)
+        region_scroll_event(combo)
+        assert settings.writes == [], f"T1321: cycling a closed region list saved {settings.writes[:3]}"
+        combo.set_active_iter(widget.option_map["li-li"])
+        assert settings.get_value("region_prt") == "li-li", "T1321: an explicit choice still saves"
+    finally:
+        window.destroy()
+    return 2
+
+
 def check_country_dialog_types(schema):
     # T1156: GTypes survive destruction; repeat actual native field construction
     # after lazy GTK initialization has completed, with no real settings writes.
@@ -1112,6 +1152,8 @@ def run_isolated(directory):
     report_progress(directory, "check_country_remove_undo")
     checks += check_country_dialog_wrapping(schema)
     report_progress(directory, "check_country_dialog_wrapping")
+    checks += check_region_cycling(schema)
+    report_progress(directory, "check_region_cycling")
     print(json.dumps({"checks": checks + 2, "failures": []}), flush=True)
     return 0
 
