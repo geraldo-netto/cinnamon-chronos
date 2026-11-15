@@ -799,6 +799,44 @@ test("T1337: retries for a failing city leave the healthy ones alone", (t) => {
     assert.equal(asked.filter((name) => name === "Atlantis").length, 5);
 });
 
+// T1345: failures are not cached, so an unbounded retry after a failed resume
+// answered from the pre-suspend reading and reported it as a success
+test("T1345: a retry after a failed resume reads the network, for the cities and the panel", (t) => {
+    const failing = new Set();
+    const { clock, asked, timers, cities, settings } = sharedWeather(t, failing);
+    cities.schedule(settings("Tokyo", "Rome"), () => {});
+    clock.now += 1700 * 1000;
+    failing.add("Rome");
+    cities.schedule(settings("Tokyo", "Rome"), () => {}, true);
+    assert.deepEqual(asked.slice(2).sort(), ["Rome", "Tokyo"]);
+    failing.clear();
+    const retry = timers.at(-1);
+    clock.now += retry.seconds * 1000;
+    retry.callback();
+    assert.deepEqual(asked.slice(4), ["Rome"],
+        "the failed city is read again, the one the resume just read is not");
+
+    const panelTimers = [];
+    const panel = new rootModules.weather.WeatherProvider({
+        readingRepository: cities._reading_repository, isOnline: () => true, random: () => 0,
+        scheduleTimer: (seconds, callback) => panelTimers.push({ seconds, callback }), removeTimer() {} });
+    t.after(() => panel.destroy());
+    const reports = [];
+    const panelSettings = { showWeather: true, location: "Genova", units: "si" };
+    panel.schedule(panelSettings, (reading, error) => reports.push(error));
+    clock.now += 1700 * 1000;
+    failing.add("Genova");
+    panel.schedule(panelSettings, (reading, error) => reports.push(error), true);
+    failing.clear();
+    const before = asked.length;
+    const panelRetry = panelTimers.at(-1);
+    clock.now += panelRetry.seconds * 1000;
+    panelRetry.callback();
+    assert.deepEqual(asked.slice(before), ["Genova"], "the panel's retry reads the network");
+    assert.deepEqual(reports.slice(-2), [Weather.WEATHER_ERRORS.SERVICE_UNAVAILABLE, ""],
+        "the success reported is the new reading's");
+});
+
 test("bindSystemSignals refetches on logind resume and unsubscribes on destroy", () => {
     const resumed = [];
     const rescheduled = [];

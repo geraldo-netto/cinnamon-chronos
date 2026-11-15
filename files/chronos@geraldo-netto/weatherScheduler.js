@@ -45,11 +45,17 @@ const WeatherFormat = IS_NODE ?
 
 const REFRESH_SECONDS = WeatherFormat.REFRESH_SECONDS;
 var LATER_ROUND_READING_AGE_SECONDS = 60; // NOSONAR [S3504] -- GJS importer export
-// A round either may reuse a reading that is still fresh (an edit, a retry:
-// failures are never cached, so a retry refetches only what failed) or must
-// read again (the periodic tick, a resume, a network restore).
+// A round either may reuse a reading that is still fresh (an edit) or must
+// read again (the periodic tick, a resume, a network restore). A retry keeps
+// the rule of the round that failed, widened by the time since it began:
+// what that round fetched still counts, so only the failures are refetched,
+// but a reading older than the round does not (T1345) — failures are not
+// cached, and an unbounded retry after a failed resume served the
+// pre-suspend reading as a success.
 const REUSE_ROUND = Object.freeze({});
 const FRESH_ROUND = Object.freeze({ maxAgeSeconds: LATER_ROUND_READING_AGE_SECONDS });
+// whole seconds on both sides of the age comparison
+const RETRY_ROUND_SLACK_SECONDS = 1;
 const RETRY_SECONDS = WeatherFormat.RETRY_SECONDS;
 const WEATHER_DEBOUNCE_MS = WeatherFormat.WEATHER_DEBOUNCE_MS;
 const MAX_RETRY_ATTEMPTS = WeatherFormat.MAX_RETRY_ATTEMPTS;
@@ -80,6 +86,9 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
         this._debounce_ms = params.debounceMs || WEATHER_DEBOUNCE_MS;
         // injectable so the jitter is a fixed number under test
         this._random = params.random || Math.random;
+        this._now = params.now || (() => Date.now());
+        this._round = REUSE_ROUND;
+        this._round_started = 0;
         // What "there is something to refresh" means. The panel weather needs a
         // location; the city weather needs at least one city. The rest of the
         // machinery — the period, the backoff, the jitter, the debounce, the
@@ -130,7 +139,7 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
         this._periodic = refresh;
         if (!force && this._active && this._timer_id > 0 && this._isActive(settings)) {
             this._clearRetry();
-            refresh(REUSE_ROUND);
+            refresh(this._begin(REUSE_ROUND));
             return;
         }
         this.stop();
@@ -148,7 +157,19 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
             this._armPeriodic(this._generation);
         }
 
-        refresh(force ? FRESH_ROUND : REUSE_ROUND);
+        refresh(this._begin(force ? FRESH_ROUND : REUSE_ROUND));
+    }
+
+    _begin(round) {
+        this._round = round;
+        this._round_started = this._now();
+        return round;
+    }
+
+    _retryRound() {
+        if (!Number.isFinite(this._round.maxAgeSeconds)) return REUSE_ROUND;
+        const elapsed = Math.max(0, (this._now() - this._round_started) / 1000);
+        return { maxAgeSeconds: this._round.maxAgeSeconds + elapsed + RETRY_ROUND_SLACK_SECONDS };
     }
 
     // the tick runs the latest schedule's refresh: an edit keeps the timer
@@ -157,7 +178,7 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
             if (!this._active || generation !== this._generation) {
                 return GLib.SOURCE_REMOVE;
             }
-            this._refreshSafely(this._periodic, FRESH_ROUND);
+            this._refreshSafely(this._periodic, this._begin(FRESH_ROUND));
             return GLib.SOURCE_CONTINUE;
         });
     }
@@ -206,7 +227,7 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
                 return GLib.SOURCE_REMOVE;
             }
             this._retry_id = 0;
-            this._refreshSafely(refresh, REUSE_ROUND);
+            this._refreshSafely(refresh, this._retryRound());
             return GLib.SOURCE_REMOVE;
         });
         return true;

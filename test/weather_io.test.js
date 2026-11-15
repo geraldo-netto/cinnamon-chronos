@@ -924,13 +924,15 @@ test("T1238: notification exception cannot cancel its replacement request", () =
     assert.equal(timers.size, 0);
 });
 
-test("T1330/T1336/T1337: each kind of round reuses readings by its own rule", () => {
+test("T1330/T1336/T1337/T1345: each kind of round reuses readings by its own rule", () => {
     const Weather = loadWeather();
     const timers = [];
+    const clock = { now: 1_000_000 };
     const scheduler = new Weather.WeatherRefreshScheduler({
         scheduleTimer: (seconds, callback) => timers.push({ seconds, callback }),
         removeTimer() {},
-        random: () => 0
+        random: () => 0,
+        now: () => clock.now
     });
     const rounds = [];
     const settings = { showWeather: true, location: "Rome" };
@@ -941,13 +943,20 @@ test("T1330/T1336/T1337: each kind of round reuses readings by its own rule", ()
     assert.equal(timers.length, 1);
     scheduler.schedule(settings, refresh("edit"));
     assert.equal(timers.length, 1, "T1336: an edit keeps the periodic phase instead of restarting it");
-    timers[0].callback();
     scheduler.retry(refresh("edit"));
     timers.at(-1).callback();
+    timers[0].callback();
+    scheduler.retry(refresh("edit"));
+    clock.now += 30_000;
+    timers.at(-1).callback();
     scheduler.schedule(settings, refresh("resume"), true);
-    assert.equal(timers.length, 3, "a forced reschedule re-arms from now");
-    assert.deepEqual(rounds, [["first", undefined], ["edit", undefined], ["edit", fresh],
-        ["edit", undefined], ["resume", fresh]],
-    "edits and retries may reuse fresh readings (T1337); the periodic tick, now with the edited " +
-        "settings, and a resume or network restore may not (T1319, T1336)");
+    assert.equal(timers.length, 4, "a forced reschedule re-arms from now");
+    scheduler.retry(refresh("resume"));
+    clock.now += 45_000;
+    timers.at(-1).callback();
+    assert.deepEqual(rounds, [["first", undefined], ["edit", undefined], ["edit", undefined],
+        ["edit", fresh], ["edit", fresh + 30 + 1], ["resume", fresh], ["resume", fresh + 45 + 1]],
+    "edits, and retries after them, may reuse fresh readings (T1337); the periodic tick, now with " +
+        "the edited settings, and a resume or network restore may not (T1319, T1336), and neither " +
+        "may the retries after them beyond what their round fetched (T1345)");
 });
