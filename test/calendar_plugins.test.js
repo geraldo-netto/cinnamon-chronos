@@ -56,6 +56,23 @@ test("T1163 unsafe country answers cannot conceal a healthy same-day plugin", ()
     }
 });
 
+test("T1285: a calendar's joined day keeps every line through the registry", () => {
+    const { manifestCalendar } = require(path.join(root, "calendarSourceAdapters"));
+    const names = ["Saint Joseph the Worker", "Saint Peregrine Laziosi of Forlì",
+        "Saint Marculf of Nanteuil", "Saint Jeremiah the Prophet", "Saint Asaph of Wales",
+        "Saint Theodard of Narbonne", "Saint Sigismund of Burgundy", "Saint Brieuc of Brittany (Roman)"];
+    const raw = manifest({ events: names.map((name) => ({ name: `${name}, feast of the diocese`, month: 5, day: 1 })) });
+    const registry = new CalendarRegistry();
+    registry.register(manifestCalendar(validateCalendarManifest(raw)));
+    let result;
+    registry.getHolidays(2026, 5, (...answer) => { result = answer; });
+    const lines = result[0].get("5/1").name.split("\n");
+    assert.equal(lines.length, 8, "the 300-character name bound is not the day's bound");
+    assert.ok(names.join("").length + 8 * 30 > 300, "the day is longer than one name may be");
+    assert.equal(lines.at(-1), "Saint Brieuc of Brittany (Roman), feast of the diocese (Family)");
+    registry.destroy();
+});
+
 test("T1163 adapter display metadata must be native-safe", () => {
     for (const text of require("./fixtures/unsafe_holiday_names.json")) {
         const registry = new CalendarRegistry();

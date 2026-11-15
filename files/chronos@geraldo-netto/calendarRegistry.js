@@ -108,7 +108,9 @@ function copyMonthMap(map, year, month) {
         if (!validMonthEntry(key, entry, year, month)) {
             throw new Error("Invalid calendar month entry");
         }
-        copy.set(key, HolidayRecord.joinHolidayEntry(null, entry.name, entry.flags));
+        // a calendar may hand over a day it has already joined, so the copy is
+        // bounded per line and per day, not as one name (T1285)
+        copy.set(key, HolidayRecord.holidayCellEntry(entry.name, entry.flags));
     }
     return copy;
 }

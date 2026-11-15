@@ -48,7 +48,7 @@ var MAX_HOLIDAY_FLAG_LENGTH = 64; // NOSONAR [S3504] -- GJS importer export
 // Holiday names come from three third-party services and land in a Pango
 // tooltip. Same-day names are joined, so a provider that repeats itself grows
 // the string without limit; a megabyte of tooltip stalls the compositor on
-// layout. Real names are a few words, and this is the whole joined cell.
+// layout. Real names are a few words; this bounds each one.
 var MAX_HOLIDAY_NAME_LENGTH = 300; // NOSONAR [S3504] -- GJS importer export
 // A day's joined names are bounded separately, and much higher: one entry from
 // every calendar the settings admit -- seventeen countries, eleven religions and
@@ -122,6 +122,12 @@ function withHolidayFlag(flags, flag) {
 // exists to prevent), and kept insertion order where the cache sorted.
 //
 // `existing` is not mutated; the caller decides whether the result is a change.
+// A whole day as one calendar answered it, possibly already joined: each line
+// and the day are bounded, the flags sorted and bounded as a join would.
+function holidayCellEntry(name, flags) {
+    return monthHolidayEntry(clampHolidayCell(name), _sortedBoundedFlags(flags || []));
+}
+
 function joinHolidayEntry(existing, name, flags) {
     const incoming = flags || [];
     if (!existing) {
@@ -304,7 +310,7 @@ if (typeof module !== "undefined") {
         publicHolidayFlags, normalizeProviderFlags, RESERVED_PROVIDER_FLAGS,
         validHolidayFlags, MAX_HOLIDAY_SPAN_DAYS, MAX_HOLIDAYS_PER_YEAR, MAX_EXPANDED_HOLIDAY_ROWS,
         MAX_HOLIDAY_FLAGS, MAX_HOLIDAY_FLAG_LENGTH, MAX_HOLIDAY_NAME_LENGTH, MAX_JOINED_HOLIDAY_NAME_LENGTH,
-        clampHolidayName, clampHolidayCell, compareCodeUnits, mergeHolidayFlags, withHolidayFlag,
+        clampHolidayName, clampHolidayCell, holidayCellEntry, compareCodeUnits, mergeHolidayFlags, withHolidayFlag,
         joinHolidayEntry, sameHolidayFlags,
         HolidayRecordContract };
 }
