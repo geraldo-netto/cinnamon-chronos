@@ -1738,3 +1738,18 @@ test("T1303: an OpenHolidays half-day public holiday is a part-day holiday", () 
         .map((holiday) => holiday.flags);
     assert.deepEqual(flags, [["public_holiday", "PART_DAY_HOLIDAY"], ["public_holiday"], ["bank"]]);
 });
+
+test("T1310: nationwide holidays in a region country ask Nager.Date, then OpenHolidays, then Enrico", () => {
+    const { EnricoServiceAdapter, NagerDateServiceAdapter, OpenHolidaysServiceAdapter,
+        HolidayRecordContract, createHolidayServiceChain } = loadHolidays();
+    for (const country of ["deu", "bel", "usa"]) {
+        const asked = [];
+        const loader = (name, answer) => (url, params, callback) => { asked.push(name); callback(answer, params, null); };
+        const chain = createHolidayServiceChain(new EnricoServiceAdapter(loader("Enrico", null)),
+            [new OpenHolidaysServiceAdapter(loader("OpenHolidays", null), "en"),
+                new NagerDateServiceAdapter(loader("Nager.Date", null))], new HolidayRecordContract());
+        chain.fetchYear(country, "global", 2026, () => {});
+        const expected = country === "usa" ? ["Nager.Date", "Enrico"] : ["Nager.Date", "OpenHolidays", "Enrico"];
+        assert.deepEqual(asked, expected, `${country}: a service without the country is not asked`);
+    }
+});

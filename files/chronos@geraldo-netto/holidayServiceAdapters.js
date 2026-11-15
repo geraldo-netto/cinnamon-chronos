@@ -376,6 +376,12 @@ var NagerDateServiceAdapter = class NagerDateServiceAdapter extends IsoHolidaySe
         return regionSubdivisionCode(country, region);
     }
 
+    // Nager.Date's global rows are what holds in every region, so it leads a
+    // nationwide request where Enrico's nationwide answer is incomplete (T1298)
+    leadsNationwide(country) {
+        return Object.hasOwn(HolidayConstants.ISO_REGION_TO_SUBDIVISION, country);
+    }
+
     params(country, region, year) {
         return {
             year,
@@ -482,8 +488,10 @@ var OpenHolidaysServiceAdapter = class OpenHolidaysServiceAdapter extends IsoHol
         return regionSubdivisionCode(country, region);
     }
 
-    answersRegion() {
-        return true;
+    // a country OpenHolidays does not cover is not asked at all, so its
+    // synthetic refusal is never the failure reported for it (T1310)
+    answersRegion(country) {
+        return Boolean(this.countryCode(country));
     }
 
     params(country, region, year) {
