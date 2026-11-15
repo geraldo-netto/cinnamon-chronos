@@ -377,7 +377,7 @@ precedence over restoring the old event.
 When events arrive while the empty-state button has focus, focus moves to the
 first available event, or stays on the date heading for informational rows.
 Loading and empty-state refreshes preserve that button's focus.
-Disabling **Show Events** moves focus from the agenda to the selected calendar
+Disabling **Show calendar events** moves focus from the agenda to the selected calendar
 day and keeps the popup open.
 The popup also adjusts to the available screen area when monitors or panel sizes
 change, including while it is open.
@@ -512,8 +512,9 @@ marked day shows combined holiday and observance names, one line per
 calendar entry: each name is limited to 300 characters and the whole day to
 4,000. World clocks show
 additional time zones with aligned time/day columns relative to the main
-local clock. Their Now heading and the astronomy Today heading distinguish
-current information from the selected calendar date. Long city labels wrap
+local clock. The World clocks table and the weather card beside it, headed by
+the place and its timezone, always show current information, whatever date the
+calendar has selected. Long city labels wrap
 within the column rather than requiring hover. The event view works like the
 stock Cinnamon calendar.
 
