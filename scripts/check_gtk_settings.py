@@ -993,6 +993,31 @@ def check_country_remove_undo(schema):
     return 9
 
 
+def check_country_dialog_wrapping(schema):
+    # T1290: the dialog's region combo wraps the long OpenHolidays labels as the page does
+    from gi.repository import Gtk
+    from chronos_settings_widgets_calendars import AdditionalCountryList
+    from chronos_settings_widgets_common import OptionLabelComboBox
+    key = "extra-country-calendars"
+    widget = AdditionalCountryList(schema[key], key, MemorySettings(schema, key, []))
+    page = OptionLabelComboBox(schema["region_prt"], "region_prt", MemorySettings(schema, "region_prt", "global"))
+    dialog, window = Gtk.Dialog(), Gtk.Window()
+    try:
+        window.add(page)
+        _enabled, country, region = widget._dialog_fields(dialog, None)
+        country.set_widget_value("prt")
+        dialog.show_all()
+        window.show_all()
+        dialog_width = region.content_widget.get_preferred_width()[1]
+        page_width = page.content_widget.get_preferred_width()[1]
+        assert dialog_width <= page_width, f"T1290: dialog region combo {dialog_width}px, page {page_width}px"
+    finally:
+        dialog.destroy()
+        window.destroy()
+        widget.destroy()
+    return 1
+
+
 def check_country_dialog_types(schema):
     # T1156: GTypes survive destruction; repeat actual native field construction
     # after lazy GTK initialization has completed, with no real settings writes.
@@ -1085,6 +1110,8 @@ def run_isolated(directory):
     report_progress(directory, "check_country_dialog_types")
     checks += check_country_remove_undo(schema)
     report_progress(directory, "check_country_remove_undo")
+    checks += check_country_dialog_wrapping(schema)
+    report_progress(directory, "check_country_dialog_wrapping")
     print(json.dumps({"checks": checks + 2, "failures": []}), flush=True)
     return 0
 

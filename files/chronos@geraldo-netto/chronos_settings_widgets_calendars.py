@@ -21,7 +21,7 @@ from xapp.SettingsWidgets import ComboBox, SettingsWidget, Switch
 import chronos_calendar_plugin_data as plugin_data
 from chronos_text import filename_display_text, trim_text
 from chronos_settings_i18n import _
-from chronos_settings_widgets_common import sync_option_accessible_name
+from chronos_settings_widgets_common import sync_option_accessible_name, wrap_option_labels
 
 
 LOGGER = logging.getLogger("chronos@geraldo-netto.settings")
@@ -68,6 +68,7 @@ class CountryDialogCountry(ComboBox):
         super().__init__(**properties)
         self._name_handler = 0
         try:
+            wrap_option_labels(self.content_widget)
             self.connect("destroy", self._close_name)
             self._name_handler = self.content_widget.connect("changed", self._name_changed)
         except Exception:

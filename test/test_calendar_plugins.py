@@ -664,6 +664,14 @@ def native_country_field_factory(_column):
 
 
 class CountryControl:
+    # a native combo measures its font; its cells are the T1290 wrap's business
+    def get_pango_context(self):
+        metrics = types.SimpleNamespace(get_approximate_char_width=lambda: 8 * 1024)
+        return types.SimpleNamespace(get_metrics=lambda *_args: metrics)
+
+    def get_cells(self):
+        return []
+
     def __init__(self):
         self.properties = {"active": False, "text": ""}
         self.selected = None
@@ -786,7 +794,7 @@ def widget_modules(data):
         "gi": types.ModuleType("gi"),
         "gi.repository": types.SimpleNamespace(
             Gtk=gtk, Atk=types.SimpleNamespace(),
-            Pango=types.SimpleNamespace(EllipsizeMode=types.SimpleNamespace(END=3),
+            Pango=types.SimpleNamespace(SCALE=1024, EllipsizeMode=types.SimpleNamespace(END=3),
                                         WrapMode=types.SimpleNamespace(WORD_CHAR=2))),
         "xapp": types.ModuleType("xapp"),
         "xapp.SettingsWidgets": types.SimpleNamespace(

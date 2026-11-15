@@ -220,6 +220,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
         import_lifetime = mock.Mock(return_value=1)
         option_lifetime = mock.Mock(return_value=1)
         country_undo = mock.Mock(return_value=5)
+        dialog_wrapping = mock.Mock(return_value=1)
         with mock.patch.object(CHECK, "verify_isolation"), \
                 mock.patch.object(CHECK, "load_widgets", return_value=("weather", "country", "clocks")), \
                 mock.patch.object(CHECK, "check_inline_layout") as inline_layout, \
@@ -231,7 +232,8 @@ class NativeSettingsHarnessTests(unittest.TestCase):
                 mock.patch.object(CHECK, "check_plugin_filenames", return_value=6) as filenames, \
                 mock.patch.multiple(CHECK, check_import_lifetime=import_lifetime,
                                     check_option_lifetime=option_lifetime,
-                                    check_country_remove_undo=country_undo), \
+                                    check_country_remove_undo=country_undo,
+                                    check_country_dialog_wrapping=dialog_wrapping), \
                 mock.patch.object(CHECK, "check_import_status_widths", return_value=2) as import_widths, \
                 mock.patch.object(CHECK, "check_country_dialog_types", return_value=21) as country_types, \
                 mock.patch.object(CHECK, "check_clock_entry_failure") as entry_failure, \
@@ -244,7 +246,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
             self.assertEqual(CHECK.run_isolated(Path("/private")), 0)
         stages = [call.args for call in progress.call_args_list]
         self.assertTrue(all(directory == Path("/private") for directory, _stage in stages))
-        self.assertEqual(stages[-1][1], "check_country_remove_undo",
+        self.assertEqual(stages[-1][1], "check_country_dialog_wrapping",
                          "T1193: every settings stage reports progress through the last one")
         names = [stage for _directory, stage in stages]
         self.assertEqual(names.count("teardown case"), teardown.call_count)
@@ -266,6 +268,7 @@ class NativeSettingsHarnessTests(unittest.TestCase):
         import_widths.assert_called_once()
         country_types.assert_called_once()
         country_undo.assert_called_once()
+        dialog_wrapping.assert_called_once()
         entry_failure.assert_called_once()
         completion_close.assert_called_once()
         field_failure.assert_called_once()
