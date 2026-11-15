@@ -669,7 +669,7 @@ var WeatherForecastResolver = class WeatherForecastResolver { // NOSONAR [S3504]
 // This repository is that operation's single owner. A shared instance at the
 // composition root means an overlapping panel/city request joins the same
 // flight, and a consumer arriving just after a synchronous completion reads the
-// same result for the rest of that refresh period.
+// same result for the composition root's short join window (T1319).
 var WeatherReadingRepository = class WeatherReadingRepository { // NOSONAR [S3504] -- GJS importer export
     constructor(params = {}) {
         this._destroyed = false; // NOSONAR [S7757] -- constructor state is the GJS-compatible class pattern

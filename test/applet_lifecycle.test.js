@@ -547,7 +547,7 @@ test("the default weather graph shares one reading repository", () => {
 
     assert.equal(panel._reading_repository, repository);
     assert.equal(cities._reading_repository, repository);
-    assert.equal(repository._cache_milliseconds, (Weather.REFRESH_SECONDS - Weather.RETRY_SECONDS) * 1000);
+    assert.equal(repository._cache_milliseconds, 60 * 1000, "T1319: a join window, not a refresh period");
     assert.equal(repository.locationResolver._language,
         rootModules.localeQuery.messageLanguage,
         "the composition root supplies the live session language");
@@ -626,6 +626,33 @@ test("T1315: the local zone is watched whatever the popup shows", () => {
     lifecycle.destroy();
     assert.deepEqual(cancelled, [77]);
     assert.equal(check(), false, "a check already queued ends itself");
+});
+
+// T1319: a reading ages from its own request, the periodic round from its
+// start, and cities queue for two geocode slots; a city that started late in
+// one round started earlier in the next and was answered by its own old reading.
+test("T1319: a later round is never answered by an earlier round's reading", (t) => {
+    const lifecycleModule = require(path.join(APPLET_DIR, "6.0", "appletLifecycle.js"));
+    let now = 1_000_000;
+    t.mock.method(Date, "now", () => now);
+    const repository = lifecycleModule.DEFAULT_FACTORIES.weatherRepository();
+    let forecasts = 0;
+    repository.locationResolver = { resolve: (_location, _isCurrent, done) => done({ name: "Lima",
+        latitude: -12, longitude: -77, timezone: "America/Lima" }, ""), forget() {}, placeFor: () => null };
+    repository.forecastResolver = { refresh: (_place, _isCurrent, done) => {
+        forecasts++;
+        done({ condition: "☀", temperatureC: 20 }, "", "Open-Meteo", "America/Lima");
+    } };
+    const ask = () => repository.refresh("Lima", () => true, () => {});
+
+    ask();
+    now += 30 * 1000;
+    ask();
+    assert.equal(forecasts, 1, "a panel and a city asking moments apart share one reading");
+    now += (Weather.REFRESH_SECONDS - 33 - 30) * 1000;
+    ask();
+    assert.equal(forecasts, 2, "33 s into one round, asked again 1767 s later: fetched");
+    repository.destroy();
 });
 
 test("bindSystemSignals refetches on logind resume and unsubscribes on destroy", () => {
