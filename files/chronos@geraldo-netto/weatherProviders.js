@@ -668,8 +668,9 @@ var WeatherForecastResolver = class WeatherForecastResolver { // NOSONAR [S3504]
 // but resolving a place and reading its forecast are the same data operation.
 // This repository is that operation's single owner. A shared instance at the
 // composition root means an overlapping panel/city request joins the same
-// flight, and a consumer arriving just after a synchronous completion reads the
-// same result for the composition root's short join window (T1319).
+// flight, and a consumer arriving after a completion reads the same result
+// within the cache lifetime, unless its periodic round asks for a younger
+// reading (T1319, T1330).
 var WeatherReadingRepository = class WeatherReadingRepository { // NOSONAR [S3504] -- GJS importer export
     constructor(params = {}) {
         this._destroyed = false; // NOSONAR [S7757] -- constructor state is the GJS-compatible class pattern
@@ -740,6 +741,23 @@ var WeatherReadingRepository = class WeatherReadingRepository { // NOSONAR [S350
         return this._cache.get(key);
     }
 
+    _youngEnough(cached, maxAgeSeconds) {
+        return !Number.isFinite(maxAgeSeconds) ||
+            this._freshness_now() - cached.startedAtFresh <= maxAgeSeconds * 1000;
+    }
+
+    // whether a cached reading answered the request
+    _answerFromCache(key, isCurrent, callback, maxAgeSeconds) {
+        const cached = this._freshReading(key);
+        if (!cached || !this._youngEnough(cached, maxAgeSeconds)) {
+            return false;
+        }
+        if (isCurrent()) {
+            callback(cached.reading, "", cached.provider, cached.place, cached.startedAtFresh);
+        }
+        return true;
+    }
+
     // The entry ages from when the reading was *fetched*, not from when it
     // reached the cache: without that a hit on an almost-expired entry resets
     // the reading's apparent age for the consumer that stamps receipt time.
@@ -753,7 +771,9 @@ var WeatherReadingRepository = class WeatherReadingRepository { // NOSONAR [S350
     // cache hit on an almost-expired entry then resets the reading's apparent
     // age: with cacheSeconds 1800 and a staleness policy of 3600, a hit at 1799
     // seconds withheld the marker until 5399 seconds of real age.
-    refresh(location, isCurrent, callback, hint = null) {
+    // `maxAgeSeconds` is the caller's own bound on a reused reading: a periodic
+    // round is not answered by an earlier round (T1319, T1330).
+    refresh(location, isCurrent, callback, hint = null, maxAgeSeconds = undefined) {
         const normalized = WeatherFormat.normalizeWeatherLocation(location);
         const key = locationCacheKey(normalized, hint);
         if (this._destroyed || !key) {
@@ -763,12 +783,7 @@ var WeatherReadingRepository = class WeatherReadingRepository { // NOSONAR [S350
             return;
         }
 
-        const cached = this._freshReading(key);
-        if (cached) {
-            if (isCurrent()) {
-                callback(cached.reading, "", cached.provider, cached.place,
-                    cached.startedAtFresh);
-            }
+        if (this._answerFromCache(key, isCurrent, callback, maxAgeSeconds)) {
             return;
         }
 

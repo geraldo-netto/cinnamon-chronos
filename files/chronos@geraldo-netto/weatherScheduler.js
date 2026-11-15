@@ -44,6 +44,9 @@ const WeatherFormat = IS_NODE ?
     GjsImports.ui.appletManager.applets["chronos@geraldo-netto"].weatherFormat;
 
 const REFRESH_SECONDS = WeatherFormat.REFRESH_SECONDS;
+var LATER_ROUND_READING_AGE_SECONDS = 60; // NOSONAR [S3504] -- GJS importer export
+const FIRST_ROUND = Object.freeze({});
+const LATER_ROUND = Object.freeze({ maxAgeSeconds: LATER_ROUND_READING_AGE_SECONDS });
 const RETRY_SECONDS = WeatherFormat.RETRY_SECONDS;
 const WEATHER_DEBOUNCE_MS = WeatherFormat.WEATHER_DEBOUNCE_MS;
 const MAX_RETRY_ATTEMPTS = WeatherFormat.MAX_RETRY_ATTEMPTS;
@@ -109,6 +112,11 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
         }
     }
 
+    // A periodic or retry round must not be answered by an earlier round's
+    // reading, which ages from its own request while rounds run from their
+    // start (T1319); the first round after a schedule, an edit, may reuse a
+    // reading that is still fresh, or every clock added would refetch every
+    // city (T1330).
     schedule(settings, refresh) {
         this.stop();
 
@@ -125,7 +133,7 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
             this._armPeriodic(refresh, this._generation);
         }
 
-        refresh();
+        refresh(FIRST_ROUND);
     }
 
     _armPeriodic(refresh, generation) {
@@ -140,7 +148,7 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
 
     _refreshSafely(refresh) {
         try {
-            refresh();
+            refresh(LATER_ROUND);
         } catch (error) {
             Diagnostics.logSafely("logError", error);
         }
@@ -238,5 +246,5 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
 };
 
 if (typeof module !== "undefined") {
-    module.exports = { WeatherRefreshScheduler };
+    module.exports = { WeatherRefreshScheduler, LATER_ROUND_READING_AGE_SECONDS };
 }

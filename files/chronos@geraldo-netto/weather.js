@@ -249,7 +249,7 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
             callback(...args);
         };
         try {
-            this._scheduler.schedule(settings, () => this.refresh(settings, report));
+            this._scheduler.schedule(settings, (round) => this.refresh(settings, report, round));
         } catch (error) {
             if (!delivered && this._isCurrent(generation)) {
                 this._scheduler.stop();
@@ -324,7 +324,7 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
         this._scheduler.queue(settings, (queuedSettings) => this.schedule(queuedSettings, callback));
     }
 
-    refresh(settings, callback) {
+    refresh(settings, callback, round = {}) {
         if (this._destroyed) {
             return;
         }
@@ -354,7 +354,7 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
             return;
         }
         this._reading_repository.refresh(location,
-            () => this._isCurrent(generation), report);
+            () => this._isCurrent(generation), report, null, round.maxAgeSeconds);
     }
 
     _refreshReporter(settings, callback) {
@@ -363,7 +363,7 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
             (reading, error, provider) => {
                 // which failures are worth retrying, and the one line the
                 // ceiling is worth, are the shared consumer's policy
-                this._settleRefresh(error, () => this.refresh(settings, callback));
+                this._settleRefresh(error, (round) => this.refresh(settings, callback, round));
                 callback(reading, error, provider);
             });
         return (reading, error, provider, place, readingAt) => {

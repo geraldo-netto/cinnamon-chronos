@@ -586,7 +586,8 @@ test("the default weather graph shares one reading repository", () => {
 
     assert.equal(panel._reading_repository, repository);
     assert.equal(cities._reading_repository, repository);
-    assert.equal(repository._cache_milliseconds, 60 * 1000, "T1319: a join window, not a refresh period");
+    assert.equal(repository._cache_milliseconds, (Weather.REFRESH_SECONDS - Weather.RETRY_SECONDS) * 1000,
+        "T1330: edit-driven reschedules reuse readings for nearly a period");
     assert.equal(repository.locationResolver._language,
         rootModules.localeQuery.messageLanguage,
         "the composition root supplies the live session language");
@@ -682,7 +683,9 @@ test("T1319: a later round is never answered by an earlier round's reading", (t)
         forecasts++;
         done({ condition: "☀", temperatureC: 20 }, "", "Open-Meteo", "America/Lima");
     } };
-    const ask = () => repository.refresh("Lima", () => true, () => {});
+    // a periodic round asks with the scheduler's bound on reuse
+    const periodic = Weather.LATER_ROUND_READING_AGE_SECONDS;
+    const ask = () => repository.refresh("Lima", () => true, () => {}, null, periodic);
 
     ask();
     now += 30 * 1000;
@@ -691,6 +694,38 @@ test("T1319: a later round is never answered by an earlier round's reading", (t)
     now += (Weather.REFRESH_SECONDS - 33 - 30) * 1000;
     ask();
     assert.equal(forecasts, 2, "33 s into one round, asked again 1767 s later: fetched");
+    repository.destroy();
+});
+
+// T1330: the T1319 bound applies to periodic rounds only; an edit-driven
+// reschedule (a clock added or removed) answers unchanged cities from fresh
+// readings instead of refetching every city.
+test("T1330: changing the clock list fetches only the city that is new", (t) => {
+    const lifecycleModule = require(path.join(APPLET_DIR, "6.0", "appletLifecycle.js"));
+    let now = 1_000_000;
+    t.mock.method(Date, "now", () => now);
+    const repository = lifecycleModule.DEFAULT_FACTORIES.weatherRepository();
+    const asked = [];
+    repository.locationResolver = { resolve: (location, _isCurrent, done) => done({ name: location,
+        latitude: 10, longitude: 10, timezone: "UTC" }, ""), forget() {}, placeFor: () => null };
+    repository.forecastResolver = { refresh: (place, _isCurrent, done) => {
+        asked.push(place.name);
+        done({ condition: "☀", temperatureC: 20 }, "", "Open-Meteo", "UTC");
+    } };
+    const cities = lifecycleModule.DEFAULT_FACTORIES.cityWeatherProvider(repository,
+        { isOnline: () => true, onChanged() {}, destroy() {} });
+    const clocks = (...names) => ({ showWeather: true, units: "si", cities: names });
+
+    cities.schedule(clocks("Tokyo", "Rome", "Lima"), () => {});
+    const first = asked.length;
+    assert.equal(first, 3);
+    now += 120 * 1000;
+    cities.schedule(clocks("Tokyo", "Rome", "Lima", "Oslo"), () => {});
+    assert.equal(asked.length - first, 1, "adding a clock asks for that city only");
+    now += 120 * 1000;
+    cities.schedule(clocks("Tokyo", "Rome", "Lima"), () => {});
+    assert.equal(asked.length - first, 1, "removing a clock asks for nothing");
+    cities.destroy();
     repository.destroy();
 });
 

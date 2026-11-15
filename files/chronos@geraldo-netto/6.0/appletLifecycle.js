@@ -17,6 +17,7 @@ const Mainloop = imports.mainloop;
 const Settings = imports.ui.settings;
 const EventsManagerModule = require("./eventsManager");
 const Weather = require("./weather");
+const WeatherFormat = require("./weatherFormat");
 const CityWeather = require("./cityWeather");
 const Holidays = require("./holidays");
 const SettingsFacade = require("./settingsFacade");
@@ -229,8 +230,6 @@ class AppletSettingsBinder {
 // two resolvers and a live Soup session. The wiring lived in four files'
 // parameter lists, and no test could reach into it.
 //
-const READING_JOIN_SECONDS = 60;
-
 // The popup shows minutes, so a zone change is noticed within one (T1315).
 const LOCAL_ZONE_CHECK_SECONDS = 60;
 
@@ -248,14 +247,12 @@ const DEFAULT_FACTORIES = {
         WorldclockData.timezoneFromIdentifier(WorldclockData.LOCAL_TIMEZONE)),
     scheduleZoneCheck: (callback) => Mainloop.timeout_add_seconds(LOCAL_ZONE_CHECK_SECONDS, callback),
     cancelZoneCheck: (id) => Mainloop.source_remove(id),
-    // The shared readings are a join window, not a second refresh period: a
-    // panel and a city asking for the same place moments apart share one
-    // answer, and no periodic round is answered by an earlier round. Readings
-    // age from their own request while rounds run from their start, so any
-    // longer lifetime let a city queued late in one round be answered by its
-    // own old reading in the next (T1300, T1319).
+    // A reading is reused for less than one refresh period, so an edit-driven
+    // reschedule answers unchanged places from it (T1330); periodic and retry
+    // rounds ask for younger readings than that themselves (weatherScheduler,
+    // T1300, T1319).
     weatherRepository: () => new Weather.WeatherReadingRepository({
-        cacheSeconds: READING_JOIN_SECONDS,
+        cacheSeconds: WeatherFormat.REFRESH_SECONDS - WeatherFormat.RETRY_SECONDS,
         language: LocaleQuery.messageLanguage
     }),
     weatherProvider: (repository, networkState) => new Weather.WeatherProvider({

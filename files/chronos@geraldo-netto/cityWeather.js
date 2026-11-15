@@ -240,7 +240,7 @@ var CityWeatherProvider = class CityWeatherProvider extends WeatherConsumer.Weat
     // tick. The backoff, its ceiling and its jitter are the scheduler's, and
     // the one line the ceiling is worth is the shared consumer's.
     _retry(settings, callback) {
-        this._retryFailedRefresh(() => this.refresh(settings, callback));
+        this._retryFailedRefresh((round) => this.refresh(settings, callback, round));
     }
 
     // What the cities are read from: the clock list, and whether weather is on at
@@ -289,10 +289,10 @@ var CityWeatherProvider = class CityWeatherProvider extends WeatherConsumer.Weat
         // to re-read: a clock list of built-ins only, or weather switched off,
         // arms no timer — that is what isActive() tells it.
         this._startRequest();
-        this._scheduler.schedule(settings, () => this.refresh(settings, callback));
+        this._scheduler.schedule(settings, (round) => this.refresh(settings, callback, round));
     }
 
-    refresh(settings, callback) {
+    refresh(settings, callback, { maxAgeSeconds } = {}) {
         if (this._destroyed) {
             return;
         }
@@ -320,7 +320,8 @@ var CityWeatherProvider = class CityWeatherProvider extends WeatherConsumer.Weat
 
         // the round is done when every city has answered one way or the other;
         // if any of them failed, the round failed and is worth retrying
-        const round = { outstanding: cities.length, failed: 0, changed: false, completed: false, settings, queue: cities.slice() };
+        const round = { outstanding: cities.length, failed: 0, changed: false, completed: false, settings,
+            queue: cities.slice(), maxAgeSeconds };
         // start the next queued city; _cityDone calls this again as each frees a
         // slot, so at most GEOCODE_CONCURRENCY chains run at once
         round.pump = () => this._pumpRound(round, generation, callback);
@@ -466,7 +467,7 @@ var CityWeatherProvider = class CityWeatherProvider extends WeatherConsumer.Weat
             () => this._isCurrent(generation),
             (reading, forecastError, provider, place, readingAt) =>
                 this._cityForecastResolved(city, generation, callback, round,
-                    { reading, forecastError, provider, readingAt }), city.hint);
+                    { reading, forecastError, provider, readingAt }), city.hint, round.maxAgeSeconds);
     }
 
     _cityForecastResolved(city, generation, callback, round, answer) {

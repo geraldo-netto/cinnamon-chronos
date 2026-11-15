@@ -923,3 +923,21 @@ test("T1238: notification exception cannot cancel its replacement request", () =
     }
     assert.equal(timers.size, 0);
 });
+
+test("T1330: only periodic and retry rounds bound how old a reused reading may be", () => {
+    const Weather = loadWeather();
+    const timers = [];
+    const scheduler = new Weather.WeatherRefreshScheduler({
+        scheduleTimer: (seconds, callback) => timers.push(callback),
+        random: () => 0
+    });
+    const rounds = [];
+    const refresh = (round) => rounds.push(round.maxAgeSeconds);
+    scheduler.schedule({ showWeather: true, location: "Rome" }, refresh);
+    timers[0]();
+    scheduler.retry(refresh);
+    timers.at(-1)();
+    assert.deepEqual(rounds, [undefined, Weather.LATER_ROUND_READING_AGE_SECONDS,
+        Weather.LATER_ROUND_READING_AGE_SECONDS],
+    "an edit-driven first round may reuse a fresh reading; later rounds may not reuse an earlier round's");
+});
