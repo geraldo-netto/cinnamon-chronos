@@ -71,7 +71,7 @@ function makeFile(filePath) {
         query_info_finish() {
             const stats = fs.lstatSync(filePath);
             return { get_size: () => stats.size,
-                get_file_type: () => stats.isFile() ? 1 : stats.isSymbolicLink() ? 2 : 4 };
+                get_file_type: () => stats.isFile() ? 1 : stats.isSymbolicLink() ? 3 : 4 };
         },
         // Gio's async read, as used by readJsonFileAsync: the applet must not
         // read the cache synchronously on the compositor thread
@@ -150,7 +150,7 @@ function loadHolidays(options = {}) {
             Gio: {
                 FileCreateFlags: { NONE: 0 },
                 FileQueryInfoFlags: { NONE: 0, NOFOLLOW_SYMLINKS: 1 },
-                FileType: { REGULAR: 1, SYMBOLIC_LINK: 2, SPECIAL: 4 },
+                FileType: { REGULAR: 1, DIRECTORY: 2, SYMBOLIC_LINK: 3, SPECIAL: 4 },
                 file_new_for_path(filePath) {
                     return makeFile(filePath);
                 },

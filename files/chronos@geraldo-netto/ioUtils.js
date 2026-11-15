@@ -230,8 +230,31 @@ function _readJsonFileAsync(file, callback) {
     }
 }
 
+// The type check above and the open below are two calls, and Gio offers no
+// O_NOFOLLOW | O_NONBLOCK open to make them one (T1340). A symlink swapped in
+// between only reads another file of the same user, which is then validated
+// as cache JSON like any other; a FIFO swapped in parks Gio's worker in an
+// open that never returns. The deadline settles that read empty so the file's
+// queue moves on; the parked open's late answer, if any, is ignored.
+var CACHE_READ_DEADLINE_SECONDS = 10; // NOSONAR [S3504] -- GJS importer export
+
 function _loadCacheFile(file, callback) {
+    let settled = false;
+    let deadline = 0;
+    const settle = (data, etag = null) => {
+        if (settled) return;
+        settled = true;
+        if (deadline > 0) GLib.source_remove(deadline);
+        deadline = 0;
+        callback(data, etag);
+    };
     try {
+        deadline = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, CACHE_READ_DEADLINE_SECONDS, () => {
+            deadline = 0;
+            Diagnostics.logSafely("log", "the holiday cache file did not open in time; reading it as empty");
+            settle({});
+            return GLib.SOURCE_REMOVE;
+        });
         file.load_contents_async(null, (source, result) => {
             let data = {};
             let etag = null;
@@ -244,11 +267,11 @@ function _loadCacheFile(file, callback) {
             } catch (e) {
                 Diagnostics.logSafely("logError", e);
             }
-            callback(data, etag);
+            settle(data, etag);
         });
     } catch (e) {
         Diagnostics.logSafely("logError", e);
-        callback({});
+        settle({});
     }
 }
 
@@ -793,6 +816,7 @@ if (typeof module !== "undefined") {
         decodeUtf8,
         HTTP_TIMEOUT_SECONDS,
         HTTP_DEADLINE_SECONDS,
+        CACHE_READ_DEADLINE_SECONDS,
         MAX_RESPONSE_BYTES,
         MAX_CACHE_FILE_BYTES,
         httpGetJson,

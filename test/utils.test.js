@@ -127,7 +127,7 @@ function loadUtils(options = "") {
             Gio: {
                 FileCreateFlags: { NONE: 0, REPLACE_DESTINATION: 2 },
                 FileQueryInfoFlags: { NONE: 0, NOFOLLOW_SYMLINKS: 1 },
-                FileType: { REGULAR: 1, SYMBOLIC_LINK: 2, SPECIAL: 4 },
+                FileType: { REGULAR: 1, DIRECTORY: 2, SYMBOLIC_LINK: 3, SPECIAL: 4 },
                 Cancellable: LocaleCancellable,
                 BufferedOutputStream: {
                     new_sized(raw) {
@@ -497,6 +497,35 @@ test("T1333: a cache path that is not a regular file is never read", () => {
         assert.deepEqual(replies, [{}]);
         assert.equal(flags, global.imports.gi.Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, "a symlink is not followed");
     }
+});
+
+test("T1340: a cache read that never returns settles at its deadline and frees the queue", () => {
+    const utils = loadIoUtils();
+    const deadlines = [];
+    const removed = [];
+    global.imports.gi.GLib.SOURCE_REMOVE = false;
+    global.imports.gi.GLib.source_remove = (id) => removed.push(id);
+    global.imports.gi.GLib.timeout_add_seconds = (_priority, seconds, callback) => deadlines.push({ seconds, callback });
+    const pending = [];
+    const file = deferredCacheFile(pending);
+    let late = null;
+    // a FIFO swapped in after the type check: the open inside Gio never returns
+    file.load_contents_async = (_cancellable, callback) => { late = callback; };
+    const replies = [];
+    utils.readJsonFileAsync(file, (data) => replies.push(["first", data]));
+    utils.readJsonFileAsync(file, (data) => replies.push(["second", data]));
+    while (pending.length) pending.shift()();
+    assert.deepEqual(replies, []);
+    assert.equal(deadlines.length, 1);
+    assert.equal(deadlines[0].seconds, utils.CACHE_READ_DEADLINE_SECONDS);
+    assert.equal(deadlines[0].callback(), false);
+    assert.deepEqual(replies, [["first", {}]]);
+    file.load_contents_async = (_cancellable, callback) => pending.push(() => callback(file, {}));
+    while (pending.length) pending.shift()();
+    assert.deepEqual(replies, [["first", {}], ["second", {}]], "the queue moved on to the next read");
+    assert.deepEqual(removed, [2], "the answered read cancels its own deadline");
+    late(file, {});
+    assert.equal(replies.length, 2, "a read that returns after its deadline is ignored");
 });
 
 test("cache read failures settle once even when their diagnostics fail", () => {
