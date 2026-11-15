@@ -27,7 +27,7 @@ from xapp.SettingsWidgets import ComboBox
 # substring matcher, one process-wide timezone index, the completion wiring
 # and their small reusable accessibility/error affordances.
 from chronos_settings_i18n import report_pending_warnings
-from chronos_text import diagnostic_text
+from chronos_text import diagnostic_text, trim_text
 from chronos_timezone_data import (
     completion_key,
     TimezoneResolver,
@@ -159,6 +159,12 @@ class OptionLabelComboBox(ComboBox, JSONSettingsBackend):
         if self._closed:
             return
         value = self.get_value()
+        # the runtime reads a region trimmed and lowercased (holidayConstants
+        # listedRegion), so that is the value kept, not one healed away (T1305)
+        if self.key.startswith("region_") and isinstance(value, str) and \
+                trim_text(value).lower() in self.option_map and trim_text(value).lower() != value:
+            value = trim_text(value).lower()
+            self.set_value(value)
         if (not isinstance(value, str) or
                 (value not in self.option_map and self.default in self.option_map)):
             self.set_value(self.default)

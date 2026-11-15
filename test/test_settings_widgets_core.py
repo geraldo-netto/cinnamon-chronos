@@ -204,6 +204,19 @@ class SettingsWidgetsTest(unittest.TestCase):
                 self.assertEqual(widget.content_widget.get_active_iter(), widget.option_map["si"])
                 self.assertEqual(widget.content_widget.get_accessible().name, "SI")
 
+    def test_t1305_a_region_the_runtime_reads_is_kept_in_its_canonical_form(self):
+        info = {"default": "global", "options": {"Nationwide only": "global", "Bayern": "by"}}
+        for stored in (" BY ", "By", "\ufeffby\n"):
+            with self.subTest(stored=stored):
+                settings = FakeSettings({"region_deu": stored})
+                widget = self.module.common.OptionLabelComboBox(info, "region_deu", settings)
+                self.assertEqual(settings.values["region_deu"], "by", "listedRegion reads it as by")
+                self.assertEqual(widget.content_widget.get_active_iter(), widget.option_map["by"])
+        settings = FakeSettings({"weather-units": " SI "})
+        self.module.common.OptionLabelComboBox({"default": "imperial", "options": {"SI": "si", "Imperial": "imperial"}},
+                                               "weather-units", settings)
+        self.assertEqual(settings.values["weather-units"], "imperial", "only region keys are canonicalized")
+
     def test_error_state_tolerates_a_widget_without_style_context(self):
         self.assertIsNone(self.module.set_error_state(object(), True))
 
