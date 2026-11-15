@@ -243,6 +243,37 @@ for (const owner of ["selectedDay", "external", "none"]) {
     });
 }
 
+for (const owner of ["heading", "emptyButton", "row"]) {
+    test(`T1291 the calendar service going away moves ${owner} focus out of the agenda first`, t => {
+        const column = { contains: (actor) => actor !== null && actor.inAgenda === true };
+        const actors = { heading: { inAgenda: true }, emptyButton: { inAgenda: true },
+            row: { inAgenda: true }, selectedDay: {} };
+        let focus = actors[owner];
+        let active = true;
+        const changes = [];
+        const originalStage = global.stage;
+        global.stage = { get_key_focus: () => focus };
+        t.after(() => { global.stage = originalStage; });
+        const coordinator = new CoordinatorModule.AppletEventListCoordinator({
+            manager: { is_active: () => active, disableIfOff() {}, select_date() {} },
+            eventList: () => ({ actor: column, set_reporting_enabled() {},
+                set_unavailable: (value) => changes.push(["unavailable", value, focus]) }),
+            selectedDate: () => "selected",
+            focusSelectedDay() { changes.push(["focus"]); focus = actors.selectedDay; },
+            guard: (_source, callback) => callback()
+        });
+        coordinator.update(true);
+        changes.length = 0;
+        focus = actors[owner];
+
+        active = false;
+        coordinator.update(true);
+
+        assert.deepEqual(changes, [["focus"], ["unavailable", true, actors.selectedDay]],
+            "focus reaches the calendar before the agenda's launchers stop taking it");
+    });
+}
+
 test("T1162 showing events preserves focus inside the agenda", t => {
     const { applet, state, actors } = agendaVisibilityFixture(t, "heading");
     applet.show_events = true;

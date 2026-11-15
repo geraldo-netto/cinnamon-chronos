@@ -174,10 +174,12 @@ class AppletEventListCoordinator {
         }
         const active = this.manager.is_active();
         const enabled = Boolean(showEvents);
-        if (!enabled) {
+        if (!enabled || !active) {
             const focus = global.stage?.get_key_focus();
             if (focus && list.actor.contains(focus)) {
-                // Hiding a focused column drops focus to the stage and closes the popup.
+                // Hiding a focused column, or making its heading and empty-state
+                // launcher unfocusable when the calendar service goes away, drops
+                // focus to the stage and closes the popup (T1162, T1291).
                 this.focusSelectedDay();
             }
         }

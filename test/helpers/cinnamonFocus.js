@@ -91,6 +91,38 @@
         () => null, true);
     }
 
+    // T1291: the calendar service going away makes the heading and empty-state
+    // launcher unfocusable while the agenda stays visible
+    async function loseService(name, target, data) {
+        await prepare();
+        list.set_events(data(), false);
+        await settleRows();
+        applet._calendar.focusSelectedDay();
+        const selectedDay = global.stage.get_key_focus();
+        target().grab_key_focus();
+        assert(global.stage.get_key_focus() === target(), `${name}: initial focus is assigned`);
+        const manager = applet._eventListCoordinator.manager;
+        const isActive = manager.is_active;
+        manager.is_active = () => false;
+        try {
+            applet._eventListCoordinator.update(true);
+            await nextTurn();
+            assert(list.actor.visible, `${name}: agenda stays visible`);
+            assert(applet.menu.isOpen, `${name}: popup remains open`);
+            assert(global.stage.get_key_focus() === selectedDay, `${name}: focus reaches the selected day`);
+        } finally {
+            manager.is_active = isActive;
+            list.set_unavailable(false);
+        }
+        checks.push(name);
+    }
+
+    async function checkServiceLoss() {
+        await loseService("T1291 focused heading", () => list.selected_date_label, () => null);
+        await loseService("T1291 focused empty button", () => list.no_events_button, () => null);
+        await loseService("T1291 focused event", () => list.rows[0].actor, () => agenda(1));
+    }
+
     async function checkHeader() {
         applet.menu.open(false);
         await nextTurn();
@@ -171,6 +203,7 @@
                 "T1161: incoming events preserve calendar focus");
             checks.push("T1161 external focus");
             await checkHiding();
+            await checkServiceLoss();
             await checkHeader();
             await checkToday(imports.gi.Clutter.KEY_Return, "T1172 Today Enter");
             await checkToday(imports.gi.Clutter.KEY_space, "T1172 Today Space");
