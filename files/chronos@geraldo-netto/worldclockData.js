@@ -80,8 +80,8 @@ var INVALID_TIMEZONE_TEXT = _("Invalid timezone"); // NOSONAR [S3504] -- GJS imp
 var LOCAL_TIME_TEXT = _("Local time"); // NOSONAR [S3504] -- GJS importer export
 
 // new_identifier landed in GLib 2.68 and answers null for an identifier it does
-// not know, which is what tells an invalid zone from a valid one. Cinnamon 5.4 —
-// the oldest release this applet loads on — ships GLib 2.72, so the old
+// not know, which is what tells an invalid zone from a valid one. Cinnamon 6.6 —
+// the only release this applet loads on — ships with GLib 2.80, so the old
 // TimeZone.new() path (which silently answers UTC for an unknown zone, and had
 // to be caught by comparing the resolved identifier) was unreachable.
 function timezoneFromIdentifier(timezone) {

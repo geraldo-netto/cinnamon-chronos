@@ -320,11 +320,11 @@ var HolidayService = class HolidayService { // NOSONAR [S3504] -- GJS importer e
 
     // An adapter can name one of the app's own failure states rather than
     // return a payload — IsoHolidayServiceAdapter answers SERVICE_UNAVAILABLE
-    // for a country it does not cover. Funnelling every data.error through
-    // INVALID_RESPONSE told the user "Holiday data unavailable", a payload
-    // problem, for what is a reachability problem: switch from a covered
-    // country to one absent from OPEN_HOLIDAYS_COUNTRIES and the ordering in
-    // holidayAdapters puts that synthetic error first.
+    // for a place it has no code for. The chain no longer asks a provider that
+    // declines the place (T1286, T1310), but an adapter-named state still means
+    // what it says: funnelling every data.error through INVALID_RESPONSE told
+    // the user "Holiday data unavailable", a payload problem, for what is a
+    // reachability problem.
     _rejectHolidayData(params, reported) {
         this._status.lastError = HolidayConstants.isHolidayErrorCode(reported) ?
             reported : HOLIDAY_ERRORS.INVALID_RESPONSE;

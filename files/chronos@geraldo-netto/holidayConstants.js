@@ -254,8 +254,9 @@ function countryFromIso2(code) {
     return ISO2_TO_COUNTRY[code.trim().toUpperCase()] || "";
 }
 
-// Regions every service answers: Enrico by key, OpenHolidays and Nager.Date by
-// the ISO 3166-2 code.
+// Regions Enrico answers by key and Nager.Date by the ISO 3166-2 code;
+// OpenHolidays answers them only for the countries it covers, and of these it
+// covers none of aus, can, gbr, nzl or usa.
 var ISO_REGION_TO_SUBDIVISION = { // NOSONAR [S3504] -- GJS importer export
     aus: {
         act: "AU-ACT",

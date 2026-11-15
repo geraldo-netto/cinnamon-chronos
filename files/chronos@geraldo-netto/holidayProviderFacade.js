@@ -12,7 +12,7 @@
 
 // The calendar-facing provider contract and its source registry. The facade
 // narrows HolidayService to place selection and month retrieval; the aggregate
-// composes country, religious and installed calendar adapters through that same
+// composes country, religious and imported calendar adapters through that same
 // contract. File access and HTTP remain in the injected loader and providers.
 
 const IS_NODE = typeof process !== "undefined" &&

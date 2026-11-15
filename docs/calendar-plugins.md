@@ -28,7 +28,7 @@ line breaks between same-day names are preserved.
 
 The existing country selector remains the primary public-holiday calendar.
 **Additional country calendars** adds independently enabled countries and regions.
-Choose **Nationwide only** or a named region such as Massachusetts or Bavaria.
+Choose **Nationwide only** or a named region such as Massachusetts or Bayern.
 Changing the country resets the region to Nationwide only; regional choices
 follow the selected country. The list shows region names, not internal codes.
 Each country/region pair has its own provider and cache. Up to 16 additional pairs

@@ -289,7 +289,7 @@ function loadWorldclocks(options = {}) {
             GLib: {
                 get_language_names: () => ["C"],
                 get_monotonic_time: () => 1000000,
-                // GLib >= 2.68, which is what Cinnamon 5.4 ships: new_identifier
+                // GLib >= 2.68, which Cinnamon 6.6 ships with: new_identifier
                 // answers null for a zone it does not know. The pre-2.68
                 // TimeZone.new() path the applet used to carry is gone.
                 TimeZone: {

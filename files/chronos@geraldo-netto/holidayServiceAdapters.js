@@ -354,7 +354,8 @@ var IsoHolidayServiceAdapter = class IsoHolidayServiceAdapter { // NOSONAR [S350
             .filter((holiday) => holiday !== null);
     }
 
-    // the ISO subdivisions are every service's; OpenHolidays overrides this
+    // Nager.Date answers the ISO subdivisions and declines OpenHolidays' own;
+    // OpenHolidays overrides this with the countries it covers
     answersRegion(country, region) {
         return !HolidayConstants.openHolidaysOnlyRegion(country, region);
     }
@@ -614,8 +615,10 @@ var OpenHolidaysServiceAdapter = class OpenHolidaysServiceAdapter extends IsoHol
     }
 };
 
-// The one place that fixes the default provider order: Enrico primary, then
-// OpenHolidays and Nager.Date. A caller that wants a live HTTP
+// Fixes the registration order: Enrico primary, then OpenHolidays and
+// Nager.Date. The order a request actually tries is the chain's
+// _orderedProviders, which drops providers that decline the place and puts
+// the nationwide leader first. A caller that wants a live HTTP
 // loader injects the adapters; the defaults here stay loader-less.
 //
 // The chain uses the record contract for one thing — deciding whether a

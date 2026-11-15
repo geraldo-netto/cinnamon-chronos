@@ -51,7 +51,7 @@ def country_refusal_reason(value):
 class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBackend):
     """The holiday country, picked from the list or typed into.
 
-    The list is ~100 countries deep. A plain Gtk.ComboBox has no type-ahead at
+    The list is 60 countries deep. A plain Gtk.ComboBox has no type-ahead at
     all, so choosing Zimbabwe meant scrolling to it; and the one key GTK does
     honour on a closed combo cycles the *value*, which on this widget silently
     saves a different country and fires a holiday lookup for it. An entry with a

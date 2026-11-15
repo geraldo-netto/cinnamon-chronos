@@ -1862,12 +1862,11 @@ test("a response filed under the wrong year is refused, not stored under it", ()
 
 // T799: IsoHolidayServiceAdapter signals "I cannot serve this country" with an
 // explicit HOLIDAY_ERRORS member, and _rejectHolidayData funnelled every
-// data.error through one branch that hard-coded INVALID_RESPONSE. Reachable
-// because _last_provider ordering is never reset by setPlace: succeed on a
-// covered country, switch to one absent from OPEN_HOLIDAYS_COUNTRIES, and
-// OpenHolidays runs first and its synthetic error becomes the first failure. The
-// month label then read "Holiday data unavailable" - a payload problem - for
-// what is a reachability problem.
+// data.error through one branch that hard-coded INVALID_RESPONSE. The month
+// label then read "Holiday data unavailable" - a payload problem - for what is a
+// reachability problem. The OpenHolidays case that first surfaced it is gone
+// (T1310: a country it does not cover is not asked), so this drives addData
+// directly to keep any adapter-named state intact.
 test("an adapter's own failure state survives to the label", () => {
     const { HolidayService, HolidayCache, HOLIDAY_ERRORS } = loadHolidays();
     const service = new HolidayService(

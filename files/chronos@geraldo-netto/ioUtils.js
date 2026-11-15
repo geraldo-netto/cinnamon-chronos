@@ -105,7 +105,7 @@ function tooBig(size, limit, what) {
     return true;
 }
 
-// TextDecoder is present in every GJS that ships with Cinnamon 5.4 and in Node,
+// TextDecoder is present in every GJS that ships with Cinnamon 6.6 and in Node,
 // which are the only two hosts this code runs in. The imports.byteArray fallback
 // that used to sit here was a compat shim for a GJS this applet cannot be loaded
 // by — deprecated upstream, and unreachable here.
@@ -145,8 +145,8 @@ function readTextFileCapped(filename, maximumBytes, what = filename) {
 // asynchronously keeps the shell responsive; callers repaint when it lands.
 //
 // There used to be a synchronous readJsonFile beside this, reached only when
-// the file had no load_contents_async — which is to say never: Cinnamon 5.4,
-// the oldest release this applet loads on, ships GLib 2.72, where every
+// the file had no load_contents_async — which is to say never: Cinnamon 6.6,
+// the only release this applet loads on, ships with GLib 2.80, where every
 // Gio.File has it. The only thing that ever took that branch was a test double
 // too thin to have one. Same story for the sync write below.
 // A file that is missing, oversized, corrupt or not an object all mean the same

@@ -4,8 +4,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 // Regenerates the subdivisions only OpenHolidays answers (T1184): the ones its
-// public-holiday rows actually name, beyond the ISO regions all three services
-// answer. It rewrites the generated block in holidayConstants.js and the
+// public-holiday rows actually name, beyond the ISO regions Enrico and
+// Nager.Date answer. It rewrites the generated block in holidayConstants.js and the
 // matching region_<country> choices in the settings schema. Run by hand, like po/makepot; it needs the
 // network, and nothing at build or test time calls the service.
 //
