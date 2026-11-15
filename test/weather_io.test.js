@@ -924,7 +924,7 @@ test("T1238: notification exception cannot cancel its replacement request", () =
     assert.equal(timers.size, 0);
 });
 
-test("T1330/T1336: each kind of round reuses readings by its own rule", () => {
+test("T1330/T1336/T1337: each kind of round reuses readings by its own rule", () => {
     const Weather = loadWeather();
     const timers = [];
     const scheduler = new Weather.WeatherRefreshScheduler({
@@ -947,7 +947,7 @@ test("T1330/T1336: each kind of round reuses readings by its own rule", () => {
     scheduler.schedule(settings, refresh("resume"), true);
     assert.equal(timers.length, 3, "a forced reschedule re-arms from now");
     assert.deepEqual(rounds, [["first", undefined], ["edit", undefined], ["edit", fresh],
-        ["edit", fresh], ["resume", fresh]],
-    "edits may reuse fresh readings; the periodic tick, now with the edited settings, a retry, " +
-        "and a resume or network restore may not (T1319, T1336)");
+        ["edit", undefined], ["resume", fresh]],
+    "edits and retries may reuse fresh readings (T1337); the periodic tick, now with the edited " +
+        "settings, and a resume or network restore may not (T1319, T1336)");
 });

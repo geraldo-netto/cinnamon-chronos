@@ -45,8 +45,9 @@ const WeatherFormat = IS_NODE ?
 
 const REFRESH_SECONDS = WeatherFormat.REFRESH_SECONDS;
 var LATER_ROUND_READING_AGE_SECONDS = 60; // NOSONAR [S3504] -- GJS importer export
-// A round either may reuse a reading that is still fresh (an edit) or must
-// read again (the periodic tick, a retry, a resume, a network restore).
+// A round either may reuse a reading that is still fresh (an edit, a retry:
+// failures are never cached, so a retry refetches only what failed) or must
+// read again (the periodic tick, a resume, a network restore).
 const REUSE_ROUND = Object.freeze({});
 const FRESH_ROUND = Object.freeze({ maxAgeSeconds: LATER_ROUND_READING_AGE_SECONDS });
 const RETRY_SECONDS = WeatherFormat.RETRY_SECONDS;
@@ -205,7 +206,7 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
                 return GLib.SOURCE_REMOVE;
             }
             this._retry_id = 0;
-            this._refreshSafely(refresh, FRESH_ROUND);
+            this._refreshSafely(refresh, REUSE_ROUND);
             return GLib.SOURCE_REMOVE;
         });
         return true;

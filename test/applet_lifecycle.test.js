@@ -763,6 +763,19 @@ test("T1336: a resume rereads a reading an edit would reuse", (t) => {
         "a resume rereads the 20-minute-old readings rather than serving them another period");
 });
 
+test("T1337: retries for a failing city leave the healthy ones alone", (t) => {
+    const { clock, asked, timers, cities, settings } = sharedWeather(t, new Set(["Atlantis"]));
+    cities.schedule(settings("Tokyo", "Rome", "Atlantis"), () => {});
+    for (let attempt = 0; attempt < 4; attempt++) {
+        const retry = timers.at(-1);
+        clock.now += retry.seconds * 1000;
+        retry.callback();
+    }
+    assert.deepEqual(asked.filter((name) => name !== "Atlantis"), ["Tokyo", "Rome"],
+        "each retry refetches only the city that failed");
+    assert.equal(asked.filter((name) => name === "Atlantis").length, 5);
+});
+
 test("bindSystemSignals refetches on logind resume and unsubscribes on destroy", () => {
     const resumed = [];
     const rescheduled = [];
