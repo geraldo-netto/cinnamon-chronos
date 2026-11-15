@@ -18,7 +18,7 @@ const results = JSON.parse(ARGV[1]).map(({ start, end }) => {
         ["boundary", "#abc", "Midnight event", false, unix(start), unix(end), 1] }, 1);
     const index = new modules.eventIndex.EventIndex();
     index.register(event, 1, event.start_date);
-    return { end: event.end.to_unix(), days: Object.keys(index.eventsByDate).map(key =>
+    return { end: event.end.to_unix(), atMidnight: event.ends_at_midnight(), days: Object.keys(index.eventsByDate).map(key =>
         GLib.DateTime.new_from_unix_local(Number(key)).format("%F")) };
 });
 print(JSON.stringify(results));

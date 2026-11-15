@@ -619,3 +619,12 @@ test("fuzz: get_event_list is always a chronologically-consistent permutation", 
         }
     }
 });
+
+test("T1324: a real EventData knows when it ends at midnight", () => {
+    const at = (startUnix, endUnix, allDay = false) =>
+        new EventData(makeVariant({ startUnix, endUnix, allDay }), 0).ends_at_midnight();
+    assert.equal(at(10 * DAY_S + 22 * 3600, 12 * DAY_S), true, "Monday 22:00 to Wednesday 00:00");
+    assert.equal(at(10 * DAY_S + 23 * 3600, 11 * DAY_S + 3600), false, "overnight to 01:00");
+    assert.equal(at(10 * DAY_S, 10 * DAY_S), false, "a zero-length event at midnight");
+    assert.equal(at(10 * DAY_S, 13 * DAY_S, true), false, "all-day events are not timed ends");
+});
