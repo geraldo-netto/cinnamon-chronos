@@ -310,6 +310,18 @@
         checks.push("outlined header buttons");
     }
 
+    // St reserved the breadth of both AUTOMATIC scrollbars although nothing
+    // scrolled: an empty strip above the footer and another beside the columns
+    async function checkNoScrollbarStrip() {
+        layout.reflow({ workAreaWidth: 1920, workAreaHeight: 1080 });
+        await settle();
+        const viewport = layout._viewport.actor;
+        const strip = viewport.height - viewport.get_child().height;
+        const side = viewport.width - viewport.get_child().width;
+        assert(Math.max(strip, side) <= 0, `no empty strip under or beside the popup body (${strip}, ${side}px)`);
+        checks.push("no scrollbar strips around the body");
+    }
+
     async function checkClockAlignment() {
         const clocks = applet._worldclocks;
         assert(clocks.actor.get_accessible_name() === "World clocks",
@@ -368,6 +380,7 @@
             await checkHeaderPlace();
             await checkAgendaWidth();
             checkHeaderButtons();
+            await checkNoScrollbarStrip();
             await checkClockAlignment();
             applet.menu.close(false);
             return { checks, allocations, failures: [] };

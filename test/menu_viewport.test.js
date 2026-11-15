@@ -131,6 +131,15 @@ test("HiDPI large-text popup reserves physical work-area space for its footer", 
     fixture.viewport.destroy();
 });
 
+test("the popup's scrollbars overlay its content instead of reserving space", () => {
+    const fixture = viewportFixture();
+    // St reserves an AUTOMATIC bar's breadth even when nothing scrolls
+    assert.equal(fixture.viewport.actor.overlay_scrollbars, true);
+    assert.equal(fixture.viewport.actor.hscrollbar_policy, global.imports.gi.St.PolicyType.AUTOMATIC);
+    assert.equal(fixture.viewport.actor.vscrollbar_policy, global.imports.gi.St.PolicyType.AUTOMATIC);
+    fixture.viewport.destroy();
+});
+
 test("keyboard focus reveals both scroll axes without moving focus or content", () => {
     const fixture = viewportFixture();
     fixture.stage.callback();

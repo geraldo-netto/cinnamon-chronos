@@ -54,10 +54,15 @@ class MenuViewport {
     }
 
     _build(content) {
+        // Overlay bars: St reserves an AUTOMATIC bar's breadth whether or not
+        // it is shown, which left an empty strip under the columns and another
+        // beside them on every popup that fits the screen. Overlaid, a bar
+        // takes no space and is drawn only when the popup really overflows.
         this.actor = new St.ScrollView({
             style_class: "calendar-body-viewport",
             hscrollbar_policy: St.PolicyType.AUTOMATIC,
             vscrollbar_policy: St.PolicyType.AUTOMATIC,
+            overlay_scrollbars: true,
             clip_to_allocation: true,
             x_expand: true
         });
