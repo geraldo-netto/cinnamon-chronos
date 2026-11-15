@@ -1700,3 +1700,29 @@ test("T1298: nationwide holidays in a region country come from Nager.Date first"
         "nationwide is Nager.Date's first, even right after Enrico answered");
     assert.equal(answers[2][0], "Enrico", "a country without regions keeps Enrico first");
 });
+
+// T1299: Enrico carries a substitute day inside its holiday's row (live 2026:
+// UK Boxing Day, Saturday 26 December, observed Monday 28 December).
+function enricoDay(day, month, year) {
+    return { day, month, year, dayOfWeek: new Date(Date.UTC(year, month - 1, day)).getUTCDay() || 7 };
+}
+
+test("T1299: an Enrico substitute day off is marked on its own date", () => {
+    const { EnricoServiceAdapter, HolidayRecordContract } = loadHolidays();
+    const adapter = new EnricoServiceAdapter(() => {});
+    const record = new HolidayRecordContract("en");
+    const boxing = { date: enricoDay(26, 12, 2026), observedOn: enricoDay(28, 12, 2026),
+        name: [{ lang: "en", text: "Boxing Day" }], holidayType: "public_holiday" };
+    const elsewhere = { date: enricoDay(1, 1, 2026), observedOn: enricoDay(31, 12, 2025),
+        name: [{ lang: "en", text: "New Year's Day" }], holidayType: "public_holiday" };
+    const rows = adapter.translateResponse([boxing, elsewhere], { year: 2026 });
+
+    assert.equal(record.validResponse(rows, 2026), true, "a substitute in another year cannot spoil the year");
+    const days = rows.flatMap((holiday) => record.expandHoliday(holiday, "global"))
+        .map((single) => [`${single.month}/${single.day}`, single.name, single.flags]);
+    assert.deepEqual(days, [
+        ["12/26", "Boxing Day", ["public_holiday"]],
+        ["12/28", "Boxing Day", ["public_holiday"]],
+        ["1/1", "New Year's Day", ["public_holiday"]]
+    ]);
+});

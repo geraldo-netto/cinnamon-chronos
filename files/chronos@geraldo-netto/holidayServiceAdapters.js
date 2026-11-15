@@ -150,12 +150,30 @@ var EnricoServiceAdapter = class EnricoServiceAdapter { // NOSONAR [S3504] -- GJ
         return translated;
     }
 
-    translateResponse(data) {
+    // A substitute day off arrives inside its holiday's row as observedOn and
+    // is marked as an entry of its own on that date, under the same name
+    // (T1299). Every one Enrico reports lands in its holiday's year; one that
+    // did not could not be kept in this year's answer, and the year it lands
+    // in never carries it, so it is left out.
+    _observedHoliday(holiday, translated, year) {
+        const observed = holiday && holiday.observedOn;
+        if (!translated || !observed || typeof observed !== "object" || observed.year !== year ||
+            (observed.day === holiday.date?.day && observed.month === holiday.date?.month)) {
+            return [];
+        }
+        return [{ date: { day: observed.day, month: observed.month, year: observed.year },
+            name: translated.name, flags: translated.flags }];
+    }
+
+    translateResponse(data, params = {}) {
         if (!Array.isArray(data)) {
             return data;
         }
 
-        return data.map((holiday) => this._translateHoliday(holiday));
+        return data.flatMap((holiday) => {
+            const translated = this._translateHoliday(holiday);
+            return [translated].concat(this._observedHoliday(holiday, translated, params.year));
+        });
     }
 
     answersRegion(country, region) {
