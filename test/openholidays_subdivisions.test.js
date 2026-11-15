@@ -145,3 +145,16 @@ test("T1184: a full run writes the module and the schema from the service's answ
         fs.rmSync(root, { recursive: true, force: true });
     }
 });
+
+// T1354: the generator kept the region tooltip from before e16ded5, so a rerun
+// that created a region key dropped its privacy sentence
+test("T1354: a generated region setting matches every region setting in the schema", async () => {
+    const { regionSetting } = await generator();
+    const schema = JSON.parse(fs.readFileSync(path.join(APPLET, "6.0", "settings-schema.json"), "utf8"));
+    const keys = Object.keys(schema).filter((key) => key.startsWith("region_"));
+    assert.ok(keys.length > 0);
+    for (const key of keys) {
+        const country = key.slice("region_".length);
+        assert.deepEqual(regionSetting(country, schema[key].options), schema[key], key);
+    }
+});

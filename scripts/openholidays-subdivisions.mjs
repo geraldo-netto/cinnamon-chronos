@@ -22,7 +22,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const APPLET = path.join(ROOT, "files", "chronos@geraldo-netto");
 const API = "https://openholidaysapi.org";
 const REGION_TOOLTIP = "Region whose public holidays are marked, on top of the national ones. " +
-    "Choose Nationwide only to mark just the holidays that apply nationwide.";
+    "Choose Nationwide only to mark just the holidays that apply nationwide. " +
+    "The region is sent to the holiday services along with the country.";
 
 function englishOrFirst(texts) {
     const list = Array.isArray(texts) ? texts : [];
@@ -224,4 +225,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 }
 
 export { countrySubdivisions, indexSubdivisions, main, optionLabel, referencedCodes, regionKey,
-    renderBlock, replaceBlock, updateSchema };
+    regionSetting, renderBlock, replaceBlock, updateSchema };
