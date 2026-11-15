@@ -202,7 +202,7 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
         }
     }
 
-    schedule(settings, callback) {
+    schedule(settings, callback, force = false) {
         if (this._destroyed) {
             return;
         }
@@ -225,7 +225,7 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
         // Pending notification can close, stop or supersede this request.
         // Only its exact owner may admit the periodic refresh afterward.
         if (!this._isCurrent(generation)) return;
-        this._admitSchedule(settings, callback, generation);
+        this._admitSchedule(settings, callback, generation, force);
     }
 
     // Try again: the same bounded schedule() path — one periodic timer, the
@@ -242,14 +242,14 @@ var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsu
         return true;
     }
 
-    _admitSchedule(settings, callback, generation) {
+    _admitSchedule(settings, callback, generation, force) {
         let delivered = false;
         const report = (...args) => {
             delivered = true;
             callback(...args);
         };
         try {
-            this._scheduler.schedule(settings, (round) => this.refresh(settings, report, round));
+            this._scheduler.schedule(settings, (round) => this.refresh(settings, report, round), force);
         } catch (error) {
             if (!delivered && this._isCurrent(generation)) {
                 this._scheduler.stop();

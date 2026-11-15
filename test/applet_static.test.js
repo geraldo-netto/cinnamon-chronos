@@ -408,7 +408,7 @@ test("applets surface weather provider failures", () => {
     assert.match(panelStatus, /function markedWeatherError\(error\)/);
     assert.match(panelStatus, /return text \? WeatherFormat\.WEATHER_ERROR_MARKER \+ " " \+ text : "";/);
     assert.match(source("6.0/weatherText.js"), /_\("Set a weather location"\)/);
-    assert.match(coordinators, /this\.weatherProvider\.schedule\(this\._request\(\), this\.setStatus\.bind\(this\)\);/);
+    assert.match(coordinators, /this\.weatherProvider\.schedule\(this\._request\(\), this\.setStatus\.bind\(this\), force\);/);
     assert.match(coordinators, /this\.weatherProvider\.queue\(this\._request\(\), this\.setStatus\.bind\(this\)\);/);
 });
 

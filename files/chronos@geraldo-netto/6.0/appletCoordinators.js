@@ -43,7 +43,7 @@ class AppletWeatherCoordinator {
     }
 
     schedule({ force = false } = {}) {
-        this.weatherProvider.schedule(this._request(), this.setStatus.bind(this));
+        this.weatherProvider.schedule(this._request(), this.setStatus.bind(this), force);
         this.scheduleCities(force);
     }
 

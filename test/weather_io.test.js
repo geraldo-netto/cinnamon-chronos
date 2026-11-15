@@ -924,20 +924,30 @@ test("T1238: notification exception cannot cancel its replacement request", () =
     assert.equal(timers.size, 0);
 });
 
-test("T1330: only periodic and retry rounds bound how old a reused reading may be", () => {
+test("T1330/T1336: each kind of round reuses readings by its own rule", () => {
     const Weather = loadWeather();
     const timers = [];
     const scheduler = new Weather.WeatherRefreshScheduler({
-        scheduleTimer: (seconds, callback) => timers.push(callback),
+        scheduleTimer: (seconds, callback) => timers.push({ seconds, callback }),
+        removeTimer() {},
         random: () => 0
     });
     const rounds = [];
-    const refresh = (round) => rounds.push(round.maxAgeSeconds);
-    scheduler.schedule({ showWeather: true, location: "Rome" }, refresh);
-    timers[0]();
-    scheduler.retry(refresh);
-    timers.at(-1)();
-    assert.deepEqual(rounds, [undefined, Weather.LATER_ROUND_READING_AGE_SECONDS,
-        Weather.LATER_ROUND_READING_AGE_SECONDS],
-    "an edit-driven first round may reuse a fresh reading; later rounds may not reuse an earlier round's");
+    const settings = { showWeather: true, location: "Rome" };
+    const refresh = (label) => (round) => rounds.push([label, round.maxAgeSeconds]);
+    const fresh = Weather.LATER_ROUND_READING_AGE_SECONDS;
+
+    scheduler.schedule(settings, refresh("first"));
+    assert.equal(timers.length, 1);
+    scheduler.schedule(settings, refresh("edit"));
+    assert.equal(timers.length, 1, "T1336: an edit keeps the periodic phase instead of restarting it");
+    timers[0].callback();
+    scheduler.retry(refresh("edit"));
+    timers.at(-1).callback();
+    scheduler.schedule(settings, refresh("resume"), true);
+    assert.equal(timers.length, 3, "a forced reschedule re-arms from now");
+    assert.deepEqual(rounds, [["first", undefined], ["edit", undefined], ["edit", fresh],
+        ["edit", fresh], ["resume", fresh]],
+    "edits may reuse fresh readings; the periodic tick, now with the edited settings, a retry, " +
+        "and a resume or network restore may not (T1319, T1336)");
 });

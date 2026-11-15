@@ -729,6 +729,40 @@ test("T1330: changing the clock list fetches only the city that is new", (t) => 
     repository.destroy();
 });
 
+function sharedWeather(t, failing = new Set()) {
+    const lifecycleModule = require(path.join(APPLET_DIR, "6.0", "appletLifecycle.js"));
+    const clock = { now: 1_000_000 };
+    t.mock.method(Date, "now", () => clock.now);
+    const repository = lifecycleModule.DEFAULT_FACTORIES.weatherRepository();
+    const asked = [];
+    repository.locationResolver = { resolve: (location, _isCurrent, done) => done({ name: location,
+        latitude: 10, longitude: 10, timezone: "UTC" }, ""), forget() {}, placeFor: () => null };
+    repository.forecastResolver = { refresh: (place, _isCurrent, done) => {
+        asked.push(place.name);
+        if (failing.has(place.name)) done(null, Weather.WEATHER_ERRORS.SERVICE_UNAVAILABLE, "");
+        else done({ condition: "☀", temperatureC: 20 }, "", "Open-Meteo", "UTC");
+    } };
+    const timers = [];
+    const cities = new rootModules.cityWeather.CityWeatherProvider({ readingRepository: repository,
+        isOnline: () => true, random: () => 0,
+        scheduleTimer: (seconds, callback) => timers.push({ seconds, callback }), removeTimer() {} });
+    t.after(() => { cities.destroy(); repository.destroy(); });
+    return { clock, asked, timers, cities,
+        settings: (...names) => ({ showWeather: true, units: "si", cities: names }) };
+}
+
+test("T1336: a resume rereads a reading an edit would reuse", (t) => {
+    const { clock, asked, cities, settings } = sharedWeather(t);
+    cities.schedule(settings("Tokyo", "Rome"), () => {});
+    assert.equal(asked.length, 2);
+    clock.now += 20 * 60 * 1000;
+    cities.schedule(settings("Tokyo", "Rome", "Lima"), () => {});
+    assert.deepEqual(asked.slice(2), ["Lima"], "an edit reuses the fresh readings");
+    cities.schedule(settings("Tokyo", "Rome", "Lima"), () => {}, true);
+    assert.deepEqual(asked.slice(3).sort(), ["Rome", "Tokyo"],
+        "a resume rereads the 20-minute-old readings rather than serving them another period");
+});
+
 test("bindSystemSignals refetches on logind resume and unsubscribes on destroy", () => {
     const resumed = [];
     const rescheduled = [];

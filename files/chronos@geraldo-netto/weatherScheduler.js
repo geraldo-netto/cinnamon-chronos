@@ -45,8 +45,10 @@ const WeatherFormat = IS_NODE ?
 
 const REFRESH_SECONDS = WeatherFormat.REFRESH_SECONDS;
 var LATER_ROUND_READING_AGE_SECONDS = 60; // NOSONAR [S3504] -- GJS importer export
-const FIRST_ROUND = Object.freeze({});
-const LATER_ROUND = Object.freeze({ maxAgeSeconds: LATER_ROUND_READING_AGE_SECONDS });
+// A round either may reuse a reading that is still fresh (an edit) or must
+// read again (the periodic tick, a retry, a resume, a network restore).
+const REUSE_ROUND = Object.freeze({});
+const FRESH_ROUND = Object.freeze({ maxAgeSeconds: LATER_ROUND_READING_AGE_SECONDS });
 const RETRY_SECONDS = WeatherFormat.RETRY_SECONDS;
 const WEATHER_DEBOUNCE_MS = WeatherFormat.WEATHER_DEBOUNCE_MS;
 const MAX_RETRY_ATTEMPTS = WeatherFormat.MAX_RETRY_ATTEMPTS;
@@ -100,11 +102,7 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
             this._debounce_id = 0;
         }
 
-        if (this._retry_id > 0) {
-            this._removeTimer(this._retry_id);
-            this._retry_id = 0;
-        }
-        this._retry_attempts = 0;
+        this._clearRetry();
 
         if (this._timer_id > 0) {
             this._removeTimer(this._timer_id);
@@ -112,12 +110,28 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
         }
     }
 
-    // A periodic or retry round must not be answered by an earlier round's
-    // reading, which ages from its own request while rounds run from their
-    // start (T1319); the first round after a schedule, an edit, may reuse a
-    // reading that is still fresh, or every clock added would refetch every
-    // city (T1330).
-    schedule(settings, refresh) {
+    _clearRetry() {
+        this._retry_generation++;
+        if (this._retry_id > 0) {
+            this._removeTimer(this._retry_id);
+            this._retry_id = 0;
+        }
+        this._retry_attempts = 0;
+    }
+
+    // An edit is answered now from fresh readings and keeps the periodic
+    // phase: restarting the period would let a reused reading live almost two
+    // (T1336), and rereading everything would refetch every city for one
+    // clock added (T1330). A forced schedule, a resume or a network restore,
+    // rereads and re-arms from now: the monotonic timer did not advance across
+    // a suspend.
+    schedule(settings, refresh, force = false) {
+        this._periodic = refresh;
+        if (!force && this._active && this._timer_id > 0 && this._isActive(settings)) {
+            this._clearRetry();
+            refresh(REUSE_ROUND);
+            return;
+        }
         this.stop();
 
         // the first refresh can fail before the periodic timer is armed, so
@@ -130,25 +144,26 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
         // settings change happened to reschedule it — and the applet's _guarded
         // catches and logs that throw, which is exactly why the loss was silent.
         if (this._active) {
-            this._armPeriodic(refresh, this._generation);
+            this._armPeriodic(this._generation);
         }
 
-        refresh(FIRST_ROUND);
+        refresh(force ? FRESH_ROUND : REUSE_ROUND);
     }
 
-    _armPeriodic(refresh, generation) {
+    // the tick runs the latest schedule's refresh: an edit keeps the timer
+    _armPeriodic(generation) {
         this._timer_id = this._scheduleTimer(this._refresh_seconds, () => {
             if (!this._active || generation !== this._generation) {
                 return GLib.SOURCE_REMOVE;
             }
-            this._refreshSafely(refresh);
+            this._refreshSafely(this._periodic, FRESH_ROUND);
             return GLib.SOURCE_CONTINUE;
         });
     }
 
-    _refreshSafely(refresh) {
+    _refreshSafely(refresh, round) {
         try {
-            refresh(LATER_ROUND);
+            refresh(round);
         } catch (error) {
             Diagnostics.logSafely("logError", error);
         }
@@ -190,7 +205,7 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
                 return GLib.SOURCE_REMOVE;
             }
             this._retry_id = 0;
-            this._refreshSafely(refresh);
+            this._refreshSafely(refresh, FRESH_ROUND);
             return GLib.SOURCE_REMOVE;
         });
         return true;
@@ -203,12 +218,7 @@ var WeatherRefreshScheduler = class WeatherRefreshScheduler { // NOSONAR [S3504]
     }
 
     succeeded() {
-        this._retry_generation++;
-        this._retry_attempts = 0;
-        if (this._retry_id > 0) {
-            this._removeTimer(this._retry_id);
-            this._retry_id = 0;
-        }
+        this._clearRetry();
     }
 
     // The slot is released before the old source is removed and claimed with a

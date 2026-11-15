@@ -289,7 +289,7 @@ var CityWeatherProvider = class CityWeatherProvider extends WeatherConsumer.Weat
         // to re-read: a clock list of built-ins only, or weather switched off,
         // arms no timer — that is what isActive() tells it.
         this._startRequest();
-        this._scheduler.schedule(settings, (round) => this.refresh(settings, callback, round));
+        this._scheduler.schedule(settings, (round) => this.refresh(settings, callback, round), force);
     }
 
     refresh(settings, callback, { maxAgeSeconds } = {}) {
