@@ -33,6 +33,13 @@ class AboutPageTests(unittest.TestCase):
         GtkWindow.instances.clear()
         self.module = load_module(ABOUT_PATH, "settings_about_test")
 
+    def test_t1295_openholidays_role_names_the_subdivisions_only_it_answers(self):
+        constants = (APPLET_DIR / "holidayConstants.js").read_text(encoding="utf-8")
+        self.assertIn("var OPEN_HOLIDAYS_SUBDIVISIONS = {", constants)
+        role = next(service[3] for service in self.module.HOLIDAY_SERVICES if service[0] == "OpenHolidays")
+        for scope in ("provinces", "metropolitan cities", "municipalities"):
+            self.assertIn(scope, role, "About says which places only OpenHolidays is asked for")
+
     def page_and_metadata(self):
         return (
             self.module.AboutPage({}, object()),
