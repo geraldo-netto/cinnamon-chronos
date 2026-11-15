@@ -158,6 +158,10 @@ var EnricoServiceAdapter = class EnricoServiceAdapter { // NOSONAR [S3504] -- GJ
         return data.map((holiday) => this._translateHoliday(holiday));
     }
 
+    answersRegion(country, region) {
+        return !HolidayConstants.openHolidaysOnlyRegion(country, region);
+    }
+
     fetchYear(country, region, year, callback) {
         if (declinedRegion(this, country, region, year, callback)) {
             return;
@@ -310,12 +314,12 @@ var IsoHolidayServiceAdapter = class IsoHolidayServiceAdapter { // NOSONAR [S350
     }
 
     // the ISO subdivisions are every service's; OpenHolidays overrides this
-    _answersRegion(country, region) {
+    answersRegion(country, region) {
         return !HolidayConstants.openHolidaysOnlyRegion(country, region);
     }
 
     fetchYear(country, region, year, callback) {
-        if (!this._answersRegion(country, region) &&
+        if (!this.answersRegion(country, region) &&
             declinedRegion(this, country, region, year, callback)) {
             return;
         }
@@ -452,7 +456,7 @@ var OpenHolidaysServiceAdapter = class OpenHolidaysServiceAdapter extends IsoHol
         return regionSubdivisionCode(country, region);
     }
 
-    _answersRegion() {
+    answersRegion() {
         return true;
     }
 

@@ -1655,3 +1655,17 @@ test("T1185: with OpenHolidays down, Genoa is unavailable rather than national",
     assert.equal(answers.length, 1);
     assert.ok(!Array.isArray(answers[0]), "no holiday list stands in for the subdivision");
 });
+
+test("T1286: a failure for a subdivision only OpenHolidays answers is OpenHolidays'", () => {
+    const { EnricoServiceAdapter, NagerDateServiceAdapter, OpenHolidaysServiceAdapter,
+        HolidayRecordContract, createHolidayServiceChain } = loadHolidays();
+    const refuse = () => { throw new Error("a declining service was asked"); };
+    for (const answer of [null, []]) {
+        const chain = createHolidayServiceChain(new EnricoServiceAdapter(refuse),
+            [new OpenHolidaysServiceAdapter(recordingLoader(answer).load, "en"),
+                new NagerDateServiceAdapter(refuse)], new HolidayRecordContract());
+        const reports = [];
+        chain.fetchYear("ita", "li-ge", 2026, (data, params) => reports.push(params && params.providerName));
+        assert.deepEqual(reports, ["OpenHolidays"], `the report names the service asked (${JSON.stringify(answer)})`);
+    }
+});

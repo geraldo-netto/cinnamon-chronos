@@ -54,7 +54,7 @@ var HolidayFallbackChain = class HolidayFallbackChain { // NOSONAR [S3504] -- GJ
     fetchYear(country, region, year, callback) {
         const state = { emptyResult: null, acceptedResults: new Set() };
         ProviderUtils.tryProvidersInOrder(
-            this._orderedProviders(),
+            this._orderedProviders(country, region),
             (provider, onResult) => this._fetchProviderYear(
                 provider, country, region, year, state, onResult),
             (result) => state.acceptedResults.has(result),
@@ -105,8 +105,11 @@ var HolidayFallbackChain = class HolidayFallbackChain { // NOSONAR [S3504] -- GJ
         callback(outcome.data, outcome.params, outcome.retrieved, outcome.received);
     }
 
-    _orderedProviders() {
-        const providers = [this.primary].concat(this.fallbacks);
+    // A provider that declines the place is not asked, so its decline is never
+    // the failure reported for a place only another provider answers (T1286).
+    _orderedProviders(country, region) {
+        const providers = [this.primary].concat(this.fallbacks).filter((provider) =>
+            typeof provider.answersRegion !== "function" || provider.answersRegion(country, region));
         return ProviderUtils.orderProvidersByLastSuccess(providers, this._last_provider);
     }
 
