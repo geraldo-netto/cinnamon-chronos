@@ -857,6 +857,23 @@ class AdditionalCountrySettingsTests(unittest.TestCase):
         self.assertEqual(REGISTERED_WIDGET_TYPES, warmed_types,
                          "T1156: dialog destruction cannot release new native widget types")
 
+    def test_t1274_dialog_fields_translate_the_schema_title_once(self):
+        info = json.loads(json.dumps(self.INFO))
+        schema_titles = [column["title"] for column in info["columns"]]
+        for column in info["columns"]:
+            column["title"] = "already translated " + column["title"]
+        self.settings.values["extra-country-calendars"] = []
+        widget = self.module.AdditionalCountryList(info, "extra-country-calendars", self.settings)
+        titles = []
+        real = self.module.country_dialog_field
+        def record(column, title):
+            titles.append(title)
+            return real(column, title)
+        with mock.patch.object(self.module, "country_dialog_field", side_effect=record):
+            widget._dialog_fields(FakeCountryDialog(), None)
+        self.assertEqual(titles, schema_titles,
+                         "T1274: xlet-settings already translated info's titles; the dialog starts from the msgid")
+
     def test_t1168_region_choices_follow_country_and_discard_stale_iterators(self):
         widget = self.create_widget([])
         dialog = FakeCountryDialog()
@@ -1018,7 +1035,7 @@ class AdditionalCountrySettingsTests(unittest.TestCase):
         with mock.patch.object(CountryComboWidget, "__init__", construct), \
                 mock.patch.object(CountryControl, "connect", side_effect=RuntimeError("handler failed")):
             with self.assertRaisesRegex(RuntimeError, "handler failed"):
-                self.module.country_dialog_field(self.INFO["columns"][1])
+                self.module.country_dialog_field(self.INFO["columns"][1], self.INFO["columns"][1]["title"])
         self.assertTrue(failed[0].destroyed)
 
     def runtime_selections(self, rows):

@@ -93,14 +93,17 @@ class CountryDialogCountry(ComboBox):
         return self.model[selected][0] if selected is not None else None
 
 
-def country_dialog_field(column):
+def country_dialog_field(column, title):
     # Native list_edit_factory declares a permanent GType on every call. These
     # module-level field classes keep repeated Add/Edit dialogs resource-stable.
+    # `title` is the schema's msgid: xlet-settings has already translated the
+    # column titles it hands the widget, and translating those again would turn
+    # a translation that is itself another msgid into that one's (T1274).
     if column["id"] in ("country", "region"):
         choices = column.get("options", {"Nationwide only": "global"})
         options = [(value, _(label)) for label, value in choices.items()]
-        return CountryDialogCountry(label=_(column["title"]), options=options, valtype=str)
-    return CountryDialogSwitch(label=_(column["title"]))
+        return CountryDialogCountry(label=_(title), options=options, valtype=str)
+    return CountryDialogSwitch(label=_(title))
 
 
 class CountryRegionChoices:
@@ -151,6 +154,8 @@ class AdditionalCountryList(JSONSettingsList):
         self._closed = False
         self._dialog = None
         self.columns = info["columns"]
+        self._column_titles = {column["id"]: column["title"]
+                               for column in settings.get_property(key, "columns")}
         countries = next(column["options"].values() for column in self.columns
                          if column["id"] == "country")
         self.regions = {country: self._regions_for(country) for country in countries}
@@ -273,7 +278,7 @@ class AdditionalCountryList(JSONSettingsList):
         return fields
 
     def _attach_dialog_field(self, dialog, column):
-        field = country_dialog_field(column)
+        field = country_dialog_field(column, self._column_titles.get(column["id"], column["title"]))
         try:
             dialog.get_content_area().pack_start(field, False, False, 0)
         except Exception:
