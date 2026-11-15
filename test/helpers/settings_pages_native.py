@@ -82,6 +82,22 @@ def inspect_text_size(root):
     raise AssertionError("Native settings did not build panel text size")
 
 
+WORK_AREA_WIDTH = 1024
+
+
+def inspect_page_sizes(stack):
+    """T1176: each page's minimum width and its height at the work-area width."""
+    sizes = {}
+    for page in stack.get_children():
+        name = stack.child_get_property(page, "name")
+        stack.set_visible_child_name(name)
+        while Gtk.events_pending():
+            Gtk.main_iteration_do(False)
+        sizes[name] = [page.get_preferred_width().minimum_width,
+                       page.get_preferred_height_for_width(WORK_AREA_WIDTH).natural_height]
+    return sizes
+
+
 def inspect_pages(stack):
     names = []
     titles = []
@@ -103,7 +119,9 @@ def inspect_window(window, stack):
         nonlocal pending
         pending = 0
         try:
-            results.append(inspect_pages(stack))
+            result = inspect_pages(stack)
+            result["sizes"] = inspect_page_sizes(stack)
+            results.append(result)
         except Exception as error:
             failures.append(str(error))
         finally:
@@ -122,6 +140,10 @@ def inspect_window(window, stack):
 
 
 def main():
+    # the text-size profile is applied before anything is built, as a user's
+    # font setting is when cinnamon-settings starts
+    if os.environ.get("CHRONOS_FONT"):
+        Gtk.Settings.get_default().set_property("gtk-font-name", os.environ["CHRONOS_FONT"])
     module = load_builder()
     backend, schema = settings_backend(module)
     window = None

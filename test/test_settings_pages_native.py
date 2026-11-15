@@ -9,18 +9,30 @@ import unittest
 
 
 class NativeSettingsPagesTests(unittest.TestCase):
-    def test_t1176_all_five_pages_build_and_switch_in_native_gtk(self):
+    def native_pages(self, font):
         script = Path(__file__).resolve().parent / "helpers/settings_pages_native.py"
         with tempfile.TemporaryDirectory(prefix="chronos-pages-test-") as temporary:
             environment = os.environ.copy()
             environment.update(XDG_CONFIG_HOME=temporary, XDG_DATA_HOME=temporary,
                                XDG_CACHE_HOME=temporary, GSETTINGS_BACKEND="memory",
-                               NO_AT_BRIDGE="1", G_DEBUG="fatal-criticals", LC_ALL="C.UTF-8")
+                               NO_AT_BRIDGE="1", G_DEBUG="fatal-criticals", LC_ALL="C.UTF-8",
+                               CHRONOS_FONT=font)
             result = subprocess.run(["dbus-run-session", "--", "xvfb-run", "-a",
                                      "/usr/bin/python3", str(script)],
                                     env=environment, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        report = json.loads(result.stdout.splitlines()[-1])
+        return json.loads(result.stdout.splitlines()[-1])
+
+    def test_t1176_pages_fit_the_work_area_at_large_text(self):
+        regular, large = self.native_pages("Sans 10")["sizes"], self.native_pages("Sans 16")["sizes"]
+        self.assertEqual(list(large), list(regular))
+        for name, (width, height) in large.items():
+            with self.subTest(page=name):
+                self.assertLessEqual(width, 1024, "T1176: a page wider than a 1024-pixel work area at 160% text")
+                self.assertGreater(height, regular[name][1], "T1176: the large-text profile reached the page")
+
+    def test_t1176_all_five_pages_build_and_switch_in_native_gtk(self):
+        report = self.native_pages("")
         self.assertEqual(report["titles"], ["Appearance", "Calendar", "World clocks",
                                             "Weather", "Calendars & holidays"])
         self.assertEqual(report["textSize"], "100% theme default; 80%–160%")
