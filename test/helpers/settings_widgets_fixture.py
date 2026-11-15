@@ -386,6 +386,13 @@ class GLibError(Exception):
 
 class GLibStub:
     idles = []
+    timeouts = []
+    removed = []
+
+    @classmethod
+    def timeout_add_seconds(cls, seconds, callback, *args):
+        cls.timeouts.append((seconds, callback, args))
+        return len(cls.timeouts)
 
 
 class AtkObject:
@@ -1116,7 +1123,8 @@ def install_stubs():
     # instead of running a main loop
     repository.GLib = types.SimpleNamespace(
         idle_add=lambda callback, *args: GLibStub.idles.append((callback, args)) or 1,
-        source_remove=lambda _source: None,
+        source_remove=GLibStub.removed.append,
+        timeout_add_seconds=GLibStub.timeout_add_seconds,
         # the real GLib.Error, which centering catches alongside the Gtk errors
         Error=GLibError,
         # a cache no test writes: the weather page finds no runtime status there

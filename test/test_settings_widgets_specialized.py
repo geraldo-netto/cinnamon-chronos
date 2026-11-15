@@ -5,7 +5,7 @@ from unittest import mock
 
 from helpers.settings_widgets_fixture import (
     APPLET_DIR, WEATHER_PATH, HOLIDAYS_PATH, WORLDCLOCKS_PATH, FIXED_LOCAL_TIMEZONE, BindObject, FakeSettings,
-    FileStub, GLibError, PRIVATE_CACHE,
+    FileStub, GLibError, GLibStub, PRIVATE_CACHE,
     Path, DialogSettings, json, load_gi_free_module, load_module,
     tearDownModule as teardown_fixture, unittest,
 )
@@ -1104,6 +1104,23 @@ class WeatherLocationRuntimeStatusTest(unittest.TestCase):
                          "T1178: the old answer is stale the moment another query is saved")
         self.assertEqual(settings.writes, [("weather-location", "Lisbon")],
                          "T1178: reading the status saves nothing of its own")
+
+    def test_t1314_the_shown_age_advances_while_the_page_is_open(self):
+        GLibStub.timeouts.clear()
+        GLibStub.removed.clear()
+        self.publish(place={"name": "Genoa, Liguria, Italy", "timezone": "Europe/Rome"}, fresh_minutes=0)
+        widget, _settings = self.entry()
+        self.assertTrue(widget.location_status.text.endswith("Updated just now"))
+        seconds, tick, _args = GLibStub.timeouts[-1]
+        self.assertEqual(seconds, 60)
+        later = time.time() + 5 * 60
+        with mock.patch.object(self.module.time, "time", return_value=later):
+            self.assertTrue(tick())
+        self.assertTrue(widget.location_status.text.endswith("Updated 5 min ago"),
+                        "the applet rewrites the file only when its record changes")
+        widget.finish_edit_lifetime()
+        self.assertIn(len(GLibStub.timeouts), GLibStub.removed, "closing the page removes the tick")
+        self.assertFalse(tick(), "a tick already queued ends itself")
 
     def test_t1178_teardown_stops_status_notifications(self):
         widget, _settings = self.entry()

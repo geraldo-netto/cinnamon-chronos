@@ -20,7 +20,7 @@ from __future__ import annotations
 import time
 from JsonSettingsWidgets import JSONSettingsBackend
 from xapp.SettingsWidgets import SettingsLabel, SettingsWidget
-from gi.repository import Gtk, Pango
+from gi.repository import GLib, Gtk, Pango
 from typing import Optional
 
 # the shared halves: one folded-substring matcher and one process-wide
@@ -177,6 +177,7 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         self.completion = None
         self._completion_loaded = False
         self._location_status = None
+        self._age_tick = 0
 
         SettingsWidget.__init__(self)
         try:
@@ -186,6 +187,9 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
             if instance is not None:
                 self._location_status = weather_status.LocationStatusFile(weather_status.status_path(instance))
                 self._location_status.watch(self._on_location_status)
+                # the applet rewrites the file only when its record changes,
+                # so the age it shows is advanced here (T1314)
+                self._age_tick = GLib.timeout_add_seconds(60, self._on_age_tick)
             self.attach()
         except BaseException:
             self.abort_edit_lifetime()
@@ -257,8 +261,17 @@ class WeatherLocationEntry(common.CommitOnEditEnd, SettingsWidget, JSONSettingsB
         if not self._edit_closed and not self._edit_closing:
             self._refresh_location_info()
 
+    def _on_age_tick(self):
+        if self._location_status is None:
+            return False
+        self._on_location_status()
+        return True
+
     def _close_location_status(self):
         source, self._location_status = self._location_status, None
+        tick, self._age_tick = self._age_tick, 0
+        if tick:
+            GLib.source_remove(tick)
         if source is not None:
             source.close()
 
