@@ -552,8 +552,13 @@ var OpenHolidaysServiceAdapter = class OpenHolidaysServiceAdapter extends IsoHol
         return params.subdivisionCode;
     }
 
+    // OpenHolidays says a public holiday lasts half a day in temporalScope,
+    // not in its type (Labour Day in Solothurn, T1303)
     _flags(holiday) {
-        return this._publicOrLowercase(holiday.type ? [holiday.type] : []);
+        const flags = this._publicOrLowercase(holiday.type ? [holiday.type] : []);
+        const isPublic = !holiday.type || holiday.type === "Public";
+        return holiday.temporalScope === "HalfDay" && isPublic ?
+            flags.concat(HolidayConstants.PART_DAY_HOLIDAY) : flags;
     }
 
     _name(holiday) {

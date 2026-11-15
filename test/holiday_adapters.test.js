@@ -1726,3 +1726,15 @@ test("T1299: an Enrico substitute day off is marked on its own date", () => {
         ["1/1", "New Year's Day", ["public_holiday"]]
     ]);
 });
+
+test("T1303: an OpenHolidays half-day public holiday is a part-day holiday", () => {
+    const { OpenHolidaysServiceAdapter } = loadHolidays();
+    const adapter = new OpenHolidaysServiceAdapter(() => {}, "en");
+    const params = Object.assign(adapter.params("che", "so-bb", 2026), { subdivisionCode: "CH-SO-BB" });
+    const row = (temporalScope, type = "Public") => ({ startDate: "2026-05-01", endDate: "2026-05-01",
+        type, temporalScope, nationwide: false, name: [{ language: "EN", text: "Labour Day" }],
+        subdivisions: [{ code: "CH-SO-BB" }] });
+    const flags = adapter.translateResponse([row("HalfDay"), row("FullDay"), row("HalfDay", "Bank")], params)
+        .map((holiday) => holiday.flags);
+    assert.deepEqual(flags, [["public_holiday", "PART_DAY_HOLIDAY"], ["public_holiday"], ["bank"]]);
+});
