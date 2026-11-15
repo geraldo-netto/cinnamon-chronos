@@ -19,6 +19,8 @@ function sibling(name) {
 const Constants = sibling("holidayConstants");
 const Religious = sibling("religiousHolidays");
 const PluginData = sibling("calendarPluginData");
+const HolidayRecord = sibling("holidayRecord");
+const TextUtils = sibling("textUtils");
 
 function validCountrySelection(row) {
     if (!row || typeof row !== "object" || Array.isArray(row)) return null;
@@ -47,11 +49,19 @@ function countrySelections(rows) {
 // A country's cache joins its own same-day names into one entry, so the label
 // goes on every line: the registry splits them, and an unlabelled line would
 // read as a primary-country holiday (T1262).
+// The name makes room for the label, so a long one cannot push the label off
+// the line its bound allows (T1306).
+function labelledLine(line, label) {
+    const suffix = ` (${label})`;
+    const room = Math.max(1, HolidayRecord.MAX_HOLIDAY_NAME_LENGTH - Array.from(suffix).length);
+    return TextUtils.clampText(line, room) + suffix;
+}
+
 function publicMonthMap(map, label) {
     const result = new Map();
     for (const [key, entry] of map) {
         const name = label ?
-            entry.name.split("\n").map((line) => `${line} (${label})`).join("\n") : entry.name;
+            entry.name.split("\n").map((line) => labelledLine(line, label)).join("\n") : entry.name;
         result.set(key, Constants.monthHolidayEntry(name, entry.flags));
     }
     return result;

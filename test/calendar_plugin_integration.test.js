@@ -829,6 +829,23 @@ test("T1262: every line of a joined extra-country day carries its country", () =
         "T1262: no line of another country reads as a primary-country holiday");
 });
 
+test("T1306: a long extra-country name keeps its country label", () => {
+    const { CalendarRegistry } = require(path.join(root, "calendarRegistry"));
+    const long = "Feast ".repeat(50).slice(0, 300);
+    const base = baseProvider("deu");
+    base.getHolidays = (year, month, done) => done(new Map([["5/1", {
+        name: `${long}\nLabour Day`, flags: ["public_holiday"] }]]), "", "Country source");
+    const registry = new CalendarRegistry();
+    registry.register(publicCalendar("country:deu:by", base, "Germany / BY"));
+    let answer;
+    registry.getHolidays(2026, 5, (...values) => { answer = values; });
+    const lines = answer[0].get("5/1").name.split("\n");
+    assert.ok(lines[0].endsWith("… (Germany / BY)"), "the name is shortened, not its label");
+    assert.ok(Array.from(lines[0]).length <= 300);
+    assert.equal(lines[1], "Labour Day (Germany / BY)");
+    registry.destroy();
+});
+
 test("T1264: extra-country names follow the message language, with English behind it", () => {
     assert.equal(countryCalendarName("deu", "global", "it"), "Germania");
     assert.equal(countryCalendarName("usa", "ma", "de"), "Vereinigte Staaten / MA");
