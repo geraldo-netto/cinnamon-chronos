@@ -106,7 +106,6 @@
     "deferred": [
         {"todo": "T774", "name": "Paryushana for a named Jain tradition", "reason": "The maintainer declined choosing a Jain sect; the shipped dates are not tied to one."},
         {"todo": "T775", "name": "Guru Gobind Singh Jayanti in a named Sikh reckoning", "reason": "One Gregorian date per year requires choosing a reckoning; the maintainer declined choosing one."},
-        {"todo": "T776", "name": "Chinese observances beyond published tables", "reason": "No in-tree ephemeris with an authoritative bounded range; carrying that machinery was declined."},
-        {"todo": "T1184", "name": "Municipal public holidays", "reason": "Holiday services answer for countries and listed regions only; no city observance source is integrated."}
+        {"todo": "T776", "name": "Chinese observances beyond published tables", "reason": "No in-tree ephemeris with an authoritative bounded range; carrying that machinery was declined."}
     ]
 }

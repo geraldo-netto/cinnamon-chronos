@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: chronos@geraldo-netto 0.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/geraldo-netto/cinnamon-chronos/issues\n"
-"POT-Creation-Date: 2026-11-15 02:12+0100\n"
+"POT-Creation-Date: 2026-11-15 08:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1017,6 +1017,9 @@ msgstr ""
 #. 6.0->settings-schema.json->region_che->options
 #. 6.0->settings-schema.json->region_gbr->options
 #. 6.0->settings-schema.json->region_usa->options
+#. 6.0->settings-schema.json->region_fra->options
+#. 6.0->settings-schema.json->region_ita->options
+#. 6.0->settings-schema.json->region_prt->options
 #: chronos_settings_widgets_calendars.py:125
 #: chronos_settings_widgets_calendars.py:193
 #: chronos_settings_widgets_calendars.py:194
@@ -2090,6 +2093,9 @@ msgstr ""
 #. 6.0->settings-schema.json->region_gbr->description
 #. 6.0->settings-schema.json->region_usa->description
 #. 6.0->settings-schema.json->extra-country-calendars->columns->title
+#. 6.0->settings-schema.json->region_fra->description
+#. 6.0->settings-schema.json->region_ita->description
+#. 6.0->settings-schema.json->region_prt->description
 msgid "Region"
 msgstr ""
 
@@ -2103,6 +2109,9 @@ msgstr ""
 #. 6.0->settings-schema.json->region_che->tooltip
 #. 6.0->settings-schema.json->region_gbr->tooltip
 #. 6.0->settings-schema.json->region_usa->tooltip
+#. 6.0->settings-schema.json->region_fra->tooltip
+#. 6.0->settings-schema.json->region_ita->tooltip
+#. 6.0->settings-schema.json->region_prt->tooltip
 msgid ""
 "Region whose public holidays are marked, on top of the national ones. Choose"
 " Nationwide only to mark just the holidays that apply nationwide."
@@ -2268,6 +2277,10 @@ msgstr ""
 msgid "Thüringen"
 msgstr ""
 
+#. 6.0->settings-schema.json->region_deu->options
+msgid "Augsburg (municipality, Bayern)"
+msgstr ""
+
 #. 6.0->settings-schema.json->region_esp->options
 msgid "Andalucía"
 msgstr ""
@@ -2342,6 +2355,34 @@ msgstr ""
 
 #. 6.0->settings-schema.json->region_esp->options
 msgid "Valencia"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "El Hierro (island, Santa Cruz de Tenerife)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "Fuerteventura (island, Las Palmas)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "Gran Canaria (island, Las Palmas)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "La Gomera (island, Santa Cruz de Tenerife)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "La Palma (island, Santa Cruz de Tenerife)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "Lanzarote (island, Las Palmas)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_esp->options
+msgid "Tenerife (island, Santa Cruz de Tenerife)"
 msgstr ""
 
 #. 6.0->settings-schema.json->region_nzl->options
@@ -2546,6 +2587,366 @@ msgstr ""
 
 #. 6.0->settings-schema.json->region_che->options
 msgid "Zürich"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Aarau (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Aedermannsdorf (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Appenzell (municipality, Appenzell Innerrhoden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Baden (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Baden (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Balsthal (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Bellikon (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Bergdietikon (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Birmenstorf (AG) (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Bremgarten (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Brugg (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Bucheggberg (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Dorneck (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Ehrendingen (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Einsiedeln (district, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Engelberg (municipality, Obwalden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Ennetbaden (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Fislisbach (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Fräschels (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Freienwil (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Gäu (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Gebenstorf (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Gonten (municipality, Appenzell Innerrhoden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Gösgen (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Greng (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Hellikon (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Herbetswil (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Holderbank (SO) (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Kaiseraugst (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Kerzers (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Killwangen (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Kulm (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Künten (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Laufenburg (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Laupersdorf (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Lebern (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Lenzburg (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Magden (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Mägenwil (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Matzendorf (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Mellingen (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Merlach (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Möhlin (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Mont-Vully (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Morschach (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Mümliswil-Ramiswil (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Mumpf (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Muntelier (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Muotathal (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Muri (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Murten (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Neuenhof (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Niederrohrdorf (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Obermumpf (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Oberrohrdorf (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Obersiggenthal (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Olsberg (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Olten (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Remetschwil (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Rheinfelden (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Rheinfelden (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Ried bei Kerzers (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Rothenthurm (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Sattel (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Schlatt-Haslen (municipality, Appenzell Innerrhoden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Schupfart (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Schwende-Rüte (municipality, Appenzell Innerrhoden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Schwyz (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Solothurn (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Spreitenbach (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Stein (AG) (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Stetten (AG) (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Thal (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Thierstein (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Ulmiz (municipality, See)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Unteriberg (municipality, Schwyz)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Untersiggenthal (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Wallbach (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Wasseramt (district, Solothurn)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Wegenstetten (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Welschenrohr-Gänsbrunnen (municipality, Thal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Wettingen (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Wohlenschwil (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Würenlingen (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Würenlos (municipality, Baden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Zeiningen (municipality, Rheinfelden)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Zofingen (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Zürich (municipality, Zürich)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Zurzach (district, Aargau)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_che->options
+msgid "Zuzgen (municipality, Rheinfelden)"
 msgstr ""
 
 #. 6.0->settings-schema.json->region_gbr->options
@@ -2850,4 +3251,1340 @@ msgstr ""
 
 #. 6.0->settings-schema.json->clock-formats->description
 msgid "Clock formats"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Bas-Rhin (department, Grand Est)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Guadeloupe (overseas departmental collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Guyane (overseas unique territorial collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Haut-Rhin (department, Grand Est)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "La Réunion (overseas departmental collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Martinique (overseas unique territorial collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Mayotte (overseas departmental collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Moselle (department, Grand Est)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Saint-Barthélemy (overseas collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_fra->options
+msgid "Saint-Martin (overseas collectivity)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Bari (metropolitan city, Puglia)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Bologna (metropolitan city, Emilia-Romagna)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Bolzano (province, Trentino-Alto Adige)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Cagliari (metropolitan city, Sardegna)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Firenze (metropolitan city, Toscana)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Genova (metropolitan city, Liguria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Milano (metropolitan city, Lombardia)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Napoli (metropolitan city, Campania)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Palermo (metropolitan city, Sicilia)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Roma (metropolitan city, Lazio)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Sardegna (autonomous region)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Torino (metropolitan city, Piemonte)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Trieste (decentralized regional entity, Friuli Venezia Giulia)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_ita->options
+msgid "Venezia (metropolitan city, Veneto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Abrantes (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Águeda (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Aguiar da Beira (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alandroal (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Albergaria-a-Velha (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Albufeira (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alcácer do Sal (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alcanena (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alcobaça (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alcochete (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alcoutim (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alenquer (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alfândega da Fé (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alijó (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Aljezur (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Aljustrel (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Almada (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Almeida (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Almeirim (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Almodôvar (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alpiarça (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alter do Chão (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alvaiázere (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Alvito (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Amadora (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Amarante (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Amares (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Anadia (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Angra do Heroísmo (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ansião (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arcos de Valdevez (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arganil (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Armamar (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arouca (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arraiolos (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arronches (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Arruda dos Vinhos (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Aveiro (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Avis (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Azambuja (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Baião (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Barcelos (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Barrancos (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Barreiro (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Batalha (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Beja (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Belmonte (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Benavente (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Bombarral (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Borba (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Boticas (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Braga (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Bragança (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cabeceiras de Basto (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cadaval (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Caldas da Rainha (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Calheta (Açores) (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Calheta (Madeira) (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Câmara de Lobos (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Caminha (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Campo Maior (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cantanhede (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Carrazeda de Ansiães (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Carregal do Sal (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cartaxo (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cascais (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castanheira de Pera (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castelo Branco (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castelo de Paiva (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castelo de Vide (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castro Daire (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castro Marim (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Castro Verde (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Celorico da Beira (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Celorico de Basto (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Chamusca (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Chaves (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cinfães (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Coimbra (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Condeixa-a-Nova (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Constância (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Coruche (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Corvo (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Covilhã (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Crato (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Cuba (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Elvas (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Entroncamento (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Espinho (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Esposende (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Estarreja (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Estremoz (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Évora (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Fafe (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Faro (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Felgueiras (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ferreira do Alentejo (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ferreira do Zêzere (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Figueira da Foz (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Figueira de Castelo Rodrigo (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Figueiró dos Vinhos (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Fornos de Algodres (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Freixo de Espada à Cinta (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Fronteira (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Funchal (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Fundão (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Gavião (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Góis (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Golegã (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Gondomar (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Gouveia (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Grândola (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Guarda (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Guimarães (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Horta (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Idanha-a-Nova (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ílhavo (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lagoa (Açores) (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lagoa (Algarve) (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lagos (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lajes das Flores (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lajes do Pico (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lamego (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Leiria (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lisboa (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Loulé (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Loures (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lourinhã (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lousã (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Lousada (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mação (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Macedo de Cavaleiros (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Machico (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Madalena (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mafra (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Maia (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mangualde (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Manteigas (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Marco de Canaveses (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Marinha Grande (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Marvão (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Matosinhos (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mealhada (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mêda (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Melgaço (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mértola (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mesão Frio (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mira (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Miranda do Corvo (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Miranda do Douro (Miranda de l Douro) (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mirandela (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mogadouro (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Moimenta da Beira (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Moita (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Monção (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Monchique (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mondim de Basto (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Monforte (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Montalegre (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Montemor-o-Novo (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Montemor-o-Velho (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Montijo (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mora (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mortágua (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Moura (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Mourão (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Murça (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Murtosa (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Nazaré (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Nelas (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Nisa (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Nordeste (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Óbidos (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Odemira (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Odivelas (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oeiras (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oleiros (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Olhão (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oliveira de Azeméis (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oliveira de Frades (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oliveira do Bairro (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Oliveira do Hospital (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ourém (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ourique (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ovar (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Paços de Ferreira (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Palmela (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Pampilhosa da Serra (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Paredes (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Paredes de Coura (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Pedrógão Grande (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penacova (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penafiel (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penalva do Castelo (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penamacor (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penedono (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Penela (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Peniche (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Peso da Régua (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Pinhel (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Pombal (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ponta Delgada (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ponta do Sol (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ponte da Barca (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ponte de Lima (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ponte de Sor (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Portalegre (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Portel (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Portimão (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Porto (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Porto de Mós (municipality, Leiria)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Porto Moniz (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Porto Santo (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Póvoa de Lanhoso (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Póvoa de Varzim (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Povoação (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Praia da Vitória (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Proença-a-Nova (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Redondo (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Região Autónoma da Madeira (autonomous region)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Região Autónoma dos Açores (autonomous region)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Reguengos de Monsaraz (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Resende (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ribeira Brava (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ribeira de Pena (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Ribeira Grande (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Rio Maior (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sabrosa (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sabugal (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Salvaterra de Magos (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Comba Dão (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Cruz (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Cruz da Graciosa (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Cruz das Flores (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Maria da Feira (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santa Marta de Penaguião (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santana (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santarém (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santiago do Cacém (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Santo Tirso (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São Brás de Alportel (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São João da Madeira (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São João da Pesqueira (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São Pedro do Sul (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São Roque do Pico (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "São Vicente (municipality, Região Autónoma da Madeira)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sardoal (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sátão (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Seia (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Seixal (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sernancelhe (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Serpa (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sertã (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sesimbra (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Setúbal (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sever do Vouga (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Silves (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sines (municipality, Setúbal)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sintra (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sobral de Monte Agraço (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Soure (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Sousel (municipality, Portalegre)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tábua (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tabuaço (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tarouca (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tavira (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Terras de Bouro (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tomar (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Tondela (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Torre de Moncorvo (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Torres Novas (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Torres Vedras (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Trancoso (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Trofa (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vagos (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vale de Cambra (municipality, Aveiro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Valença (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Valongo (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Valpaços (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Velas (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vendas Novas (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Viana do Alentejo (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Viana do Castelo (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vidigueira (municipality, Beja)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vieira do Minho (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila de Rei (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila do Bispo (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila do Conde (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila do Porto (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Flor (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Franca de Xira (municipality, Lisboa)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Franca do Campo (municipality, Região Autónoma dos Açores)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova da Barquinha (municipality, Santarém)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Cerveira (municipality, Viana do Castelo)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Famalicão (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Foz Côa (municipality, Guarda)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Gaia (municipality, Porto)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Paiva (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Nova de Poiares (municipality, Coimbra)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Pouca de Aguiar (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Real (municipality, Vila Real)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Real de Santo António (municipality, Faro)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Velha de Ródão (municipality, Castelo Branco)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Verde (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vila Viçosa (municipality, Évora)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vimioso (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vinhais (municipality, Bragança)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Viseu (municipality, Viseu)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vizela (municipality, Braga)"
+msgstr ""
+
+#. 6.0->settings-schema.json->region_prt->options
+msgid "Vouzela (municipality, Viseu)"
 msgstr ""

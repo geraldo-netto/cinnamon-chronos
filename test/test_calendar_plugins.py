@@ -887,7 +887,7 @@ class AdditionalCountrySettingsTests(unittest.TestCase):
         self.assertIn("New South Wales", [row[1] for row in region.model])
         country.set_widget_value("usa")
         self.assertNotIn("nsw", region.option_map)
-        country.set_widget_value("ita")
+        country.set_widget_value("irl")
         self.assertEqual(region.model, [("global", "Nationwide only")])
         region.content_widget.accessible.set_name.assert_called_with("Nationwide only")
         dialog.destroy()
@@ -1083,12 +1083,18 @@ process.stdout.write(JSON.stringify(Object.fromEntries(SUPPORTED_COUNTRIES.map(c
         self.assertEqual(self.runtime_selections(invalid_prefix), [])
 
     def test_nationwide_country_never_queries_a_missing_region_key(self):
-        self.assertFalse(self.settings.has_key("region_ita"))
+        self.assertFalse(self.settings.has_key("region_irl"))
         with self.assertRaises(KeyError):
-            self.settings.has_property("region_ita", "options")
-        widget = self.create_widget([{"country": "ita"}])
-        self.assertEqual(widget.model, [[True, "ita", "global"]])
-        self.assertEqual(widget.regions["ita"], {"global": "Nationwide only"})
+            self.settings.has_property("region_irl", "options")
+        widget = self.create_widget([{"country": "irl"}])
+        self.assertEqual(widget.model, [[True, "irl", "global"]])
+        self.assertEqual(widget.regions["irl"], {"global": "Nationwide only"})
+
+    def test_t1184_extra_countries_offer_openholidays_subdivisions(self):
+        widget = self.create_widget([{"country": "ita", "region": "li-ge"}])
+        self.assertEqual(widget.model, [[True, "ita", "li-ge"]])
+        self.assertEqual(widget.regions["ita"]["li-ge"], "Genova (metropolitan city, Liguria)")
+        self.assertEqual(widget.regions["prt"]["li-li"], "Lisboa (municipality, Lisboa)")
 
     def test_imported_selections_are_valid_unique_and_visibly_bounded(self):
         countries = list(self.create_widget([]).regions)

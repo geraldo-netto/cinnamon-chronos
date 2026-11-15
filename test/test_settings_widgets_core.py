@@ -33,6 +33,17 @@ class SettingsWidgetsTest(unittest.TestCase):
         widget.set_widget_value("Home")
         self.assertEqual(widget.get_widget_value(), "Home")
 
+    def test_t1184_option_labels_wrap_at_a_bounded_width(self):
+        widget = self.module.common.OptionLabelComboBox({
+            "description": "Region", "default": "global",
+            "options": {"Nationwide only": "global",
+                        "Santa Cruz da Graciosa (municipality, Região Autónoma dos Açores)": "ac-sg"},
+        }, "region_prt", FakeSettings({"region_prt": "ac-sg"}))
+        cell = widget.content_widget.get_cells()[0]
+        self.assertEqual(cell.properties, {"max-width-chars": 32, "wrap-mode": 2, "wrap-width": 8 * 32})
+        self.assertEqual(widget.content_widget.get_accessible().name,
+                         "Santa Cruz da Graciosa (municipality, Região Autónoma dos Açores)")
+
     def test_option_combobox_names_the_visible_label_not_the_stored_value(self):
         settings = FakeSettings({"weather-units": "si"})
         widget = self.module.common.OptionLabelComboBox({

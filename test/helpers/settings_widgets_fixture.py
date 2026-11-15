@@ -207,10 +207,35 @@ class ComboBox(BaseWidget):
         self.content_widget.connect("changed", self.on_my_value_changed)
 
 
+class CellRendererText:
+    def __init__(self):
+        self.properties = {}
+
+    def set_property(self, name, value):
+        self.properties[name] = value
+
+
+class FontMetrics:
+    def get_approximate_char_width(self):
+        return 8 * 1024
+
+
+class PangoContext:
+    def get_metrics(self, _font, _language):
+        return FontMetrics()
+
+
 class ComboBindObject(BindObject):
     def __init__(self):
         super().__init__()
         self.active_iter = None
+        self.cells = [CellRendererText()]
+
+    def get_pango_context(self):
+        return PangoContext()
+
+    def get_cells(self):
+        return self.cells
 
     def set_active_iter(self, tree_iter):
         self.active_iter = tree_iter
@@ -1044,9 +1069,10 @@ def install_stubs():
     repository = types.ModuleType("gi.repository")
     repository.Gdk = types.SimpleNamespace(WMFunction=types.SimpleNamespace(
         ALL=1, RESIZE=2, MOVE=4, MINIMIZE=8, MAXIMIZE=16, CLOSE=32))
-    repository.Pango = types.SimpleNamespace(EllipsizeMode=types.SimpleNamespace(END=3),
+    repository.Pango = types.SimpleNamespace(SCALE=1024, EllipsizeMode=types.SimpleNamespace(END=3),
                                              WrapMode=types.SimpleNamespace(WORD_CHAR=2))
     gtk = types.SimpleNamespace(
+        CellRendererText=CellRendererText,
         MessageDialog=GtkMessageDialog,
         DialogFlags=types.SimpleNamespace(MODAL=1),
         MessageType=types.SimpleNamespace(INFO=1),

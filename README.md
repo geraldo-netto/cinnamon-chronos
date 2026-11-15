@@ -508,7 +508,12 @@ Choose the country and region under **Calendars & holidays → Get Public Holida
 in Configure. For a new settings profile, the country defaults from the machine's
 IANA timezone when that timezone maps to a supported country; otherwise it stays
 **None (disable holidays)**. This is a one-time default, so later user choices are
-never overwritten. The world-clock list in the calendar menu always
+never overwritten. Besides first-level regions, the region list offers the
+provinces, metropolitan cities, islands and municipalities that OpenHolidays
+lists public holidays for, labelled with their level — for example
+"Genova (metropolitan city, Liguria)" or "Lisboa (municipality, Lisboa)". Only
+OpenHolidays answers those, so when it is unreachable that region shows an error
+rather than the nationwide list. The world-clock list in the calendar menu always
 shows UTC, your local time, and the digital readouts for any configured
 timezones; uncheck **Show world clocks in the calendar menu** to hide the whole
 block. Add up to 8 extra timezones under **World clocks** in

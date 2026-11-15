@@ -919,8 +919,10 @@ def country_dialog_cycle(widget):
         region.content_widget.emit("move-active", Gtk.ScrollType.STEP_DOWN)
         assert region.get_widget_value() == "act", "T1168: keyboard selection did not choose named region"
         assert region.content_widget.get_accessible().get_name() == "Australian Capital Territory"
-        country.set_widget_value("ita")
+        country.set_widget_value("irl")
         assert region.get_widget_value() == "global" and set(region.option_map) == {"global"}
+        country.set_widget_value("ita")
+        assert "li-ge" in region.option_map, "T1184: Italy offers its OpenHolidays subdivisions"
         country.set_widget_value("usa")
         assert "act" not in region.option_map
         region.set_widget_value("ma")

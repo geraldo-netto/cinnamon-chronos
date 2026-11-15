@@ -74,6 +74,23 @@ def sync_option_accessible_name(widget):
         accessible.set_name(label)
 
 
+# A GtkComboBox requests the natural width of its longest row. OpenHolidays
+# subdivision labels reach 65 characters ("Santa Cruz da Graciosa
+# (municipality, Região Autónoma dos Açores)", T1184) and widened Calendars &
+# holidays past a 1024-pixel work area at large text, so a longer label wraps.
+MAX_OPTION_LABEL_CHARS = 32
+
+
+def wrap_option_labels(combo):
+    metrics = combo.get_pango_context().get_metrics(None, None)
+    width = metrics.get_approximate_char_width() * MAX_OPTION_LABEL_CHARS // Pango.SCALE
+    for cell in combo.get_cells():
+        if isinstance(cell, Gtk.CellRendererText):
+            cell.set_property("max-width-chars", MAX_OPTION_LABEL_CHARS)
+            cell.set_property("wrap-mode", Pango.WrapMode.WORD_CHAR)
+            cell.set_property("wrap-width", width)
+
+
 class OptionLabelComboBox(ComboBox, JSONSettingsBackend):
     """A JSON combobox whose accessible name matches its visible option.
 
@@ -101,6 +118,7 @@ class OptionLabelComboBox(ComboBox, JSONSettingsBackend):
                 self, label=info.get("description", ""), options=options,
                 tooltip=info.get("tooltip", ""))
             self.connect("destroy", self._on_destroy)
+            wrap_option_labels(self.content_widget)
             self.attach()
         except BaseException as error:
             self._abort_construction(error)

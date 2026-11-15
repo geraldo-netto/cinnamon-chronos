@@ -71,6 +71,19 @@ function deliverTranslated(adapter, data, params, retrieved, callback, received 
     callback(translated, params, retrieved, received);
 }
 
+// A subdivision only OpenHolidays lists (T1184). Enrico would answer the country
+// nationally and Nager.Date does not use OpenHolidays' codes, so either answer
+// would pass a national list off as the subdivision's; declining lets the chain
+// ask OpenHolidays.
+function declinedRegion(adapter, country, region, year, callback) {
+    if (!HolidayConstants.openHolidaysOnlyRegion(country, region)) {
+        return false;
+    }
+    callback({ error: HOLIDAY_ERRORS.SERVICE_UNAVAILABLE },
+        { year, country, region, providerName: adapter.name }, null);
+    return true;
+}
+
 // An adapter is a fetchYear and nothing else: it builds the request and translates
 // the vendor response. Validating, expanding and localizing it is the record
 // contract's job, owned by the fallback chain that composes the adapters — so
@@ -146,6 +159,9 @@ var EnricoServiceAdapter = class EnricoServiceAdapter { // NOSONAR [S3504] -- GJ
     }
 
     fetchYear(country, region, year, callback) {
+        if (declinedRegion(this, country, region, year, callback)) {
+            return;
+        }
         const params = this.params(country, region, year);
         // url() serializes every own key, and providerName is the chain's
         // params contract, not a wire parameter: build the URL first
@@ -293,7 +309,16 @@ var IsoHolidayServiceAdapter = class IsoHolidayServiceAdapter { // NOSONAR [S350
             .filter((holiday) => holiday !== null);
     }
 
+    // the ISO subdivisions are every service's; OpenHolidays overrides this
+    _answersRegion(country, region) {
+        return !HolidayConstants.openHolidaysOnlyRegion(country, region);
+    }
+
     fetchYear(country, region, year, callback) {
+        if (!this._answersRegion(country, region) &&
+            declinedRegion(this, country, region, year, callback)) {
+            return;
+        }
         const params = this.params(country, region, year);
         params.providerName = this.name;
         if (!params.countryCode) {
@@ -425,6 +450,10 @@ var OpenHolidaysServiceAdapter = class OpenHolidaysServiceAdapter extends IsoHol
 
     subdivisionCode(country, region) {
         return regionSubdivisionCode(country, region);
+    }
+
+    _answersRegion() {
+        return true;
     }
 
     params(country, region, year) {

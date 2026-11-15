@@ -1579,3 +1579,60 @@ test("T1163 holiday adapters reject unsafe names while retaining usable translat
         [{ lang: "en", text: "Safe 🌙" }]);
     }
 });
+
+// T1184: Genoa's St. John on 24 June is listed only by OpenHolidays, at the
+// metropolitan city IT-LI-GE (row recorded from /PublicHolidays for 2026).
+const GENOA_2026 = [
+    { startDate: "2026-06-02", type: "Public", nationwide: true,
+        name: [{ language: "EN", text: "Republic Day" }] },
+    { startDate: "2026-06-24", type: "Public", nationwide: false,
+        name: [{ language: "EN", text: "St. John the Baptist" }],
+        subdivisions: [{ code: "IT-PI-TO" }, { code: "IT-TO-FI" }, { code: "IT-LI-GE" }] }
+];
+const ITALY_NATIONAL_2026 = [{ date: "2026-06-02", name: "Republic Day", holidayType: "public_holiday" }];
+
+function recordingLoader(answer) {
+    const urls = [];
+    const load = (url, params, callback) => {
+        urls.push(url);
+        callback(answer, params, "2026-11-15T00:00:00Z");
+    };
+    return { urls, load };
+}
+
+test("T1184: only OpenHolidays answers a subdivision only it lists", () => {
+    const { EnricoServiceAdapter, NagerDateServiceAdapter, OpenHolidaysServiceAdapter } = loadHolidays();
+    const enrico = recordingLoader(ITALY_NATIONAL_2026);
+    const nager = recordingLoader([]);
+    const open = recordingLoader(GENOA_2026);
+    const answers = [];
+    const keep = (name) => (data) => answers.push([name, data]);
+
+    new EnricoServiceAdapter(enrico.load).fetchYear("ita", "li-ge", 2026, keep("enrico"));
+    new NagerDateServiceAdapter(nager.load).fetchYear("ita", "li-ge", 2026, keep("nager"));
+    new OpenHolidaysServiceAdapter(open.load, "en").fetchYear("ita", "li-ge", 2026, keep("open"));
+
+    assert.deepEqual(enrico.urls, [], "Enrico would answer Italy nationally");
+    assert.deepEqual(nager.urls, [], "Nager.Date does not use OpenHolidays' codes");
+    assert.deepEqual(answers.slice(0, 2), [["enrico", { error: "Holiday service unavailable" }],
+        ["nager", { error: "Holiday service unavailable" }]]);
+    assert.match(open.urls[0], /subdivisionCode=IT-LI-GE/);
+    assert.deepEqual(answers[2][1].map((holiday) => holiday.name[0].text),
+        ["Republic Day", "St. John the Baptist"]);
+});
+
+test("T1184: the chain answers Genoa from OpenHolidays though Enrico answers Italy", () => {
+    const { EnricoServiceAdapter, NagerDateServiceAdapter, OpenHolidaysServiceAdapter,
+        createHolidayServiceChain } = loadHolidays();
+    const enrico = recordingLoader(ITALY_NATIONAL_2026);
+    const chain = createHolidayServiceChain(new EnricoServiceAdapter(enrico.load),
+        [new OpenHolidaysServiceAdapter(recordingLoader(GENOA_2026).load, "en"),
+            new NagerDateServiceAdapter(recordingLoader([]).load)], anyRecord());
+    const answers = [];
+
+    chain.fetchYear("ita", "li-ge", 2026, (data, params) => answers.push([data, params.providerName]));
+
+    assert.equal(answers[0][1], "OpenHolidays");
+    assert.ok(answers[0][0].some((holiday) => holiday.name[0].text === "St. John the Baptist"));
+    assert.deepEqual(enrico.urls, [], "no national answer stood in for Genoa");
+});

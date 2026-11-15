@@ -153,7 +153,8 @@ test("option comboboxes expose visible labels through the custom widget", () => 
     const keys = ["weather-units"].concat(
         Object.keys(data).filter((key) => key.startsWith("region_")));
 
-    assert.equal(keys.length, 11);
+    const regionCountries = require(path.join(appletDir, "holidayConstants.js")).REGION_COUNTRIES;
+    assert.equal(keys.length, 1 + regionCountries.length);
     for (const key of keys) {
         assert.equal(data[key].type, "custom", key);
         assert.equal(data[key].file, "settings_widgets.py", key);
