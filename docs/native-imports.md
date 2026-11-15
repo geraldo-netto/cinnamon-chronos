@@ -31,10 +31,10 @@ display dependencies above are required for `npm test`, including in CI.
 `npm run check:cjs-syntax` remains the lightweight parser check; it cannot prove
 that a real module imports or that the applet constructs.
 
-The integrated production tree was verified on Cinnamon 6.6.9 / CJS 115.1:
-all 93 modules imported successfully (49 root modules and 44 versioned
-modules, including `6.0/menuViewport.js`), the applet constructed, and its month
-grid contained 42 cells. Reported source hashes matched the worktree exactly.
+The integrated production tree is verified on Cinnamon 6.6.9 / CJS 115.1:
+every shipped root and versioned module imports, the applet constructs, and its
+month grid contains 42 cells. The check reports the module inventory it imported
+rather than this page pinning a count that grows with the tree. Reported source hashes matched the worktree exactly.
 The `6.0/` directory is the loader selected by this desktop. Previous Cinnamon
 versions are not compatibility targets. The import check does not replace
 visual layout, keyboard navigation or provider tests.
