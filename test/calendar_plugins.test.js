@@ -780,6 +780,22 @@ test("T1183: identical text from two calendars stays two attributed observances"
     assert.deepEqual(again, result, "attribution is stable across requests");
 });
 
+// T1350: the primary calendar's fallback name is an untranslated English
+// default; a failure with no known service named it in every language
+test("T1350: a primary failure with no service names no calendar", () => {
+    const { publicCalendar } = require(path.join(root, "calendarSourceAdapters"));
+    const registry = new CalendarRegistry();
+    registry.register(publicCalendar("builtin:country", { active: true,
+        getHolidays: (year, month, done) => done(new Map(), "Holiday service unavailable", "") }));
+    let answer;
+    registry.getHolidays(2026, 6, (...values) => { answer = values; });
+    assert.deepEqual(answer.slice(1), ["Holiday service unavailable", ""]);
+    registry.register(adapter("country:deu:global", { name: "Germany",
+        getHolidays: (year, month, done) => done(new Map(), "Holiday service unavailable", "Nager.Date") }));
+    registry.getHolidays(2026, 6, (...values) => { answer = values; });
+    assert.equal(answer[2], "Germany (Nager.Date)", "no empty name joins the other failure");
+});
+
 test("T1263: a failure names the failing calendar and not the healthy one's service", () => {
     const registry = new CalendarRegistry();
     registry.register(adapter("builtin:country", { name: "Public holidays",

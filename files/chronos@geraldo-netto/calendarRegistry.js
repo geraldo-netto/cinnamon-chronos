@@ -150,10 +150,12 @@ function attributedName(owners, key, name, adapter) {
 // named in a failure line, and a service shared by two calendars does not say
 // which of them is broken (T1263).
 // The primary country calendar is the one the month is about, so its service
-// alone names it, as it always has.
+// alone names it, as it always has. With no service known it is not named at
+// all: its own name is an internal English default, and the translated reason
+// already says what failed (T1350).
 function failingSource(state) {
     const name = state.adapter.name;
-    if (state.adapter.id === PRIMARY_CALENDAR_ID) return state.provider || name;
+    if (state.adapter.id === PRIMARY_CALENDAR_ID) return state.provider;
     return state.provider && state.provider !== name ? `${name} (${state.provider})` : name;
 }
 
@@ -174,7 +176,8 @@ function combinedAnswer(states) {
     let error = "";
     for (const state of states) {
         error = error || state.error;
-        if (state.error) failing.add(failingSource(state));
+        const source = state.error ? failingSource(state) : "";
+        if (source) failing.add(source);
         if (state.provider) providers.add(state.provider);
         joinStateEntries(map, owners, state);
     }
