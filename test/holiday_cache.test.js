@@ -3555,3 +3555,25 @@ test("clearing the place resets the region, exactly as releasing does", () => {
     released.release();
     assert.equal(released.region, defaultRegion, "the two paths agree");
 });
+
+test("T1259: a reload keeps a joined same-day name the join itself admitted", () => {
+    const { HolidayCache } = loadHolidays();
+    const { MAX_HOLIDAY_NAME_LENGTH, MAX_JOINED_HOLIDAY_NAME_LENGTH } = require(holidayRecordPath);
+    const cache = new HolidayCache((_country, done) => done({ years: {}, holidays: [] }), () => {});
+    cache.setPlace("ita", "global");
+    for (let i = 0; i < 30; i++) {
+        cache.addUnique({ year: 2026, month: 1, day: 1, region: "global", name: "Same-day observance " + i, flags: [] });
+    }
+    cache.addUnique({ year: 2026, month: 1, day: 1, region: "global", name: "L".repeat(400), flags: [] });
+    const joined = cache.data[0].name;
+    assert.ok(joined.length > MAX_HOLIDAY_NAME_LENGTH, "the day is longer than one name may be");
+    cache._rebuildIndex(false);
+    assert.equal(cache.data[0].name, joined, "T1259: replaying a persisted row does not re-clamp it");
+    cache.setData([{ year: 2026, month: 1, day: 2, region: "global", flags: [],
+        name: ["A".repeat(400), "B".repeat(10)].join("\n") + "\n" + "C".repeat(5000) }]);
+    const loaded = cache.data.find((row) => row.day === 2).name;
+    assert.ok(Array.from(loaded).length <= MAX_JOINED_HOLIDAY_NAME_LENGTH);
+    assert.ok(loaded.split("\n").every((line) => Array.from(line).length <= MAX_HOLIDAY_NAME_LENGTH),
+        "a hand-edited row is still bounded line by line");
+    assert.equal(loaded.split("\n")[1], "B".repeat(10));
+});

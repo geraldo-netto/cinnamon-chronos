@@ -68,6 +68,14 @@ function clampHolidayName(name) {
     return TextUtils.clampText(name, MAX_HOLIDAY_NAME_LENGTH);
 }
 
+// A stored day: each name bounded on its own and the whole day by the joined
+// bound -- the shape joinHolidayEntry produces, so a persisted joined row
+// replayed on load is the same row (T1259).
+function clampHolidayCell(name) {
+    return TextUtils.clampText(name.split("\n").map(clampHolidayName).join("\n"),
+        MAX_JOINED_HOLIDAY_NAME_LENGTH);
+}
+
 // One order and one bound for every flag list this applet stores or renders.
 // 6.0/calendarAnnotations.js diffs a cell's flags positionally, so two
 // producers with different orders repaint a tooltip that has not changed.
@@ -296,7 +304,7 @@ if (typeof module !== "undefined") {
         publicHolidayFlags, normalizeProviderFlags, RESERVED_PROVIDER_FLAGS,
         validHolidayFlags, MAX_HOLIDAY_SPAN_DAYS, MAX_HOLIDAYS_PER_YEAR, MAX_EXPANDED_HOLIDAY_ROWS,
         MAX_HOLIDAY_FLAGS, MAX_HOLIDAY_FLAG_LENGTH, MAX_HOLIDAY_NAME_LENGTH, MAX_JOINED_HOLIDAY_NAME_LENGTH,
-        clampHolidayName, compareCodeUnits, mergeHolidayFlags, withHolidayFlag,
+        clampHolidayName, clampHolidayCell, compareCodeUnits, mergeHolidayFlags, withHolidayFlag,
         joinHolidayEntry, sameHolidayFlags,
         HolidayRecordContract };
 }

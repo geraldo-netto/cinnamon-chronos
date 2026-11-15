@@ -510,7 +510,8 @@ var HolidayCache = class HolidayCache { // NOSONAR [S3504] -- GJS importer expor
 
     _addUnique(single) {
         single.region = single.region || GLOBAL_REGION;
-        single.name = clampHolidayName(single.name);
+        // a replayed persisted row may already be a joined day
+        single.name = HolidayRecord.clampHolidayCell(single.name);
         const known = this._holidayIndex.get(this._holidayKey(single));
 
         if (known) {
