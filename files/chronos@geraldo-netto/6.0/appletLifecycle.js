@@ -230,6 +230,9 @@ class AppletSettingsBinder {
 // two resolvers and a live Soup session. The wiring lived in four files'
 // parameter lists, and no test could reach into it.
 //
+// The popup shows minutes, so a zone change is noticed within one (T1315).
+const LOCAL_ZONE_CHECK_SECONDS = 60;
+
 // The factories are that graph, in one object. A caller replaces the one node it
 // cares about; the rest is the shipped wiring.
 const DEFAULT_FACTORIES = {
@@ -239,6 +242,10 @@ const DEFAULT_FACTORIES = {
     }),
     networkState: () => new IoUtils.NetworkState(),
     refreshLocalZone: () => CivilTime.refreshLocalZone(),
+    localZoneIdentity: () => WorldclockData.timezoneIdentity(
+        WorldclockData.timezoneFromIdentifier(WorldclockData.LOCAL_TIMEZONE)),
+    scheduleZoneCheck: (callback) => Mainloop.timeout_add_seconds(LOCAL_ZONE_CHECK_SECONDS, callback),
+    cancelZoneCheck: (id) => Mainloop.source_remove(id),
     // A reading is reused for less than one refresh period, so the periodic
     // tick, which may run a little early, always fetches; a panel and a city
     // asking for the same place moments apart still share one answer (T1300).
@@ -282,6 +289,7 @@ class AppletProviderLifecycle {
         this._events_manager_signal_ids = [];
         this._logind_sleep_signal_id = 0;
         this._timedate_signal_id = 0;
+        this._zone_check_id = 0;
         this._monitors_signal_id = 0;
         this._workareas_signal_id = 0;
         this._workarea_reflow_idle_id = 0;
@@ -446,7 +454,32 @@ class AppletProviderLifecycle {
     refreshLocalZone() {
         if (this._destroyed) return;
         this.factories.refreshLocalZone();
+        this._localZoneIdentity = this.factories.localZoneIdentity();
         this._dayRollover.reschedule();
+    }
+
+    // The fallback for a zone change no timedate1 signal announces (tzdata
+    // reconfigured, /etc/localtime replaced), checked whatever the popup shows;
+    // refreshLocalZone records the zone, so a change another path handled is
+    // not reported again (T1315).
+    _watchLocalZone() {
+        this._localZoneIdentity = this.factories.localZoneIdentity();
+        this._zone_check_id = this.factories.scheduleZoneCheck(() => {
+            if (this._destroyed) {
+                this._zone_check_id = 0;
+                return false;
+            }
+            if (this.factories.localZoneIdentity() !== this._localZoneIdentity) {
+                this.context.onTimezoneChanged();
+            }
+            return true;
+        });
+    }
+
+    _releaseZoneCheck() {
+        const id = this._zone_check_id;
+        this._zone_check_id = 0;
+        if (id > 0) this.factories.cancelZoneCheck(id);
     }
 
     startDayRollover() {
@@ -516,6 +549,7 @@ class AppletProviderLifecycle {
 
     bindSystemSignals() {
         const context = this.context;
+        this._watchLocalZone();
 
         this._desktop_settings_signal_ids =
             context.desktopSettings.connectClockFormatChanged(context.onSettingsChanged);
@@ -669,6 +703,7 @@ class AppletProviderLifecycle {
             () => this._releaseEventsManager(),
             () => this._releaseDesktopSettings(),
             () => this._releaseLogind(),
+            () => this._releaseZoneCheck(),
             () => this._releaseMonitorSignals(),
             () => this._releaseWorkAreaSignals(),
             // each its own step, so a throw in one release still runs the other

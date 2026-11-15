@@ -591,6 +591,43 @@ test("T1300: a periodic tick just short of the period still fetches", (t) => {
     repository.destroy();
 });
 
+// T1315: a zone change no timedate1 signal announces (tzdata reconfigured,
+// /etc/localtime replaced) used to be noticed only by the world-clock rows,
+// and only while they were shown.
+test("T1315: the local zone is watched whatever the popup shows", () => {
+    let identity = "Europe/Rome";
+    let check = null;
+    const changes = [];
+    const cancelled = [];
+    const lifecycle = new AppletModule.AppletProviderLifecycle({
+        onTimezoneChanged: () => { changes.push(identity); lifecycle.refreshLocalZone(); },
+        desktopSettings: { connectClockFormatChanged: () => [] }
+    }, {
+        refreshLocalZone: () => {},
+        localZoneIdentity: () => identity,
+        scheduleZoneCheck: (callback) => { check = callback; return 77; },
+        cancelZoneCheck: (id) => cancelled.push(id)
+    });
+    lifecycle._dayRollover = { reschedule() {}, destroy() {} };
+    lifecycle.networkState = { onChanged() {}, destroy() {} };
+    lifecycle.bindSystemSignals();
+
+    assert.equal(check(), true);
+    assert.deepEqual(changes, [], "an unchanged zone is no change");
+    identity = "Pacific/Kiritimati";
+    assert.equal(check(), true);
+    assert.equal(check(), true);
+    assert.deepEqual(changes, ["Pacific/Kiritimati"], "one change, reported once");
+    identity = "Asia/Tokyo";
+    lifecycle.refreshLocalZone();
+    check();
+    assert.deepEqual(changes, ["Pacific/Kiritimati"], "a change another path already handled is not reported twice");
+
+    lifecycle.destroy();
+    assert.deepEqual(cancelled, [77]);
+    assert.equal(check(), false, "a check already queued ends itself");
+});
+
 test("bindSystemSignals refetches on logind resume and unsubscribes on destroy", () => {
     const resumed = [];
     const rescheduled = [];
