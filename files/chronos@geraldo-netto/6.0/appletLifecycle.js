@@ -25,6 +25,7 @@ const WorldclockData = require("./worldclockData");
 const HolidayConstants = require("./holidayConstants");
 const AppletTeardown = require("./appletTeardown");
 const IoUtils = require("./ioUtils");
+const CivilTime = require("./civilTime");
 const LocaleQuery = require("./localeQuery");
 const { VisibleRefresh } = require("./visibleRefresh");
 
@@ -237,6 +238,7 @@ const DEFAULT_FACTORIES = {
         schedule: Mainloop.timeout_add, cancel: Mainloop.source_remove, callback
     }),
     networkState: () => new IoUtils.NetworkState(),
+    refreshLocalZone: () => CivilTime.refreshLocalZone(),
     // A reading is reused for less than one refresh period, so the periodic
     // tick, which may run a little early, always fetches; a panel and a city
     // asking for the same place moments apart still share one answer (T1300).
@@ -439,6 +441,14 @@ class AppletProviderLifecycle {
         this._clock_notify_id = this.clock.connect("notify::clock", callback);
     }
 
+    // The local zone may have moved: JS Date drops its cached zone before the
+    // next local midnight is computed or anything reads today (T1301).
+    refreshLocalZone() {
+        if (this._destroyed) return;
+        this.factories.refreshLocalZone();
+        this._dayRollover.reschedule();
+    }
+
     startDayRollover() {
         if (this._destroyed) {
             return;
@@ -545,7 +555,7 @@ class AppletProviderLifecycle {
                 null,
                 Gio.DBusSignalFlags.NONE,
                 (connection, sender, path, iface, signal, params) => {
-                    this._dayRollover.reschedule();
+                    this.refreshLocalZone();
                     const unpacked = params.deep_unpack();
                     const changed = unpacked[1];
                     if (changed &&

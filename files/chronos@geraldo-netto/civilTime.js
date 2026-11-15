@@ -44,6 +44,13 @@ function projectCivilDate(date, timezone) {
     return projected;
 }
 
+// cjs caches the local zone for JS Date until told to drop it, while GLib
+// reads the zone afresh: after the system timezone changes, every JS-Date
+// reading of "today" stays in the old zone until this runs (T1301).
+function refreshLocalZone() {
+    GjsImports.system.clearDateCaches();
+}
+
 if (typeof module !== "undefined") {
-    module.exports = { civilDayStart, projectCivilDate };
+    module.exports = { civilDayStart, projectCivilDate, refreshLocalZone };
 }

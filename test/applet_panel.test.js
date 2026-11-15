@@ -8,19 +8,22 @@ test("timezone selection reconciliation precedes world-clock and agenda ticks", 
     const calls = [];
     const applet = Object.assign(Object.create(Proto), {
         _guarded: (name, callback) => callback(),
+        _providerLifecycle: { refreshLocalZone: () => calls.push("local-zone") },
         events_manager: { refresh_for_timezone_change: () => calls.push("event-projection") },
-        _calendar: { refreshTimezone: () => calls.push("civil-selection") },
+        _calendar: { refreshTimezone: () => calls.push("civil-selection"),
+            refreshToday: () => calls.push("today") },
         _worldclocks: { buildClocks: () => calls.push("worldclocks") },
         worldclock_settings: { clocks: [] },
         _updateClockAndDate() {
-            assert.deepEqual(calls, ["event-projection", "civil-selection", "worldclocks"]);
+            assert.deepEqual(calls, ["local-zone", "event-projection", "civil-selection", "today", "worldclocks"]);
             calls.push("agenda-tick");
         },
         _scheduleCityWeatherRefresh: () => calls.push("city-weather"),
         _reconcileAstronomyTimezone: () => calls.push("astronomy")
     });
     applet._onTimezoneChanged();
-    assert.deepEqual(calls, ["event-projection", "civil-selection", "worldclocks",
+    // T1301: JS Date drops the old zone before anything reads today
+    assert.deepEqual(calls, ["local-zone", "event-projection", "civil-selection", "today", "worldclocks",
         "agenda-tick", "city-weather", "astronomy"]);
 });
 
@@ -1327,11 +1330,13 @@ test("OS timezone changes reconcile popup and city-weather clock projections", (
                 }
             },
             _updateClockAndDate: (force) => refreshes.push(force),
+            _providerLifecycle: { refreshLocalZone: () => reconciled.push("local-zone") },
             events_manager: {
                 refresh_for_timezone_change: () => reconciled.push("events")
             },
             _calendar: {
-                refreshTimezone: () => reconciled.push("calendar")
+                refreshTimezone: () => reconciled.push("calendar"),
+                refreshToday: () => reconciled.push("today")
             },
             // the sunrise/sunset rows fall back to this machine's zone, and
             // that fallback is memoised behind a render key derived from it
@@ -1373,7 +1378,7 @@ test("OS timezone changes reconcile popup and city-weather clock projections", (
         assert.deepEqual(refreshes, [true, true, true]);
         // Every day key the grid matches dots on, on both sides of the match,
         // was derived from the zone that just went away.
-        const oneChange = ["events", "calendar", "astronomy", "astronomy-redraw"];
+        const oneChange = ["local-zone", "events", "calendar", "today", "astronomy", "astronomy-redraw"];
         assert.deepEqual(reconciled, [...oneChange, ...oneChange, ...oneChange],
             "each change resets the day keys on both sides of the grid match, " +
             "and the astronomy view's memoised fallback zone with them");

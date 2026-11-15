@@ -358,6 +358,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
 
     _onTimezoneChanged() {
         this._guarded("timezone", () => {
+            this._providerLifecycle.refreshLocalZone();
             this._reconcileCalendarTimezone();
             this._reconcileWorldclocks();
             this._reconcileAstronomyTimezone();
@@ -385,6 +386,8 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         this.events_manager.refresh_for_timezone_change();
         if (this._calendar) {
             this._calendar.refreshTimezone();
+            // the new zone may already be on another day
+            this._calendar.refreshToday();
         }
     }
 

@@ -618,7 +618,9 @@ test("bindSystemSignals refetches on logind resume and unsubscribes on destroy",
     global.imports.gi.Gio.DBusSignalFlags = { NONE: 0 };
 
     try {
-        const lifecycle = new AppletModule.AppletProviderLifecycle(context);
+        const lifecycle = new AppletModule.AppletProviderLifecycle(context, {
+            refreshLocalZone: () => rescheduled.push("zone")
+        });
         lifecycle._dayRollover = {
             reschedule: () => rescheduled.push(true),
             destroy() {}
@@ -662,8 +664,8 @@ test("bindSystemSignals refetches on logind resume and unsubscribes on destroy",
             "unrelated timedate properties do not rebuild world clocks");
         captured.PropertiesChanged.cb(null, null, null, null, null,
             changed({ Timezone: "Europe/Rome" }));
-        assert.deepEqual(rescheduled, [true, true, true],
-            "timezone and system-clock changes recompute the next midnight");
+        assert.deepEqual(rescheduled, [true, "zone", true, "zone", true],
+            "T1301: timezone and system-clock changes drop JS Date's zone before recomputing the next midnight");
         assert.deepEqual(timezoneChanges, [true],
             "timezone changes reach the applet composition root");
 

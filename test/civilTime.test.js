@@ -8,7 +8,7 @@ global.imports = { gi: { GLib: {
     TimeType: { STANDARD: 0, DAYLIGHT: 1 },
     DateTime: { new: (...args) => construct(...args) }
 } } };
-const { civilDayStart, projectCivilDate } = require("../files/chronos@geraldo-netto/civilTime");
+const { civilDayStart, projectCivilDate, refreshLocalZone } = require("../files/chronos@geraldo-netto/civilTime");
 
 function dateTime(timestamp, offset) {
     return {
@@ -84,4 +84,30 @@ test("native civil boundaries include seasonal and political midnight folds", (c
     assert.deepEqual(JSON.parse(result.stdout), cases.map(([zone, year, month, day, utc, offset]) => ({
         zone, year, month, day, unix: Date.parse(utc) / 1000, offset
     })));
+});
+
+test("T1301 refreshing the local zone makes JS dates follow a system timezone change", (context) => {
+    const result = spawnSync("cjs", [path.join(__dirname, "helpers/civilZoneGlib.js"),
+        path.resolve(__dirname, "../files/chronos@geraldo-netto"), "Pacific/Kiritimati"],
+    { encoding: "utf8", timeout: 10000, env: { ...process.env, TZ: "Pacific/Honolulu" } });
+    if (result.error?.code === "ENOENT") {
+        context.skip("cjs is not installed; the local-zone cache is cjs's");
+        return;
+    }
+    assert.equal(result.status, 0, result.stderr || String(result.error));
+    const days = JSON.parse(result.stdout);
+    assert.deepEqual(days.before, { js: 14, glib: 14 }, "08:45 UTC is the 14th in Honolulu");
+    assert.equal(days.changed.glib, 15, "GLib reads the new zone at once");
+    assert.deepEqual(days.refreshed, { js: 15, glib: 15 }, "and JS Date follows once refreshed");
+});
+
+test("T1301 refreshing the local zone clears cjs's date caches", () => {
+    let cleared = 0;
+    global.imports.system = { clearDateCaches: () => cleared++ };
+    try {
+        refreshLocalZone();
+        assert.equal(cleared, 1);
+    } finally {
+        delete global.imports.system;
+    }
 });
