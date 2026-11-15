@@ -633,6 +633,27 @@ test("default country factories use isolated persistent caches and the injected 
     provider.destroy();
 });
 
+test("T1334: the shipped providers translate the observed label", (t) => {
+    const soup = makeSoup3();
+    const { createHolidayProvider } = loadHolidays({ soup });
+    const LocaleText = require(path.join(root, "localeText.js"));
+    const translate = LocaleText.translate;
+    LocaleText.translate = (text) => text === "%s (observed)" ? "%s (Ersatztag)" : text;
+    t.after(() => { LocaleText.translate = translate; });
+    const provider = createHolidayProvider({ lang: "de", load(url, params, done) {
+        const year = Number(params.year);
+        done([{ date: { day: 26, month: 12, year, dayOfWeek: 6 }, observedOn: { day: 28, month: 12, year, dayOfWeek: 1 },
+            name: [{ lang: "en", text: `${params.country} Boxing Day` }], holidayType: "public_holiday" }],
+        params, STAMP);
+    } });
+    provider.setPlace("ita", "global");
+    provider.setCountries([{ country: "cze" }]);
+    const [map] = answerFor(provider);
+    assert.equal(map.get("12/28").name, "ita Boxing Day (Ersatztag)\ncze Boxing Day (Ersatztag) (Czechia)",
+        "the main and every additional country label their substitute day in the user's language");
+    provider.destroy();
+});
+
 function countryOwnershipFixture(t, hooks = {}) {
     const { ReligiousHolidayProvider } = loadHolidays();
     const created = [];
