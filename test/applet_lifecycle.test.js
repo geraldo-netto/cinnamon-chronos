@@ -547,7 +547,7 @@ test("the default weather graph shares one reading repository", () => {
 
     assert.equal(panel._reading_repository, repository);
     assert.equal(cities._reading_repository, repository);
-    assert.equal(repository._cache_milliseconds, Weather.REFRESH_SECONDS * 1000);
+    assert.equal(repository._cache_milliseconds, (Weather.REFRESH_SECONDS - Weather.RETRY_SECONDS) * 1000);
     assert.equal(repository.locationResolver._language,
         rootModules.localeQuery.messageLanguage,
         "the composition root supplies the live session language");
@@ -563,6 +563,32 @@ test("the default weather graph shares one reading repository", () => {
         "consumer teardown cannot abort the other consumer's shared transport");
     repository.destroy();
     assert.equal(repository._destroyed, true);
+});
+
+// T1300: the periodic tick fires one refresh period after the reading was
+// fetched, give or take timer jitter; a reading cached exactly that long was
+// re-served whenever the tick ran a millisecond early, and the next real fetch
+// waited another period.
+test("T1300: a periodic tick just short of the period still fetches", (t) => {
+    const lifecycleModule = require(path.join(APPLET_DIR, "6.0", "appletLifecycle.js"));
+    let now = 1_000_000;
+    t.mock.method(Date, "now", () => now);
+    const repository = lifecycleModule.DEFAULT_FACTORIES.weatherRepository();
+    let forecasts = 0;
+    repository.locationResolver = { resolve: (_location, _isCurrent, done) => done({ name: "Genova",
+        latitude: 44.4, longitude: 8.9, timezone: "Europe/Rome" }, ""), forget() {}, placeFor: () => null };
+    repository.forecastResolver = { refresh: (_place, _isCurrent, done) => {
+        forecasts++;
+        done({ condition: "☀", temperatureC: 16 }, "", "Open-Meteo", "Europe/Rome");
+    } };
+    const answers = [];
+    repository.refresh("Genova", () => true, (reading) => answers.push(reading));
+    now += Weather.REFRESH_SECONDS * 1000 - 1;
+    repository.refresh("Genova", () => true, (reading) => answers.push(reading));
+
+    assert.equal(answers.length, 2);
+    assert.equal(forecasts, 2, "the early tick reaches the forecast service");
+    repository.destroy();
 });
 
 test("bindSystemSignals refetches on logind resume and unsubscribes on destroy", () => {

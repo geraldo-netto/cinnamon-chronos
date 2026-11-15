@@ -237,8 +237,11 @@ const DEFAULT_FACTORIES = {
         schedule: Mainloop.timeout_add, cancel: Mainloop.source_remove, callback
     }),
     networkState: () => new IoUtils.NetworkState(),
+    // A reading is reused for less than one refresh period, so the periodic
+    // tick, which may run a little early, always fetches; a panel and a city
+    // asking for the same place moments apart still share one answer (T1300).
     weatherRepository: () => new Weather.WeatherReadingRepository({
-        cacheSeconds: WeatherFormat.REFRESH_SECONDS,
+        cacheSeconds: WeatherFormat.REFRESH_SECONDS - WeatherFormat.RETRY_SECONDS,
         language: LocaleQuery.messageLanguage
     }),
     weatherProvider: (repository, networkState) => new Weather.WeatherProvider({
