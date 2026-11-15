@@ -20,7 +20,7 @@ const dt_equals = EventDataModule.dt_equals;
 const EventData = EventDataModule.EventData;
 const EventDataList = EventDataModule.EventDataList;
 
-const MAX_SPANNED_DAYS = 50;
+var MAX_SPANNED_DAYS = 50; // NOSONAR [S3504] -- GJS importer export
 // A fetched window normally contains tens of events. Two thousand still leaves
 // ample headroom for large shared calendars while bounding the EventData
 // objects and the per-day references retained inside Cinnamon.

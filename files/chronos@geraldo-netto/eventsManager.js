@@ -33,11 +33,11 @@ const EventFetchCoordinatorModule = IS_NODE ?
     require("./eventFetchCoordinator") :
     APPLET_MODULES.eventFetchCoordinator;
 
-const CalendarServerConnection = CalendarServerModule.CalendarServerConnection;
-const EventIndex = EventIndexModule.EventIndex;
-const EventWindowCoordinator = EventWindowModule.EventWindowCoordinator;
-const EventMutationStream = EventMutationStreamModule.EventMutationStream;
-const EventFetchCoordinator = EventFetchCoordinatorModule.EventFetchCoordinator;
+var CalendarServerConnection = CalendarServerModule.CalendarServerConnection; // NOSONAR [S3504] -- GJS importer export
+var EventIndex = EventIndexModule.EventIndex; // NOSONAR [S3504] -- GJS importer export
+var EventWindowCoordinator = EventWindowModule.EventWindowCoordinator; // NOSONAR [S3504] -- GJS importer export
+var EventMutationStream = EventMutationStreamModule.EventMutationStream; // NOSONAR [S3504] -- GJS importer export
+var EventFetchCoordinator = EventFetchCoordinatorModule.EventFetchCoordinator; // NOSONAR [S3504] -- GJS importer export
 
 var EDS_BUS_NAME = CalendarServerModule.EDS_BUS_NAME; // NOSONAR [S3504] -- GJS importer export
 var SERVER_RETRY_SECONDS = CalendarServerModule.SERVER_RETRY_SECONDS; // NOSONAR [S3504] -- GJS importer export

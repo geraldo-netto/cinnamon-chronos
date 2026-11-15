@@ -65,14 +65,14 @@ function compareCodeUnits(left, right) {
 
 // the world-clock cities are read on the same period as the panel weather:
 // the popup is a glance at the time, not a forecast desk
-const CITY_REFRESH_SECONDS = WeatherFormat.REFRESH_SECONDS;
+var CITY_REFRESH_SECONDS = WeatherFormat.REFRESH_SECONDS; // NOSONAR [S3504] -- GJS importer export
 // One city per clock, so this is the clock cap — not a number of its own. It
 // used to be its own literal 8, a fifth copy of the cap and the one the parity
 // test did not cover: raising the cap to 10 would have left clocks 9 and 10
 // with a permanently blank temperature column, no error anywhere, and a green
 // suite certifying it. A resolve plus a forecast per city is already sixteen
 // requests, so nothing here fans out further.
-const MAX_CITIES = ClockLimits.MAX_CLOCKS;
+var MAX_CITIES = ClockLimits.MAX_CLOCKS; // NOSONAR [S3504] -- GJS importer export
 // The cities are geocoded through a small pool, not all at once. On an
 // Open-Meteo outage every one falls through to Nominatim, whose usage policy
 // caps a client at one request a second, so a cold-cache round of eight
@@ -81,7 +81,7 @@ const MAX_CITIES = ClockLimits.MAX_CLOCKS;
 const GEOCODE_CONCURRENCY = 2;
 // a failed round is retried sooner than the next period, backing off toward
 // it — the panel reading has worked this way all along
-const CITY_RETRY_SECONDS = WeatherFormat.RETRY_SECONDS;
+var CITY_RETRY_SECONDS = WeatherFormat.RETRY_SECONDS; // NOSONAR [S3504] -- GJS importer export
 // The panel weather asks one place for one reading. The tooltip asks every
 // configured world clock, so each city carries its own place lookup and its
 // own last-good reading; a city that fails to geocode simply has no

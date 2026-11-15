@@ -57,7 +57,7 @@ var WeatherReadingRepository = WeatherProviders.WeatherReadingRepository; // NOS
 var registerWeatherConsumer = WeatherProviders.registerWeatherConsumer; // NOSONAR [S3504] -- GJS importer export
 var releaseWeatherConsumer = WeatherProviders.releaseWeatherConsumer; // NOSONAR [S3504] -- GJS importer export
 
-class WeatherDisplayState {
+var WeatherDisplayState = class WeatherDisplayState { // NOSONAR [S3504] -- GJS importer export
     constructor(params = {}) {
         // The panel watches one place, so this is a one-key store — the same
         // one the city rows keep eight of. Two refresh periods with nothing
@@ -134,7 +134,7 @@ class WeatherDisplayState {
             callback(reading, error, provider);
         };
     }
-}
+};
 
 var WeatherProvider = class WeatherProvider extends WeatherConsumer.WeatherConsumer { // NOSONAR [S3504] -- GJS importer export
     constructor(params = {}) {

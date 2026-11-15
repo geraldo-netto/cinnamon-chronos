@@ -159,8 +159,8 @@ function publicHolidayFlags(flags) {
 // styles religious observances, whose display names identify their religion.
 // Religion ids remain reserved even though no row emits them: a vendor must
 // not introduce app-owned classifications through its free-form flag strings.
-const RESERVED_PROVIDER_FLAGS = [PUBLIC_HOLIDAY_FLAG, RELIGIOUS_HOLIDAY_FLAG, CALENDAR_OBSERVANCE_FLAG]
-    .concat(ReligiousCatalog.RELIGION_IDS);
+var RESERVED_PROVIDER_FLAGS = [PUBLIC_HOLIDAY_FLAG, RELIGIOUS_HOLIDAY_FLAG, CALENDAR_OBSERVANCE_FLAG]
+    .concat(ReligiousCatalog.RELIGION_IDS); // NOSONAR [S3504] -- GJS importer export
 
 // Remove reserved vendor flags. Restore the public sentinel only when the
 // adapter, reading the vendor's public-holiday field, classifies the row as

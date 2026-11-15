@@ -502,9 +502,6 @@ test("weather.js exports the same names to Node that GJS can see", () => {
     const source = fs.readFileSync(path.join(APPLET_DIR, "weather.js"), "utf8");
     const declared = new Set(Array.from(
         source.matchAll(/^var (\w+)/gm), ([, name]) => name));
-    // WeatherDisplayState is a plain class rather than a var: it is the panel's
-    // own state and nothing outside this module and its tests constructs one
-    declared.add("WeatherDisplayState");
 
     const originalImports = global.imports;
     global.imports = gjsImportsMock();
@@ -689,4 +686,21 @@ test("every root module a 6.0 module requires has a shim beside it", () => {
                 `6.0/${name} requires ./${required}, which is not in 6.0/`);
         }
     }
+});
+
+// T1266: GJS's importer exposes a root module's top-level var and function
+// bindings and nothing else, so a name Node can import but GJS cannot reads as
+// undefined on the panel the first time production code reaches for it.
+test("T1266: every root module exports to Node only names GJS can see", () => {
+    const offenders = [];
+    for (const file of fs.readdirSync(APPLET_DIR).filter((name) => name.endsWith(".js")).sort()) {
+        const source = fs.readFileSync(path.join(APPLET_DIR, file), "utf8");
+        const block = /module\.exports\s*=\s*\{([\s\S]*?)\};/.exec(source);
+        assert.ok(block, `${file} exports one object literal of names`);
+        const declared = new Set(Array.from(source.matchAll(/^(?:var|function) (\w+)/gm), ([, name]) => name));
+        for (const name of block[1].split(",").map((part) => part.trim()).filter(Boolean)) {
+            if (!/^\w+$/.test(name) || !declared.has(name)) offenders.push(`${file}: ${name}`);
+        }
+    }
+    assert.deepEqual(offenders, [], "export a top-level var/function, or do not export it");
 });
