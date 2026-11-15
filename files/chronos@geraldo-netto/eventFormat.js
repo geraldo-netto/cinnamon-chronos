@@ -166,7 +166,9 @@ function formatEventTimeRange(event, selected_date, today, opts) {
     }
 
     if (event.multi_day && event.ended_before_date_only(today)) {
-        return event.start_date.format("%x") + ARROW_SEPARATOR + event.end_date.format("%x");
+        // a midnight end is named by the day it ends on, as while it runs (T1311)
+        const end = event.ends_at_midnight() ? event.end : event.end_date;
+        return event.start_date.format("%x") + ARROW_SEPARATOR + end.format("%x");
     }
 
     return formatRangePrefix(event, selected_date, today, opts) +

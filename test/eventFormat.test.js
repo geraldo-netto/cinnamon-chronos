@@ -623,3 +623,10 @@ test("T1307: a timed range ending at midnight ends on the day after its last occ
     far.end = new FakeDateTime(TODAY.usec + 5 * DAY_US);
     assert.equal(suffix(far), `%x|day${TODAY.usec / DAY_US + 5}`, "beyond the nearby window, the date");
 });
+
+test("T1311: a past range ending at midnight names the day it ended on", () => {
+    const past = makeEvent({ startUs: TODAY.usec - 3 * DAY_US + 22 * HOUR_US, endUs: TODAY.usec - DAY_US - 1 });
+    past.end = new FakeDateTime(TODAY.usec - DAY_US);
+    assert.equal(range(past), `%x|day${TODAY.usec / DAY_US - 3}` + EventFormat.ARROW_SEPARATOR +
+        `%x|day${TODAY.usec / DAY_US - 1}`, "Monday 22:00 to Wednesday 00:00 ended on Wednesday");
+});
