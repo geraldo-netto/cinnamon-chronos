@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: chronos@geraldo-netto 0.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/geraldo-netto/cinnamon-chronos/issues\n"
-"POT-Creation-Date: 2026-11-15 08:17+0100\n"
+"POT-Creation-Date: 2026-11-15 08:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1007,6 +1007,16 @@ msgid ""
 "selection under Unavailable calendars."
 msgstr ""
 
+#: chronos_settings_widgets_calendars.py:112
+msgid "Only nationwide holidays are available for this country."
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:113
+msgid ""
+"Regions and cities are offered only where a holiday service lists their "
+"holidays."
+msgstr ""
+
 #. 6.0->settings-schema.json->region_aus->options
 #. 6.0->settings-schema.json->region_bel->options
 #. 6.0->settings-schema.json->region_can->options
@@ -1020,338 +1030,347 @@ msgstr ""
 #. 6.0->settings-schema.json->region_fra->options
 #. 6.0->settings-schema.json->region_ita->options
 #. 6.0->settings-schema.json->region_prt->options
-#: chronos_settings_widgets_calendars.py:125
-#: chronos_settings_widgets_calendars.py:193
-#: chronos_settings_widgets_calendars.py:194
+#: chronos_settings_widgets_calendars.py:134
+#: chronos_settings_widgets_calendars.py:254
+#: chronos_settings_widgets_calendars.py:255
 msgid "Nationwide only"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:146
+#: chronos_settings_widgets_calendars.py:156
 msgid "Unavailable region"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:168
+#: chronos_settings_widgets_calendars.py:179
 msgid ""
 "Enable at most 16 country/region pairs. Choose Nationwide only for national "
 "holidays."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:245
+#: chronos_settings_widgets_calendars.py:196
+msgid "Undo"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:228
+#, python-format
+msgid "Removed %s"
+msgstr ""
+
+#: chronos_settings_widgets_calendars.py:307
 msgid "At most 64 country/region pairs can be stored. Remove a pair first."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:247
-#: chronos_settings_widgets_calendars.py:293
+#: chronos_settings_widgets_calendars.py:309
+#: chronos_settings_widgets_calendars.py:356
 msgid "Choose a supported country and region, or Nationwide only."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:250
+#: chronos_settings_widgets_calendars.py:312
 msgid "This country/region pair is already listed. Edit the existing pair."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:252
+#: chronos_settings_widgets_calendars.py:314
 msgid ""
 "At most 16 country/region pairs can be enabled. Disable another pair first."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:303
+#: chronos_settings_widgets_calendars.py:366
 msgid ""
 "Country calendars changed while this dialog was open. Reopen Add or Edit to "
 "continue."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:328
+#: chronos_settings_widgets_calendars.py:391
 msgid "Add country calendar"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:328
+#: chronos_settings_widgets_calendars.py:391
 msgid "Edit country calendar"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:332
-#: chronos_settings_widgets_calendars.py:754
-#: chronos_settings_widgets_calendars.py:851
+#: chronos_settings_widgets_calendars.py:395
+#: chronos_settings_widgets_calendars.py:817
+#: chronos_settings_widgets_calendars.py:914
 #: chronos_settings_widgets_worldclocks.py:957
 msgid "Cancel"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:332
+#: chronos_settings_widgets_calendars.py:395
 msgid "Save"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:343
+#: chronos_settings_widgets_calendars.py:406
 #, python-format
 msgid "Coverage: %(from)s–%(through)s"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:344
+#: chronos_settings_widgets_calendars.py:407
 msgid "Coverage unknown"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:348
+#: chronos_settings_widgets_calendars.py:411
 msgid "Computed by Chronos"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:349
+#: chronos_settings_widgets_calendars.py:412
 msgid "Dates from the issuing authority"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:350
+#: chronos_settings_widgets_calendars.py:413
 msgid "Dates from institutional planning guides"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:351
+#: chronos_settings_widgets_calendars.py:414
 msgid "Dates from named community sources"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:352
+#: chronos_settings_widgets_calendars.py:415
 msgid "Dates from a national tourism reference"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:378
+#: chronos_settings_widgets_calendars.py:441
 msgid "Western churches; no denomination chosen"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:379
+#: chronos_settings_widgets_calendars.py:442
 msgid ""
 "Gregorian Easter computus and fixed Gregorian dates; Eastern Orthodox dates "
 "are not included"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:380
+#: chronos_settings_widgets_calendars.py:443
 msgid "Broad label; no school, authority or locality chosen"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:381
+#: chronos_settings_widgets_calendars.py:444
 msgid ""
 "Published dates for 2025–2027; actual dates can differ by moon sighting"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:382
+#: chronos_settings_widgets_calendars.py:445
 msgid "Broad label; no tradition or locality chosen"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:383
+#: chronos_settings_widgets_calendars.py:446
 msgid "Published dates for 2025–2027; Makar Sankranti as a fixed 14 January"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:384
+#: chronos_settings_widgets_calendars.py:447
 msgid "Broad label; no school or locality chosen"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:385
+#: chronos_settings_widgets_calendars.py:448
 msgid ""
 "Published Vesak dates for 2025–2027; Parinirvana and Bodhi Day as fixed "
 "Gregorian dates"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:386
+#: chronos_settings_widgets_calendars.py:449
 msgid "Broad label; no reckoning chosen"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:387
+#: chronos_settings_widgets_calendars.py:450
 msgid "Published dates for 2025–2027"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:388
+#: chronos_settings_widgets_calendars.py:451
 msgid ""
 "Guru Gobind Singh Jayanti follows the guides, not a chosen Sikh reckoning"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:389
+#: chronos_settings_widgets_calendars.py:452
 msgid ""
 "Rule-based Hebrew calendar; diaspora and Israel practice are not "
 "distinguished"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:390
+#: chronos_settings_widgets_calendars.py:453
 msgid ""
 "Arithmetic Hebrew calendar; each observance on the civil day it begins, "
 "without sunset rollover; Sefirat HaOmer as 49 daily entries"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:391
+#: chronos_settings_widgets_calendars.py:454
 msgid "Badí' calendar as published by the Bahá'í World Centre"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:392
+#: chronos_settings_widgets_calendars.py:455
 msgid ""
 "21 March Naw-Rúz before 2015, then the World Centre's published Naw-Rúz "
 "through 2064; Ridván derived from Naw-Rúz"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:393
+#: chronos_settings_widgets_calendars.py:456
 msgid "Broad label; no sect chosen"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:394
+#: chronos_settings_widgets_calendars.py:457
 msgid ""
 "Paryushana dates follow the guides and do not consistently match one Jain "
 "tradition"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:395
+#: chronos_settings_widgets_calendars.py:458
 msgid "Japanese seasonal observances kept at shrines and at home"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:396
+#: chronos_settings_widgets_calendars.py:459
 msgid ""
 "Fixed modern Gregorian dates; some regions keep Tanabata on 7 August, and "
 "Shichi-Go-San visits usually fall on the nearest weekend"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:397
+#: chronos_settings_widgets_calendars.py:460
 msgid "Chinese festival dates; no Taoist tradition chosen"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:398
+#: chronos_settings_widgets_calendars.py:461
 msgid "Published dates for 2025–2027; no in-tree astronomical calendar"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:399
+#: chronos_settings_widgets_calendars.py:462
 msgid ""
 "FUCESP Orixá dates with regional alternatives; no agreement across "
 "communities claimed"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:400
+#: chronos_settings_widgets_calendars.py:463
 msgid "Documented annual Gregorian dates; Oxalá on 25 December from TUCTVC"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:438
+#: chronos_settings_widgets_calendars.py:501
 msgid "Enabled, but unavailable this year"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:438
+#: chronos_settings_widgets_calendars.py:501
 msgid "Unavailable this year"
 msgstr ""
 
 #. 6.0->settings-schema.json->extra-country-calendars->columns->title
-#: chronos_settings_widgets_calendars.py:455
+#: chronos_settings_widgets_calendars.py:518
 msgid "Enabled"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:455
+#: chronos_settings_widgets_calendars.py:518
 msgid "Available, not enabled"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:505
+#: chronos_settings_widgets_calendars.py:568
 msgid "Import JSON"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:506
-#: chronos_settings_widgets_calendars.py:575
+#: chronos_settings_widgets_calendars.py:569
+#: chronos_settings_widgets_calendars.py:638
 msgid "Delete imported file"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:507
+#: chronos_settings_widgets_calendars.py:570
 msgid "Refresh"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:521
+#: chronos_settings_widgets_calendars.py:584
 msgid "Enable calendar"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:548
+#: chronos_settings_widgets_calendars.py:611
 msgid "The imported calendar is enabled."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:552
+#: chronos_settings_widgets_calendars.py:615
 msgid "Unavailable calendars"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:579
+#: chronos_settings_widgets_calendars.py:642
 msgid "Enabled, but not loaded"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:580
+#: chronos_settings_widgets_calendars.py:643
 msgid "Clear selection"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:588
+#: chronos_settings_widgets_calendars.py:651
 msgid "Invalid calendar file"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:605
+#: chronos_settings_widgets_calendars.py:668
 msgid "Not loaded"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:730
+#: chronos_settings_widgets_calendars.py:793
 msgid ""
 "Some installed calendars could not be loaded. Check Unavailable calendars to"
 " manage their files and selections."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:732
+#: chronos_settings_widgets_calendars.py:795
 msgid ""
 "No installed calendars cover this year. Import a calendar to add choices, or"
 " manage files under Unavailable calendars."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:733
+#: chronos_settings_widgets_calendars.py:796
 msgid "Calendars unavailable for this year are hidden."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:754
+#: chronos_settings_widgets_calendars.py:817
 msgid "Import"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:759
+#: chronos_settings_widgets_calendars.py:822
 msgid "JSON calendar files"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:768
+#: chronos_settings_widgets_calendars.py:831
 msgid "Import calendar"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:799
+#: chronos_settings_widgets_calendars.py:862
 msgid ""
 "The calendar could not be imported. Choose a valid calendar JSON file and "
 "ensure fewer than 32 files are installed; Unavailable calendars lets you "
 "remove old files."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:803
+#: chronos_settings_widgets_calendars.py:866
 #, python-format
 msgid "Imported %s."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:814
+#: chronos_settings_widgets_calendars.py:877
 #, python-format
 msgid ""
 "It has no dates for this year (%s), so it is listed under Unavailable "
 "calendars."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:818
+#: chronos_settings_widgets_calendars.py:881
 msgid "It is enabled."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:821
+#: chronos_settings_widgets_calendars.py:884
 msgid "It is available but not enabled."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:838
+#: chronos_settings_widgets_calendars.py:901
 #, python-format
 msgid "Delete imported calendar “%s”?"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:852
+#: chronos_settings_widgets_calendars.py:915
 msgid "Delete file"
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:855
+#: chronos_settings_widgets_calendars.py:918
 #, python-format
 msgid ""
 "This deletes %s from Chronos and removes its selection. To hide events "
 "without deleting the file, cancel and turn off the calendar."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:873
+#: chronos_settings_widgets_calendars.py:936
 msgid "The calendar could not be removed. Refresh the choices and try again."
 msgstr ""
 
-#: chronos_settings_widgets_calendars.py:882
+#: chronos_settings_widgets_calendars.py:945
 msgid ""
 "The calendar file was deleted, but the calendar settings could not be saved."
 " Choose Refresh to try again."

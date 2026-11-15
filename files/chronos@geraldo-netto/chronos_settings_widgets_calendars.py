@@ -107,6 +107,12 @@ def country_dialog_field(column, title):
     return CountryDialogSwitch(label=_(title))
 
 
+# T1185: what a holiday service cannot answer is said, not left to be inferred
+# from a short region list.
+NATIONWIDE_ONLY_NOTE = _("Only nationwide holidays are available for this country.")
+LISTED_PLACES_NOTE = _("Regions and cities are offered only where a holiday service lists their holidays.")
+
+
 class CountryRegionChoices:
     """The dialog owns one country-change subscription and borrows its fields."""
 
@@ -114,6 +120,9 @@ class CountryRegionChoices:
         self.country, self.region, self.catalog = country, region, catalog
         self.closed = False
         self.handler = 0
+        self.note = Gtk.Label(label="", xalign=0, visible=True)
+        self.note.set_line_wrap(True)
+        dialog.get_content_area().pack_start(self.note, False, False, 0)
         dialog.connect("destroy", self.close)
         self.handler = country.content_widget.connect("changed", self._changed)
         self._replace(initial)
@@ -123,6 +132,7 @@ class CountryRegionChoices:
             return
         country = self.country.get_widget_value()
         choices = self.catalog.get(country, {"global": _("Nationwide only")})
+        self.note.set_text(NATIONWIDE_ONLY_NOTE if len(choices) == 1 else LISTED_PLACES_NOTE)
         self.region.set_options(list(choices.items()))
         if not self.closed:
             self.region.set_widget_value(selected if selected in choices else "global")
@@ -137,7 +147,7 @@ class CountryRegionChoices:
         if self.handler:
             self.country.content_widget.disconnect(self.handler)
             self.handler = 0
-        self.country = self.region = self.catalog = None
+        self.country = self.region = self.catalog = self.note = None
 
 
 def render_region_cell(_column, renderer, model, row, data):
@@ -154,6 +164,7 @@ class AdditionalCountryList(JSONSettingsList):
         self._settings_revision = 0
         self._closed = False
         self._dialog = None
+        self._undo = None
         self.columns = info["columns"]
         self._column_titles = {column["id"]: column["title"]
                                for column in settings.get_property(key, "columns")}
@@ -169,10 +180,60 @@ class AdditionalCountryList(JSONSettingsList):
                                     xalign=0)
             self.pack_start(self.status, False, False, 0)
             self.status.set_line_wrap(True)
+            self._build_undo_bar()
         except Exception:
             self._on_destroy()
             self.destroy()
             raise
+
+    # T1185: Remove takes effect at once and offers to put the row back where it
+    # was until the list next changes or the dialog closes.
+    def _build_undo_bar(self):
+        self.undo_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.undo_bar.set_no_show_all(True)
+        self.undo_label = Gtk.Label(label="", xalign=0, visible=True)
+        self.undo_label.set_line_wrap(True)
+        self.undo_button = Gtk.Button(label=_("Undo"), visible=True)
+        self.undo_button.connect("clicked", self._on_undo)
+        self.undo_bar.pack_start(self.undo_label, True, True, 0)
+        self.undo_bar.pack_start(self.undo_button, False, False, 0)
+        self.pack_start(self.undo_bar, False, False, 0)
+        self.undo_bar.set_visible(False)
+
+    def _row_description(self, values):
+        row = self._row_values(values)
+        country = next((_(label) for column in self.columns if column["id"] == "country"
+                        for label, value in column["options"].items() if value == row["country"]),
+                       row["country"])
+        region = self.regions.get(row["country"], {}).get(row["region"], row["region"])
+        return country if row["region"] == "global" else "%s, %s" % (country, region)
+
+    def _clear_undo(self):
+        self._undo = None
+        if getattr(self, "undo_bar", None) is not None:
+            self.undo_bar.set_visible(False)
+
+    def remove_item(self, *args):
+        if self._closed:
+            return
+        model, tree_iter = self.content_widget.get_selection().get_selected()
+        if tree_iter is None:
+            return
+        index = model.get_path(tree_iter).get_indices()[0]
+        values, count = list(model[tree_iter]), len(model)
+        super().remove_item(*args)
+        if self._closed or len(self.model) != count - 1:
+            return
+        self._undo = (index, values)
+        self.undo_label.set_text(_("Removed %s") % self._row_description(values))
+        self.undo_bar.set_visible(True)
+
+    def _on_undo(self, *_args):
+        if self._closed or self._undo is None:
+            return
+        index, values = self._undo
+        self.model.insert(min(index, len(self.model)), values)
+        self.list_changed()
 
     def _on_destroy(self, *_args):
         if self._closed:
@@ -232,6 +293,7 @@ class AdditionalCountryList(JSONSettingsList):
     def on_setting_changed(self, *args):
         if self._closed:
             return
+        self._clear_undo()
         self._settings_revision += 1
         self._normalize_setting()
         if not self._closed:
@@ -255,6 +317,7 @@ class AdditionalCountryList(JSONSettingsList):
     def list_changed(self, *args):
         if self._closed:
             return
+        self._clear_undo()
         error = self._selection_error([self._row_values(row) for row in self.model])
         if error:
             self.on_setting_changed()

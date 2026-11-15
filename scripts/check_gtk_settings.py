@@ -959,6 +959,33 @@ def check_country_dialog_failure(widget):
     assert set(Gtk.Window.list_toplevels()) == before, "T1199: failed dialog remains alive"
 
 
+def check_country_remove_undo(schema):
+    # T1185: a real TreeView selection and ListStore, as Cinnamon's List removes
+    from gi.repository import Gtk
+    from chronos_settings_widgets_calendars import AdditionalCountryList
+    key = "extra-country-calendars"
+    rows = [{"enabled": True, "country": "bra", "region": "global"},
+            {"enabled": True, "country": "prt", "region": "li-li"},
+            {"enabled": False, "country": "usa", "region": "ma"}]
+    settings = MemorySettings(schema, key, rows)
+    widget = AdditionalCountryList(schema[key], key, settings)
+    window = Gtk.Window()
+    try:
+        window.add(widget)
+        window.show_all()
+        widget.content_widget.get_selection().select_path(Gtk.TreePath.new_from_indices([1]))
+        widget.remove_item()
+        assert settings.get_value(key) == [rows[0], rows[2]], "T1185: removal saves at once"
+        assert widget.undo_bar.get_visible() and widget.undo_button.get_visible()
+        assert widget.undo_label.get_text() == "Removed Portugal, Lisboa (municipality, Lisboa)"
+        widget.undo_button.clicked()
+        assert settings.get_value(key) == rows, "T1185: undo restores the row in its place"
+        assert not widget.undo_bar.get_visible()
+    finally:
+        window.destroy()
+    return 5
+
+
 def check_country_dialog_types(schema):
     # T1156: GTypes survive destruction; repeat actual native field construction
     # after lazy GTK initialization has completed, with no real settings writes.
@@ -1049,6 +1076,8 @@ def run_isolated(directory):
     report_progress(directory, "check_import_status_widths")
     checks += check_country_dialog_types(schema)
     report_progress(directory, "check_country_dialog_types")
+    checks += check_country_remove_undo(schema)
+    report_progress(directory, "check_country_remove_undo")
     print(json.dumps({"checks": checks + 2, "failures": []}), flush=True)
     return 0
 

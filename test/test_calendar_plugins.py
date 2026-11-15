@@ -586,15 +586,34 @@ class FakeDeleteDialog(FakeChooser):
         return self.response
 
 
+class FakeRows(list):
+    """Rows addressed the way a Gtk.ListStore is: by an iterator, here the index."""
+
+    def get_path(self, index):
+        return types.SimpleNamespace(get_indices=lambda: [index])
+
+    def remove(self, index):
+        del self[index]
+
+
 class FakeCountryList(WidgetNode, FakeBackend):
     def __init__(self, key, settings, info):
         WidgetNode.__init__(self)
         self.key = key
         self.settings = settings
         self.columns = info["columns"]
+        self.selected_index = None
         self.content_widget = mock.Mock()
         self.content_widget.get_column.return_value.get_cells.return_value = [mock.Mock()]
+        self.content_widget.get_selection.return_value.get_selected.side_effect = \
+            lambda: (self.model, self.selected_index)
         self.attach()
+
+    # Cinnamon's List.remove_item: drop the selected row, then save the list
+    def remove_item(self, *_args):
+        model, tree_iter = self.content_widget.get_selection().get_selected()
+        model.remove(tree_iter)
+        self.list_changed()
 
     def connect_widget_handlers(self):
         pass
@@ -608,6 +627,7 @@ class FakeCountryList(WidgetNode, FakeBackend):
                 if type(value) is not types_by_column[column["type"]]:
                     raise TypeError("Native list received an invalid column value")
             self.rows.append(values)
+        self.rows = FakeRows(self.rows)
         self.model = self.rows
 
     def list_changed(self, *_args):
@@ -818,6 +838,51 @@ class AdditionalCountrySettingsTests(unittest.TestCase):
         self.assertEqual([field.get_widget_value() for field in fields], values)
         for field in fields:
             field.destroy()
+        dialog.destroy()
+
+    def stored_pairs(self):
+        return [(row["country"], row["region"]) for row in self.settings.get_value("extra-country-calendars")]
+
+    def test_t1185_removed_row_can_be_put_back_where_it_was(self):
+        widget = self.create_widget([{"country": "bra"}, {"country": "prt", "region": "li-li"},
+                                     {"country": "usa", "region": "ma"}])
+        widget.selected_index = 1
+        widget.remove_item()
+        self.assertEqual(self.stored_pairs(), [("bra", "global"), ("usa", "ma")], "removal saves at once")
+        self.assertTrue(widget.undo_bar.get_visible())
+        self.assertEqual(widget.undo_label.text, "Removed Portugal, Lisboa (municipality, Lisboa)")
+
+        widget.undo_button.emit("clicked")
+        self.assertEqual(self.stored_pairs(), [("bra", "global"), ("prt", "li-li"), ("usa", "ma")])
+        self.assertFalse(widget.undo_bar.get_visible(), "an undone removal offers nothing more")
+
+    def test_t1185_the_next_change_withdraws_the_undo(self):
+        widget = self.create_widget([{"country": "bra"}, {"country": "aut"}])
+        widget.selected_index = 0
+        widget.remove_item()
+        self.assertEqual(widget.undo_label.text, "Removed Brazil")
+        self.settings.set_value("extra-country-calendars", [{"country": "cze"}])
+        self.assertFalse(widget.undo_bar.get_visible())
+        widget.undo_button.emit("clicked")
+        self.assertEqual(self.stored_pairs(), [("cze", "global")], "a withdrawn undo restores nothing")
+
+        widget.selected_index = None
+        widget.remove_item()
+        self.assertEqual(self.stored_pairs(), [("cze", "global")], "nothing selected, nothing removed")
+        widget.selected_index = 0
+        widget.remove_item()
+        widget.list_changed()
+        self.assertFalse(widget.undo_bar.get_visible(), "a later edit of the list withdraws it too")
+
+    def test_t1185_the_dialog_says_when_a_country_has_only_national_holidays(self):
+        widget = self.create_widget([])
+        dialog = FakeCountryDialog()
+        _enabled, country, _region = widget._dialog_fields(dialog, [True, "bra", "global"])
+        notes = [child.text for child in dialog.children if isinstance(child, WidgetNode) and child.text]
+        self.assertEqual(notes, ["Only nationwide holidays are available for this country."])
+        country.set_widget_value("prt")
+        notes = [child.text for child in dialog.children if isinstance(child, WidgetNode) and child.text]
+        self.assertEqual(notes, ["Regions and cities are offered only where a holiday service lists their holidays."])
         dialog.destroy()
 
     def test_t1199_dialog_construction_failure_destroys_dialog(self):

@@ -1636,3 +1636,22 @@ test("T1184: the chain answers Genoa from OpenHolidays though Enrico answers Ita
     assert.ok(answers[0][0].some((holiday) => holiday.name[0].text === "St. John the Baptist"));
     assert.deepEqual(enrico.urls, [], "no national answer stood in for Genoa");
 });
+
+test("T1185: with OpenHolidays down, Genoa is unavailable rather than national", () => {
+    const { EnricoServiceAdapter, NagerDateServiceAdapter, OpenHolidaysServiceAdapter,
+        HolidayRecordContract, createHolidayServiceChain } = loadHolidays();
+    const enrico = recordingLoader(ITALY_NATIONAL_2026);
+    const nager = recordingLoader([{ date: "2026-06-02", localName: "Festa della Repubblica",
+        name: "Republic Day", countryCode: "IT", global: true, counties: null, types: ["Public"] }]);
+    const chain = createHolidayServiceChain(new EnricoServiceAdapter(enrico.load),
+        [new OpenHolidaysServiceAdapter(recordingLoader(null).load, "en"),
+            new NagerDateServiceAdapter(nager.load)], new HolidayRecordContract());
+    const answers = [];
+
+    chain.fetchYear("ita", "li-ge", 2026, (data) => answers.push(data));
+
+    assert.deepEqual(enrico.urls, []);
+    assert.deepEqual(nager.urls, []);
+    assert.equal(answers.length, 1);
+    assert.ok(!Array.isArray(answers[0]), "no holiday list stands in for the subdivision");
+});

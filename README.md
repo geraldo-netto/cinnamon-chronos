@@ -533,7 +533,9 @@ makes no network request and writes no religious preference outside Cinnamon's
 local applet settings.
 
 Additional country calendars can be enabled together, each with a named region
-or **Nationwide only**. Changing a country resets its region to Nationwide only.
+or **Nationwide only**. Changing a country resets its region to Nationwide only,
+and the dialog says when a country has only nationwide holidays. Removing a
+calendar takes effect at once and offers **Undo** until the list next changes.
 Personal country, religious, municipal, and other calendars can also be imported
 as JSON plugins in **Installed calendars**. They remain user-local and are
 independently selectable. See [Calendar plugins](https://github.com/geraldo-netto/cinnamon-chronos/blob/develop/docs/calendar-plugins.md) for
