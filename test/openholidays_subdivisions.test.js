@@ -42,6 +42,10 @@ test("T1184: only subdivisions a public holiday names are offered, by native nam
 test("T1184: the generator refuses subdivisions it cannot name or tell apart", async () => {
     const { countrySubdivisions, regionKey } = await generator();
     assert.throws(() => regionKey("IT", "DE-BY"), /not a IT subdivision/);
+    // T1297: a key becomes a cache filename the cleanup script matches by [a-z0-9-]
+    assert.throws(() => regionKey("AT", "AT-KÄ"), /AT-KÄ cannot name a region key/);
+    assert.throws(() => regionKey("IT", "IT-LI GE"), /cannot name a region key/);
+    assert.equal(regionKey("CH", "CH-AG-BA-BA"), "ag-ba-ba");
     assert.throws(() => countrySubdivisions({ iso2: "IT", english: [], native: [],
         holidays: ITALY_HOLIDAYS, isoCodes: new Set() }), /not listed as a subdivision/);
     const twins = [{ code: "PT-FA", name: [{ language: "EN", text: "Faro" }], category: [],

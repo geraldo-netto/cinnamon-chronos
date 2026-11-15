@@ -54,10 +54,16 @@ function referencedCodes(holidays) {
 }
 
 // "IT-LI-GE" is stored as "li-ge", as the ISO regions store "CH-ZH" as "zh".
+// The key also names the holiday cache file, which
+// scripts/cleanup-calendar-cache.mjs matches by [a-z0-9-] (T1297).
+const REGION_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 function regionKey(iso2, code) {
     const prefix = iso2 + "-";
     if (!code.startsWith(prefix)) throw new Error(`${code} is not a ${iso2} subdivision`);
-    return code.slice(prefix.length).toLowerCase();
+    const key = code.slice(prefix.length).toLowerCase();
+    if (!REGION_KEY.test(key)) throw new Error(`${code} cannot name a region key`);
+    return key;
 }
 
 function optionLabel(entry) {
