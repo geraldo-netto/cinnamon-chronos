@@ -1615,8 +1615,10 @@ test("About launches the shared GTK page without a shell", () => {
 
     assert.deepEqual(launches, [
         ["construct", {
+            // T1316: the interpreter xlet-settings uses, not the first python3
+            // on a session PATH that may lead with a venv without gi
             argv: [
-                "python3",
+                "/usr/bin/python3",
                 "/home/user/Chronos App;safe/6.0/settings_about.py"
             ],
             flags: 0

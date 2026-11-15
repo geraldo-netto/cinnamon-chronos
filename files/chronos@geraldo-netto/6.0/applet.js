@@ -548,7 +548,9 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
     openAbout() {
         this._guarded("about", () => {
             const process = new Gio.Subprocess({
-                argv: ["python3", this._meta.path + "/settings_about.py"],
+                // the interpreter xlet-settings runs settings under; the first
+                // python3 on a session PATH may be a venv without gi (T1316)
+                argv: ["/usr/bin/python3", this._meta.path + "/settings_about.py"],
                 flags: Gio.SubprocessFlags.NONE
             });
             process.init(null);
