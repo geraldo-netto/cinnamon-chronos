@@ -3793,3 +3793,12 @@ test("T1175: a holiday failure is said by the month header, not repeated in the 
     calendar._update();
     assert.equal(calendar._holidayReasonLabel.visible, false, "T1175: recovery clears the local status");
 });
+
+test("T1265: every holiday error code has a producer and a display text, and no more", () => {
+    const Constants = require(path.join(APPLET_DIR, "holidayConstants.js"));
+    assert.deepEqual(Object.keys(Constants.HOLIDAY_ERRORS).sort(), ["INVALID_RESPONSE", "SERVICE_UNAVAILABLE"],
+        "T1265: a religion outside its coverage is hidden, not reported, so it has no code");
+    assert.deepEqual(Object.keys(AnnotationsModule.HOLIDAY_ERROR_TEXT).sort(),
+        Object.values(Constants.HOLIDAY_ERRORS).sort());
+    assert.equal(Constants.isHolidayErrorCode("Religious dates unavailable for this year"), false);
+});

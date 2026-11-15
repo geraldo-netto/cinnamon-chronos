@@ -11,11 +11,9 @@
 
 var HOLIDAY_ERRORS = { // NOSONAR [S3504] -- GJS importer export
     SERVICE_UNAVAILABLE: "Holiday service unavailable",
-    INVALID_RESPONSE: "Holiday data unavailable",
-    // Not a failure: the local observance tables are bounded, and past their
-    // end an enabled religion has no dates to draw. Saying so is the point —
-    // rendering an empty year looked exactly like a month with no observances.
-    RELIGIOUS_DATES_UNAVAILABLE: "Religious dates unavailable for this year"
+    // A religion outside its coverage is not an error: the registry leaves it
+    // out of that year, and settings lists it as unavailable this year.
+    INVALID_RESPONSE: "Holiday data unavailable"
 };
 const HOLIDAY_ERROR_CODES = new Set(Object.values(HOLIDAY_ERRORS));
 

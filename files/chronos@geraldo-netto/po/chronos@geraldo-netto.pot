@@ -426,10 +426,6 @@ msgstr ""
 msgid "Holiday data unavailable"
 msgstr ""
 
-#: 6.0/calendarAnnotations.js:114
-msgid "Religious dates unavailable for this year"
-msgstr ""
-
 #: 6.0/calendarAnnotations.js:282
 msgid "Holiday data: loading…"
 msgstr ""
