@@ -152,7 +152,8 @@ to that exact snapshot even if a later build replaces the package directory.
 Failed snapshot creation or archiving preserves the previous published outputs.
 
 `npm run i18n:check` validates every language catalog with `msgfmt`, rejects
-active fuzzy translations with `msgattrib`, and checks the catalog inventory.
+active fuzzy translations with `msgattrib`, checks that the translation template
+is valid gettext, and checks the catalog inventory.
 Missing or untranslated messages use English. Catalog merging, source-reference
 updates, and template regeneration are optional translation maintenance through
 `po/makepot`; they do not block packaging. CI runs every check
@@ -343,7 +344,7 @@ country settings. **Imported calendars** contains personal calendar plugins. Eac
 
 | Setting | Default | What it does |
 |---|---|---|
-| Country / Region | country from the operating-system timezone, or None | Marks that country's nationwide public holidays in the grid (see below). Type into the field to filter the country list instead of scrolling it; any country you select overrides the inferred default. |
+| Country / Region | country from the operating-system timezone, or None | Marks that country's public holidays in the grid: the nationwide ones, plus those of the selected region or subdivision (see below). Type into the field to filter the country list instead of scrolling it; any country you select overrides the inferred default. |
 | Additional country calendars | empty | Enables more countries and regions simultaneously, with separate caches. |
 | Imported calendars | empty | Imports and selects personal JSON calendar plugins. Each row shows whether it is enabled, its category, source and coverage. An import says whether the calendar is enabled, available or outside this year's coverage, and offers Enable calendar when it is available; calendars outside their coverage are listed under Unavailable calendars. |
 
