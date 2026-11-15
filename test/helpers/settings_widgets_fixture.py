@@ -430,6 +430,14 @@ class StyleContext:
     def remove_class(self, name):
         self.classes.discard(name)
 
+    def add_provider(self, provider, priority):
+        self.providers = getattr(self, "providers", []) + [(provider, priority)]
+
+
+class GtkCssProvider:
+    def load_from_data(self, data):
+        self.data = data
+
 
 class GtkStub:
     def __init__(self, *args, **kwargs):
@@ -1101,6 +1109,8 @@ def install_stubs():
         WindowPosition=types.SimpleNamespace(CENTER=1),
         Label=GtkLabel,
         LinkButton=GtkLinkButton,
+        CssProvider=GtkCssProvider,
+        STYLE_PROVIDER_PRIORITY_APPLICATION=600,
         Image=GtkImage,
         Window=GtkWindow,
         ScrolledWindow=GtkStub,

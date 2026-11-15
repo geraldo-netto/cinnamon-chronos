@@ -96,6 +96,30 @@ def inspect_reflow(window, dpi, links):
         settle_layout(window)
 
 
+def service_rows(widgets):
+    """The link-over-description pairs: each service and its sentence."""
+    for row in widgets:
+        children = row.get_children() if isinstance(row, Gtk.Box) else []
+        kinds = tuple(type(child) for child in children)
+        if kinds == (Gtk.LinkButton, Gtk.Label):
+            yield children[0].get_child(), children[1]
+
+
+def text_span(window, widget):
+    start = widget.translate_coordinates(window, 0, 0)[0]
+    return start, start + widget.get_allocated_width()
+
+
+def link_insets(window, widgets):
+    """How far each service link's text starts from its description's text."""
+    rtl = window.page.sources.get_direction() == Gtk.TextDirection.RTL
+    insets = []
+    for link_text, description in service_rows(widgets):
+        link, text = text_span(window, link_text), text_span(window, description)
+        insets.append(text[1] - link[1] if rtl else link[0] - text[0])
+    return insets
+
+
 def snapshot(window, dpi):
     monitor = window.get_display().get_monitor_at_window(window.get_window())
     area = monitor.get_workarea()
@@ -114,6 +138,7 @@ def snapshot(window, dpi):
         "creditsBelowSources": window.page.second_divider.get_allocation().y >=
             window.page.sources.get_allocation().y + window.page.sources.get_allocated_height(),
         "links": [widget.get_uri() for widget in links],
+        "linkInsets": link_insets(window, widgets),
         "keyboardLinks": inspect_keyboard(window, links),
         "activatedLinks": inspect_link_targets(links),
         "reflow": inspect_reflow(window, dpi, links),
@@ -225,6 +250,8 @@ def main():
         assert result["initialFocus"] == "LinkButton", result
         assert result["keyboardLinks"] == result["activatedLinks"] == expected_links(module), result
         assert not result["resizable"], result
+        # a link's text lines up with the description under it
+        assert result["linkInsets"] and set(result["linkInsets"]) == {0}, result["linkInsets"]
         assert "https://open-meteo.com/" in result["links"], result
         assert module._("Used only when weather is enabled. A place name is sent to a "
                         "geocoder, then its coordinates are sent to a weather provider.") in result["labels"], result

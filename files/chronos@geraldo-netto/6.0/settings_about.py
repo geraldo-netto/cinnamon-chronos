@@ -186,10 +186,31 @@ def identity_row(metadata):
     return row
 
 
+# A link button keeps the theme's button padding and border at its sides, so
+# its text started inset from the description beneath it (17 px in Adwaita).
+# Only the horizontal sides go; the height and focus ring are the theme's.
+FLUSH_LINK_CSS = (
+    b"button.link, button.link > label { padding-left: 0; padding-right: 0;"
+    b" margin-left: 0; margin-right: 0; border-left-width: 0; border-right-width: 0; }"
+)
+_flush_link_provider = None
+
+
+def flush_link_provider():
+    global _flush_link_provider
+    if _flush_link_provider is None:
+        _flush_link_provider = Gtk.CssProvider()
+        _flush_link_provider.load_from_data(FLUSH_LINK_CSS)
+    return _flush_link_provider
+
+
 def link_button(label, uri):
     link = Gtk.LinkButton.new_with_label(uri, label)
     link.set_halign(Gtk.Align.START)
     child = link.get_child()
+    for widget in (link, child):
+        widget.get_style_context().add_provider(
+            flush_link_provider(), Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     child.set_line_wrap(True)
     child.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
     child.set_max_width_chars(32)

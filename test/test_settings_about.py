@@ -129,6 +129,14 @@ class AboutPageTests(unittest.TestCase):
             },
         )
         self.assertTrue(all(button.halign == 0 for button in GtkLinkButton.instances))
+        # the link's text lines up with the description under it: the button
+        # and its label drop the theme's side padding, margin and border
+        for button in GtkLinkButton.instances:
+            for widget in (button, button.get_child()):
+                provider, priority = widget.get_style_context().providers[-1]
+                self.assertIs(provider, self.module.flush_link_provider())
+                self.assertEqual(priority, 600)
+        self.assertIn(b"padding-left: 0", self.module.FLUSH_LINK_CSS)
         self.assertNotIn(metadata["license"], visible_text)
         self.assertIn("does not download map tiles or other map assets", visible_text)
         self.assertTrue(all(label.line_wrap for label in GtkLabel.instances))
