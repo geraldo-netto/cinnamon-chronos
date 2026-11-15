@@ -21,8 +21,10 @@ const HolidayConstants = IS_NODE ?
 const ERRORS = HolidayConstants.HOLIDAY_ERRORS;
 const SOURCE_GROUPS = new Map([["country", 1], ["religion", 2], ["plugin", 3]]);
 
+const PRIMARY_CALENDAR_ID = "builtin:country";
+
 function sourceGroup(id) {
-    return id === "builtin:country" ? 0 : (SOURCE_GROUPS.get(id.split(":")[0]) || 4);
+    return id === PRIMARY_CALENDAR_ID ? 0 : (SOURCE_GROUPS.get(id.split(":")[0]) || 4);
 }
 
 function compareAdapters(left, right) {
@@ -142,24 +144,39 @@ function attributedName(owners, key, name, adapter) {
     return `${name} [${adapter.id}]`;
 }
 
+// Which calendar failed, with its service: a healthy calendar's service is not
+// named in a failure line, and a service shared by two calendars does not say
+// which of them is broken (T1263).
+// The primary country calendar is the one the month is about, so its service
+// alone names it, as it always has.
+function failingSource(state) {
+    const name = state.adapter.name;
+    if (state.adapter.id === PRIMARY_CALENDAR_ID) return state.provider || name;
+    return state.provider && state.provider !== name ? `${name} (${state.provider})` : name;
+}
+
+function joinStateEntries(map, owners, state) {
+    for (const [key, entry] of state.map) {
+        for (const name of entry.name.split("\n")) {
+            map.set(key, HolidayRecord.joinHolidayEntry(map.get(key),
+                attributedName(owners, key, name, state.adapter), entry.flags));
+        }
+    }
+}
+
 function combinedAnswer(states) {
     const map = new Map();
     const owners = new Map();
     const providers = new Set();
+    const failing = new Set();
     let error = "";
     for (const state of states) {
         error = error || state.error;
-        if (state.provider) {
-            providers.add(state.provider);
-        }
-        for (const [key, entry] of state.map) {
-            for (const name of entry.name.split("\n")) {
-                map.set(key, HolidayRecord.joinHolidayEntry(map.get(key),
-                    attributedName(owners, key, name, state.adapter), entry.flags));
-            }
-        }
+        if (state.error) failing.add(failingSource(state));
+        if (state.provider) providers.add(state.provider);
+        joinStateEntries(map, owners, state);
     }
-    return { map, error, provider: Array.from(providers).join(", ") };
+    return { map, error, provider: Array.from(error ? failing : providers).join(", ") };
 }
 
 var CalendarRegistry = class CalendarRegistry { // NOSONAR [S3504] -- GJS importer export

@@ -589,7 +589,7 @@ test("throwing providers and availability checks cannot hide healthy calendar re
     let result;
     registry.getHolidays(2026, 6, (...answer) => { result = answer; });
     assert.deepEqual(result, [monthMap("Healthy"), HOLIDAY_ERRORS.SERVICE_UNAVAILABLE,
-        "custom:availability, Healthy, custom:throw"]);
+        "custom:availability, custom:throw"], "T1263: the healthy calendar's service is not in the failure");
 });
 
 test("a live enabled getter failure cannot hide a healthy calendar or break active checks", () => {
@@ -761,4 +761,24 @@ test("T1183: identical text from two calendars stays two attributed observances"
     let again;
     registry.getHolidays(2026, 12, (map) => { again = map.get("12/25").name.split("\n"); });
     assert.deepEqual(again, result, "attribution is stable across requests");
+});
+
+test("T1263: a failure names the failing calendar and not the healthy one's service", () => {
+    const registry = new CalendarRegistry();
+    registry.register(adapter("builtin:country", { name: "Public holidays",
+        getHolidays: (year, month, done) => done(monthMap("Primary day", 6, 2, ["public_holiday"]), "", "Enrico") }));
+    registry.register(adapter("country:deu:global", { name: "Germany",
+        getHolidays: (year, month, done) => done(new Map(), "Holiday service unavailable", "Nager.Date") }));
+    let answer;
+    registry.getHolidays(2026, 6, (...values) => { answer = values; });
+    assert.equal(answer[1], "Holiday service unavailable");
+    assert.equal(answer[2], "Germany (Nager.Date)", "T1263: the healthy primary's Enrico is not blamed");
+    assert.equal(answer[0].get("6/2").name, "Primary day", "the healthy calendar still shows");
+    const healthy = new CalendarRegistry();
+    healthy.register(adapter("builtin:country", { name: "Public holidays",
+        getHolidays: (year, month, done) => done(new Map(), "", "Enrico") }));
+    healthy.register(adapter("country:deu:global", { name: "Germany",
+        getHolidays: (year, month, done) => done(new Map(), "", "Nager.Date") }));
+    healthy.getHolidays(2026, 6, (...values) => { answer = values; });
+    assert.deepEqual(answer.slice(1), ["", "Enrico, Nager.Date"], "a healthy month still credits every service");
 });

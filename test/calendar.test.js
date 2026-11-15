@@ -1863,7 +1863,8 @@ test("month updates replace recovered errors and old credits while keeping other
     january(new Map(), "Holiday data unavailable", "January failed");
     december(new Map(), "", "December recovered");
     assert.equal(annotator.error, "Holiday data unavailable");
-    assert.equal(annotator.provider, "Standing provider, January failed");
+    assert.equal(annotator.provider, "Updating dates (January failed)",
+        "T1263: only the calendar still failing is named");
     january(new Map(), "", "January recovered");
     assert.equal(annotator.error, "");
     assert.doesNotMatch(label.text, /⚠/);
