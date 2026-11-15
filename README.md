@@ -208,15 +208,19 @@ Cinnamon restart; state that requirement in the release notes. Place code
 according to its responsibility and update callers to the current API. The
 project does not require compatibility with previously cached implementations.
 
-After that commit is pushed to `develop` and its branch CI is green, create and
-push an annotated matching tag:
+The workflow runs only when dispatched by hand: automatic push, pull-request
+and scheduled triggers are disabled in `.github/workflows/ci.yml`. After that
+commit is pushed to `develop`, dispatch CI on it and wait for it to pass, then
+create and push an annotated matching tag and dispatch CI on the tag:
 
 ```sh
+gh workflow run CI --ref develop
 git tag -a v0.0.2 -m "Cinnamon Chronos 0.0.2"
 git push origin v0.0.2
+gh workflow run CI --ref v0.0.2
 ```
 
-Tag CI reruns the gates, packages with the verified Node runtime, then
+Pushing the tag starts nothing by itself. CI dispatched on the tag reruns the gates, packages with the verified Node runtime, then
 rejects any tag that disagrees with `metadata.json`, `package.json`, either
 version owner in `package-lock.json`, or the translation template's
 `Project-Id-Version`. The packaging job puts the exact gated tree and its
