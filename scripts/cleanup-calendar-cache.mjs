@@ -34,6 +34,20 @@ function selectionName(row) {
     return `calendar-${selected.country}-${selected.region}.json`;
 }
 
+// A well-formed region the tables no longer list (a regenerated subdivision
+// table drops it) is not corruption: the applet asks for the primary country's
+// nationwide holidays instead and drops such an additional row (T1287), so that
+// is what stays protected (T1304).
+function unlistedRegion(row) {
+    return Boolean(row) && typeof row === "object" && typeof row.region === "string" &&
+        Calendars.countrySelections([{ country: row.country, enabled: true }]).length === 1 &&
+        Calendars.countrySelections([{ ...row, enabled: true }]).length === 0;
+}
+
+function primaryName(row) {
+    return selectionName(unlistedRegion(row) ? { country: row.country } : row);
+}
+
 function profileSelections(profile) {
     if (!profile || Array.isArray(profile) || typeof profile !== "object") {
         throw new Error("Invalid applet profile; cleanup stopped");
@@ -43,11 +57,11 @@ function profileSelections(profile) {
     const names = [];
     if (!inferCountry && country !== "none") {
         const region = setting(profile, `region_${country}`);
-        names.push(selectionName(region === undefined ? { country } : { country, region }));
+        names.push(primaryName(region === undefined ? { country } : { country, region }));
     }
     const extras = setting(profile, "extra-country-calendars") ?? [];
     if (!Array.isArray(extras)) throw new Error("Invalid additional calendar list; cleanup stopped");
-    return { inferCountry, names: names.concat(extras.map(selectionName)) };
+    return { inferCountry, names: names.concat(extras.filter((row) => !unlistedRegion(row)).map(selectionName)) };
 }
 
 function profiles(directory) {
@@ -72,10 +86,11 @@ function cacheFile(entry) {
     if (!entry.isFile()) return false;
     const match = /^calendar-([a-z]{3})-([a-z0-9-]+)\.json$/.exec(entry.name);
     if (!match) return false;
+    const row = { country: match[1], region: match[2] };
     try {
-        return entry.name === selectionName({ country: match[1], region: match[2] });
+        return entry.name === selectionName(row);
     } catch {
-        return false;
+        return unlistedRegion(row);
     }
 }
 

@@ -115,7 +115,10 @@ node scripts/cleanup-calendar-cache.mjs
 
 This previews the canonical `calendar-<country>-<region>.json` files eligible for
 removal. It preserves pairs configured in **every** saved applet profile,
-including disabled configured rows and other instances' selections. If any
+including disabled configured rows and other instances' selections. A stored
+region the tables no longer list protects what the applet reads instead: the
+primary country's nationwide file, and nothing for an additional row, which the
+applet drops; files of such regions are offered for removal. If any
 profile leaves its primary country unset for locale inference, it conservatively
 keeps all scoped files. Primary `holidays.json`, plugin manifests, unrelated
 files, and symlinks are outside the cleanup set.

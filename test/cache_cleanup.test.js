@@ -35,16 +35,34 @@ test("cleanup preserves every profile selection and previews only canonical inac
     }));
     const kept = ["holidays.json", "enrico.json", "calendar-ita-global.json",
         "calendar-usa-ny.json", "calendar-usa-ca.json", "calendar-cze-global.json", "calendar-can-on.json",
-        "calendar-usa-unknown.json", "calendar-xxx-global.json"];
+        "calendar-xxx-global.json"];
     kept.forEach((name) => cache(dirs, name));
     cache(dirs, "calendar-fra-global.json");
+    cache(dirs, "calendar-usa-unknown.json");
     fs.symlinkSync("holidays.json", path.join(dirs.cacheDir, "calendar-deu-global.json"));
     const plan = inspectCleanup(dirs);
-    assert.deepEqual(plan.candidates.map((file) => path.basename(file.path)), ["calendar-fra-global.json"]);
+    // T1304: a region the tables do not list is never read, so its file is stale too
+    assert.deepEqual(plan.candidates.map((file) => path.basename(file.path)),
+        ["calendar-fra-global.json", "calendar-usa-unknown.json"]);
     assert.ok(fs.existsSync(plan.candidates[0].path), "preview does not delete anything");
-    assert.deepEqual(applyCleanup(plan, () => false), [path.join(dirs.cacheDir, "calendar-fra-global.json")]);
+    assert.deepEqual(applyCleanup(plan, () => false), ["calendar-fra-global.json", "calendar-usa-unknown.json"]
+        .map((name) => path.join(dirs.cacheDir, name)));
     kept.forEach((name) => assert.ok(fs.existsSync(path.join(dirs.cacheDir, name))));
     assert.ok(fs.lstatSync(path.join(dirs.cacheDir, "calendar-deu-global.json")).isSymbolicLink());
+});
+
+test("T1304: an unlisted stored region protects what the applet reads instead", async (context) => {
+    const { inspectCleanup } = await cleanup;
+    const dirs = fixture(context);
+    fs.writeFileSync(path.join(dirs.settingsDir, "1.json"), JSON.stringify({
+        country: { value: "deu" }, region_deu: { value: "by-xx" },
+        "extra-country-calendars": { value: [{ country: "ita", region: "old-gone" }] }
+    }));
+    ["calendar-deu-global.json", "calendar-deu-by-xx.json", "calendar-ita-old-gone.json"]
+        .forEach((name) => cache(dirs, name));
+    assert.deepEqual(inspectCleanup(dirs).candidates.map((file) => path.basename(file.path)),
+        ["calendar-deu-by-xx.json", "calendar-ita-old-gone.json"],
+        "the primary falls back to nationwide holidays, the extra row is dropped");
 });
 
 test("locale-inferred profiles conservatively protect every scoped cache", async (context) => {
