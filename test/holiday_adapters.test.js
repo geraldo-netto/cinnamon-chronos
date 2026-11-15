@@ -1753,3 +1753,16 @@ test("T1310: nationwide holidays in a region country ask Nager.Date, then OpenHo
         assert.deepEqual(asked, expected, `${country}: a service without the country is not asked`);
     }
 });
+
+test("T1313: a malformed Enrico substitute day drops only itself", () => {
+    const { EnricoServiceAdapter, HolidayRecordContract } = loadHolidays();
+    const adapter = new EnricoServiceAdapter(() => {});
+    const record = new HolidayRecordContract("en");
+    for (const observedOn of [{ year: 2026 }, { day: "28", month: 12, year: 2026 },
+        { day: 31, month: 2, year: 2026 }, { day: 28.5, month: 12, year: 2026 }]) {
+        const rows = adapter.translateResponse([{ date: enricoDay(26, 12, 2026), observedOn,
+            name: [{ lang: "en", text: "Boxing Day" }], holidayType: "public_holiday" }], { year: 2026 });
+        assert.equal(rows.length, 1, JSON.stringify(observedOn));
+        assert.equal(record.validResponse(rows, 2026), true, "the year's answer still counts");
+    }
+});

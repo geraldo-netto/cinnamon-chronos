@@ -155,14 +155,19 @@ var EnricoServiceAdapter = class EnricoServiceAdapter { // NOSONAR [S3504] -- GJ
     // (T1299). Every one Enrico reports lands in its holiday's year; one that
     // did not could not be kept in this year's answer, and the year it lands
     // in never carries it, so it is left out.
+    // A malformed substitute is dropped on its own: the response is valid only
+    // if every row is, and the holiday it belongs to is still good (T1313).
     _observedHoliday(holiday, translated, year) {
         const observed = holiday && holiday.observedOn;
-        if (!translated || !observed || typeof observed !== "object" || observed.year !== year ||
-            (observed.day === holiday.date?.day && observed.month === holiday.date?.month)) {
+        if (!translated || !observed || typeof observed !== "object") {
             return [];
         }
-        return [{ date: { day: observed.day, month: observed.month, year: observed.year },
-            name: translated.name, flags: translated.flags }];
+        const date = { day: observed.day, month: observed.month, year: observed.year };
+        if (!validDateParts(date) || date.year !== year ||
+            (date.day === holiday.date?.day && date.month === holiday.date?.month)) {
+            return [];
+        }
+        return [{ date, name: translated.name, flags: translated.flags }];
     }
 
     translateResponse(data, params = {}) {
