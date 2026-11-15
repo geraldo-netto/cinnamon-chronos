@@ -288,6 +288,27 @@
         checks.push("T1344 fixed agenda column width");
     }
 
+    function outlined(actor) {
+        const node = actor.get_theme_node();
+        const side = imports.gi.St.Side.TOP;
+        return Math.min(node.get_border_width(side), node.get_border_color(side).alpha) > 0;
+    }
+
+    // Today and Chronos Settings drew as bare text beside the header date
+    function checkHeaderButtons() {
+        const home = applet.go_home_button;
+        const settings = applet._headerDate.get_parent().get_last_child();
+        const style = home.get_style_class_name();
+        const today = ["calendar-today-home-button", "calendar-today-home-button-enabled"].map(name => {
+            home.set_style_class_name(name);
+            return outlined(home);
+        });
+        home.set_style_class_name(style);
+        assert(outlined(settings), "Chronos Settings is drawn as a button");
+        assert(today.every(Boolean), `Today is drawn as a button, disabled and enabled (${today})`);
+        checks.push("outlined header buttons");
+    }
+
     async function checkClockAlignment() {
         const clocks = applet._worldclocks;
         assert(clocks.actor.get_accessible_name() === "World clocks",
@@ -345,6 +366,7 @@
             await checkNaturalWidth();
             await checkHeaderPlace();
             await checkAgendaWidth();
+            checkHeaderButtons();
             await checkClockAlignment();
             applet.menu.close(false);
             return { checks, allocations, failures: [] };

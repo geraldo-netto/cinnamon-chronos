@@ -247,12 +247,32 @@
 .calendar-settings-button,
 .calendar-weather-action {
     padding: 0.35em 0.6em;
+}
+
+/*
+ * The themes draw these as bare text until the pointer is over them, so Today
+ * and Chronos Settings read as labels beside the header date. A resting outline
+ * and tint mark them as buttons; mid-grey with alpha works on light and dark
+ * themes alike, and the 1px border is the width the focus marker replaces, so
+ * focusing never shifts the row. Today on today does nothing: it keeps a faint
+ * outline and no tint.
+ */
+.calendar-settings-button,
+.calendar-weather-action,
+.calendar-today-home-button-enabled {
+    border: 1px solid rgba(128, 128, 128, 0.55);
+    border-radius: 4px;
+    background-color: rgba(128, 128, 128, 0.12);
+}
+
+.calendar-today-home-button {
+    border: 1px solid rgba(128, 128, 128, 0.2);
     border-radius: 4px;
 }
 
 .calendar-settings-button:hover,
 .calendar-weather-action:hover {
-    background-color: rgba(128, 128, 128, 0.15);
+    background-color: rgba(128, 128, 128, 0.3);
 }
 
 .calendar-weather-actions {

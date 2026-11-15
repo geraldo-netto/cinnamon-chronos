@@ -171,6 +171,7 @@ class NativeImportHarnessTests(unittest.TestCase):
             "T1224 paired astronomy at two font sizes",
             "T1173 compact natural width", "T1308 bounded header place",
             "T1344 fixed agenda column width",
+            "outlined header buttons",
             "T1174 shared time and day columns",
             "T1234 seconds tooltip with minute panel",
             "T1234 seconds tooltip with literal panel",
