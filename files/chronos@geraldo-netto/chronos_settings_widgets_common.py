@@ -101,10 +101,12 @@ REGION_CYCLING_KEYS = frozenset(("Up", "Down", "Home", "End", "Page_Up", "Page_D
 
 
 def refuse_region_cycling(_combo, event):
+    # a key-press handler receives a Gdk.EventKey: its fields, not the
+    # Gdk.Event getters' (ok, value) pairs (T1329)
     from gi.repository import Gdk
-    if event.get_state()[1] & Gdk.ModifierType.MOD1_MASK:
+    if event.state & Gdk.ModifierType.MOD1_MASK:
         return False
-    return Gdk.keyval_name(event.get_keyval()[1]) in REGION_CYCLING_KEYS
+    return Gdk.keyval_name(event.keyval) in REGION_CYCLING_KEYS
 
 
 def pass_region_scroll(combo, _event):

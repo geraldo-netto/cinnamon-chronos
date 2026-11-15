@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 import shutil
 import sys
+import traceback
 import tempfile
 from unittest import mock
 
@@ -1018,13 +1019,19 @@ def check_country_dialog_wrapping(schema):
     return 1
 
 
-def region_key_event(combo, keyval):
-    from gi.repository import Gdk
-    event = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
-    event.key.keyval = keyval
-    event.key.window = combo.get_window()
-    event.key.set_device(Gdk.Display.get_default().get_default_seat().get_keyboard())
-    return combo.emit("key-press-event", event)
+def deliver_key(widget, keyval):
+    # through Gtk.main_do_event to the focused widget, as a real press arrives;
+    # emitting key-press-event on the combo never moves it, fixed or not
+    from gi.repository import Gdk, Gtk
+    display = Gdk.Display.get_default()
+    found, keys = Gdk.Keymap.get_for_display(display).get_entries_for_keyval(keyval)
+    for kind in (Gdk.EventType.KEY_PRESS, Gdk.EventType.KEY_RELEASE):
+        event = Gdk.Event.new(kind)
+        event.key.window = widget.get_toplevel().get_window()
+        event.key.keyval = keyval
+        event.key.hardware_keycode = keys[0].keycode if found else 0
+        event.key.set_device(display.get_default_seat().get_keyboard())
+        Gtk.main_do_event(event)
 
 
 def region_scroll_event(combo):
@@ -1036,26 +1043,43 @@ def region_scroll_event(combo):
     return combo.emit("scroll-event", event)
 
 
+CYCLING_KEYS = ("Down", "End", "Page_Down", "Up", "Home")
+
+
 def check_region_cycling(schema):
-    # T1321: a closed region dropdown saves only a region the user chose
+    # T1321/T1329: a closed region dropdown saves only a region the user chose
     from gi.repository import Gdk, Gtk
     from chronos_settings_widgets_common import OptionLabelComboBox
     settings = MemorySettings(schema, "region_prt", "global")
     widget = OptionLabelComboBox(schema["region_prt"], "region_prt", settings)
-    window = Gtk.Window()
+    control = Gtk.ComboBoxText()
+    for index in range(8):
+        control.append_text(f"row {index}")
+    control.set_active(3)
+    windows = [Gtk.Window(), Gtk.Window()]
     try:
-        window.add(widget)
-        window.show_all()
-        combo = widget.content_widget
-        for keyval in (Gdk.KEY_Down, Gdk.KEY_Down, Gdk.KEY_End, Gdk.KEY_Page_Down):
-            region_key_event(combo, keyval)
-        region_scroll_event(combo)
-        assert settings.writes == [], f"T1321: cycling a closed region list saved {settings.writes[:3]}"
-        combo.set_active_iter(widget.option_map["li-li"])
+        windows[0].add(widget)
+        windows[1].add(control)
+        for window in windows:
+            window.show_all()
+        moved = []
+        for name in CYCLING_KEYS:
+            control.set_active(3)
+            control.grab_focus()
+            before = control.get_active()
+            deliver_key(control, Gdk.keyval_from_name(name))
+            moved.append(control.get_active() != before)
+            widget.content_widget.grab_focus()
+            deliver_key(widget.content_widget, Gdk.keyval_from_name(name))
+        assert all(moved), f"T1329: the delivery itself moves a plain combo {moved}"
+        region_scroll_event(widget.content_widget)
+        assert settings.writes == [], f"T1329: cycling a closed region list saved {settings.writes[:3]}"
+        widget.content_widget.set_active_iter(widget.option_map["li-li"])
         assert settings.get_value("region_prt") == "li-li", "T1321: an explicit choice still saves"
     finally:
-        window.destroy()
-    return 2
+        for window in windows:
+            window.destroy()
+    return 3
 
 
 def check_country_dialog_types(schema):
@@ -1086,8 +1110,30 @@ def check_country_dialog_types(schema):
     return 23
 
 
+def record_callback_errors():
+    # PyGObject reports an exception raised in a GTK callback through
+    # sys.excepthook and carries on, so a broken handler used to pass (T1329)
+    errors = []
+    previous = sys.excepthook
+
+    def record(kind, value, trace):
+        errors.append("".join(traceback.format_exception(kind, value, trace)))
+        previous(kind, value, trace)
+
+    sys.excepthook = record
+    return errors, previous
+
+
 def run_isolated(directory):
     verify_isolation(directory)
+    callback_errors, previous_hook = record_callback_errors()
+    try:
+        return run_checks(directory, callback_errors)
+    finally:
+        sys.excepthook = previous_hook
+
+
+def run_checks(directory, callback_errors):
     weather, country, clocks = load_widgets()
     schema = json.loads((APPLET / "6.0/settings-schema.json").read_text())
     fixture = json.loads((ROOT / "test/fixtures/settings_unicode_cases.json").read_text())
@@ -1154,6 +1200,9 @@ def run_isolated(directory):
     report_progress(directory, "check_country_dialog_wrapping")
     checks += check_region_cycling(schema)
     report_progress(directory, "check_region_cycling")
+    if callback_errors:
+        print(json.dumps({"checks": checks + 2, "failures": callback_errors}), flush=True)
+        return 1
     print(json.dumps({"checks": checks + 2, "failures": []}), flush=True)
     return 0
 
