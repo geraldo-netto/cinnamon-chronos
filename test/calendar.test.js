@@ -3787,10 +3787,8 @@ test("T1175: a holiday failure is said by the month header, not repeated in the 
     calendar.setDate(civilDate(2026, 6, 9), true);
     assert.equal(calendar._holidayReasonLabel.visible, true, "T1175: the reason sits beside the month");
     assert.match(calendar._holidayReasonLabel.text, /Holiday service unavailable/);
-    assert.match(reporter.current("holidays"), /Holiday service unavailable/);
     assert.equal(footer.text, "", "T1175: the footer does not announce it a second time");
     holiday.getHolidays = (_year, _month, done) => done(new Map(), "", "stub-provider");
     calendar._update();
     assert.equal(calendar._holidayReasonLabel.visible, false, "T1175: recovery clears the local status");
-    assert.equal(reporter.current("holidays"), "");
 });

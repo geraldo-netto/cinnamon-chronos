@@ -19,10 +19,11 @@ const ISSUE_MARKER = TextUtils.WARNING_MARKER;
 // every holiday or calendar failure twice.
 const LOCAL_ISSUE_SOURCES = new Set(["holidays", "events-overflow", "events-refresh", "calendar-service"]);
 
-// One reporter owns every current user-facing problem. Sources update their
-// own key, so a recovered weather request cannot erase a simultaneous calendar
-// failure, and repeated ticks cannot duplicate the same sentence. The footer
-// shows the problems that have no place beside their content.
+// The footer owns the problems that have no place beside their content.
+// Sources update their own key, so a recovered weather request cannot erase a
+// simultaneous runtime failure, and repeated ticks cannot duplicate the same
+// sentence. Sources that are shown locally still report here -- the report is
+// their hand-off -- but nothing is kept for them: no reader would use it.
 class AppletIssueReporter {
     constructor(label, localSources = LOCAL_ISSUE_SOURCES) {
         this.label = label;
@@ -34,7 +35,7 @@ class AppletIssueReporter {
 
     set(source, message) {
         const key = String(source || "").trim();
-        if (!key) {
+        if (!key || this._localSources.has(key)) {
             return;
         }
 
@@ -47,20 +48,13 @@ class AppletIssueReporter {
         } else if (!this._issues.delete(key)) {
             return;
         }
-        if (!this._localSources.has(key)) {
-            this._render();
-        }
-    }
-
-    current(source) {
-        return this._issues.get(source) || "";
+        this._render();
     }
 
     _messages() {
         const seen = new Set();
         const messages = [];
-        for (const [source, issue] of this._issues) {
-            if (this._localSources.has(source)) continue;
+        for (const issue of this._issues.values()) {
             for (const line of issue.split(/\n+/)) {
                 const message = line.trim();
                 if (message && !seen.has(message)) {

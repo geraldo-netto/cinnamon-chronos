@@ -1336,16 +1336,26 @@ test("T1175: simultaneous failures are each said once, beside their content", ()
     reporter.set("panel", "Weather service unavailable");
     assert.equal(label.text, "⚠ Weather service unavailable",
         "T1175: the footer keeps only the issue with no local place");
-    assert.equal(reporter.current("holidays"), "Holiday service unavailable — Enrico",
-        "the reporter still owns every current issue");
+    reporter.set("runtime", "Something went wrong.");
     reporter.set("panel", "");
-    assert.equal(label.visible, false);
-    assert.equal(reporter.current("events-refresh"), "Calendar events could not be refreshed.",
+    assert.equal(label.text, "⚠ Something went wrong.",
         "T1175: one recovery cannot clear a simultaneous failure");
     reporter.set("holidays", "");
-    assert.equal(reporter.current("holidays"), "");
+    reporter.set("runtime", "");
+    assert.equal(label.visible, false);
     reporter.detach();
     assert.doesNotThrow(() => reporter.set("panel", "late teardown issue"));
+});
+
+test("T1261: issues shown beside their content are not retained by the footer owner", () => {
+    const { AppletIssueReporter, LOCAL_ISSUE_SOURCES } = require(
+        path.join(APPLET_DIR, "6.0", "appletIssueReporter.js"));
+    const reporter = new AppletIssueReporter(footerLabel());
+    for (const source of LOCAL_ISSUE_SOURCES) reporter.set(source, "Shown beside its content");
+    assert.equal(reporter._issues.size, 0, "T1261: nothing stores what nothing reads");
+    assert.equal(reporter.current, undefined, "no test-only accessor");
+    reporter.set("panel", "Weather service unavailable");
+    assert.deepEqual([...reporter._issues.keys()], ["panel"]);
 });
 
 // T706: reloading the applet disposed the footer label with the menu, then a
