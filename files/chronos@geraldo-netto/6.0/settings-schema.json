@@ -350,7 +350,7 @@
         "widget": "OptionLabelComboBox",
         "default": "global",
         "description": "Region",
-        "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
+        "tooltip": "Region whose public holidays are marked, on top of the national ones. Choose Nationwide only to mark just the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
             "Australian Capital Territory": "act",
@@ -370,7 +370,7 @@
         "widget": "OptionLabelComboBox",
         "default": "global",
         "description": "Region",
-        "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
+        "tooltip": "Region whose public holidays are marked, on top of the national ones. Choose Nationwide only to mark just the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
             "Brussels": "bru",
@@ -385,7 +385,7 @@
         "widget": "OptionLabelComboBox",
         "default": "global",
         "description": "Region",
-        "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
+        "tooltip": "Region whose public holidays are marked, on top of the national ones. Choose Nationwide only to mark just the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
             "Alberta": "ab",
@@ -410,7 +410,7 @@
         "widget": "OptionLabelComboBox",
         "default": "global",
         "description": "Region",
-        "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
+        "tooltip": "Region whose public holidays are marked, on top of the national ones. Choose Nationwide only to mark just the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
             "Baden-Württemberg": "bw",
@@ -438,7 +438,7 @@
         "widget": "OptionLabelComboBox",
         "default": "global",
         "description": "Region",
-        "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
+        "tooltip": "Region whose public holidays are marked, on top of the national ones. Choose Nationwide only to mark just the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
             "Andalucía": "an",
@@ -469,7 +469,7 @@
         "widget": "OptionLabelComboBox",
         "default": "global",
         "description": "Region",
-        "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
+        "tooltip": "Region whose public holidays are marked, on top of the national ones. Choose Nationwide only to mark just the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
             "Auckland": "auk",
@@ -498,7 +498,7 @@
         "widget": "OptionLabelComboBox",
         "default": "global",
         "description": "Region",
-        "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
+        "tooltip": "Region whose public holidays are marked, on top of the national ones. Choose Nationwide only to mark just the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
             "Banskobystrický kraj": "bc",
@@ -518,7 +518,7 @@
         "widget": "OptionLabelComboBox",
         "default": "global",
         "description": "Region",
-        "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
+        "tooltip": "Region whose public holidays are marked, on top of the national ones. Choose Nationwide only to mark just the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
             "Aargau": "ag",
@@ -556,7 +556,7 @@
         "widget": "OptionLabelComboBox",
         "default": "global",
         "description": "Region",
-        "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
+        "tooltip": "Region whose public holidays are marked, on top of the national ones. Choose Nationwide only to mark just the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
             "England": "eng",
@@ -572,7 +572,7 @@
         "widget": "OptionLabelComboBox",
         "default": "global",
         "description": "Region",
-        "tooltip": "Region whose public holidays are marked, on top of the national ones. Leave it unset to mark only the holidays that apply nationwide.",
+        "tooltip": "Region whose public holidays are marked, on top of the national ones. Choose Nationwide only to mark just the holidays that apply nationwide.",
         "options": {
             "Nationwide only": "global",
             "Alabama": "al",

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: chronos@geraldo-netto 0.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/geraldo-netto/cinnamon-chronos/issues\n"
-"POT-Creation-Date: 2026-11-15 01:54+0100\n"
+"POT-Creation-Date: 2026-11-15 01:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1798,8 +1798,8 @@ msgstr ""
 #. 6.0->settings-schema.json->region_gbr->tooltip
 #. 6.0->settings-schema.json->region_usa->tooltip
 msgid ""
-"Region whose public holidays are marked, on top of the national ones. Leave "
-"it unset to mark only the holidays that apply nationwide."
+"Region whose public holidays are marked, on top of the national ones. Choose"
+" Nationwide only to mark just the holidays that apply nationwide."
 msgstr ""
 
 #. 6.0->settings-schema.json->region_aus->options

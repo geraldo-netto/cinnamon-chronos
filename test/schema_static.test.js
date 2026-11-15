@@ -132,7 +132,7 @@ test("6.0 schema exposes Belgium holiday regions", () => {
         // it. Identical strings collapse to one msgid, which is the point.
         description: "Region",
         tooltip: "Region whose public holidays are marked, on top of the national ones. " +
-            "Leave it unset to mark only the holidays that apply nationwide.",
+            "Choose Nationwide only to mark just the holidays that apply nationwide.",
         options: {
             // The tooltip tells the user to leave it unset — and once a region
             // was picked there was no value in the list that returned to unset,
