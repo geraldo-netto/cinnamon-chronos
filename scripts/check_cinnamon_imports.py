@@ -57,8 +57,11 @@ def private_environment(directory):
         folder = directory / name
         folder.mkdir(mode=0o700)
         environment[key] = str(folder)
+    # xvfb-run stops Xvfb without waiting for it, and Mesa would write its
+    # shader cache into this directory after it is removed (T1284).
     environment.update(GSETTINGS_BACKEND="keyfile", GIO_USE_VFS="local",
                        NO_AT_BRIDGE="1", XDG_SESSION_TYPE="x11",
+                       MESA_SHADER_CACHE_DISABLE="true",
                        CHRONOS_ORIGINAL_DISPLAY=environment.get("DISPLAY", ""))
     return environment
 

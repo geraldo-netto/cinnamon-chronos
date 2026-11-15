@@ -29,6 +29,7 @@ class NativeAboutTests(unittest.TestCase):
                 XDG_CONFIG_HOME=temporary, XDG_DATA_HOME=temporary,
                 XDG_CACHE_HOME=temporary, GSETTINGS_BACKEND="memory",
                 NO_AT_BRIDGE="1", G_DEBUG="fatal-criticals", LC_ALL="C.UTF-8",
+                MESA_SHADER_CACHE_DISABLE="true",  # T1284: Xvfb outlives the directory
             )
             if profile.get("language"):
                 locale = Path(temporary) / "home/.local/share/locale" / profile["language"] / "LC_MESSAGES"
