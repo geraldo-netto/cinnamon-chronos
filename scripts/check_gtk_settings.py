@@ -1034,10 +1034,10 @@ def deliver_key(widget, keyval):
         Gtk.main_do_event(event)
 
 
-def region_scroll_event(combo):
+def region_scroll_event(combo, direction=None):
     from gi.repository import Gdk
     event = Gdk.Event.new(Gdk.EventType.SCROLL)
-    event.scroll.direction = Gdk.ScrollDirection.DOWN
+    event.scroll.direction = Gdk.ScrollDirection.DOWN if direction is None else direction
     event.scroll.window = combo.get_window()
     event.scroll.set_device(Gdk.Display.get_default().get_default_seat().get_pointer())
     return combo.emit("scroll-event", event)
@@ -1061,7 +1061,8 @@ def check_country_cycling(schema):
         for name in CYCLING_KEYS:
             widget.entry.grab_focus()
             deliver_key(widget.entry, Gdk.keyval_from_name(name))
-        region_scroll_event(widget.content_widget)
+        for direction in (Gdk.ScrollDirection.DOWN, Gdk.ScrollDirection.UP):
+            region_scroll_event(widget.content_widget, direction)
         assert settings.writes == [], f"T1347: cycling the country field saved {settings.writes[:3]}"
         widget.content_widget.set_active_iter(widget.option_map["prt"])
         assert settings.get_value("country") == "prt", "T1347: an explicit choice still saves"
@@ -1074,7 +1075,8 @@ def check_region_cycling(schema):
     # T1321/T1329: a closed region dropdown saves only a region the user chose
     from gi.repository import Gdk, Gtk
     from chronos_settings_widgets_common import OptionLabelComboBox
-    settings = MemorySettings(schema, "region_prt", "global")
+    # T1351: mid-list, where the upward keys would move it as well
+    settings = MemorySettings(schema, "region_prt", "li-li")
     widget = OptionLabelComboBox(schema["region_prt"], "region_prt", settings)
     control = Gtk.ComboBoxText()
     for index in range(8):
@@ -1095,11 +1097,13 @@ def check_region_cycling(schema):
             moved.append(control.get_active() != before)
             widget.content_widget.grab_focus()
             deliver_key(widget.content_widget, Gdk.keyval_from_name(name))
+            assert settings.get_value("region_prt") == "li-li", f"T1351: {name} moved the region list"
         assert all(moved), f"T1329: the delivery itself moves a plain combo {moved}"
-        region_scroll_event(widget.content_widget)
+        for direction in (Gdk.ScrollDirection.DOWN, Gdk.ScrollDirection.UP):
+            region_scroll_event(widget.content_widget, direction)
         assert settings.writes == [], f"T1329: cycling a closed region list saved {settings.writes[:3]}"
-        widget.content_widget.set_active_iter(widget.option_map["li-li"])
-        assert settings.get_value("region_prt") == "li-li", "T1321: an explicit choice still saves"
+        widget.content_widget.set_active_iter(widget.option_map["sa-ab"])
+        assert settings.get_value("region_prt") == "sa-ab", "T1321: an explicit choice still saves"
     finally:
         for window in windows:
             window.destroy()
