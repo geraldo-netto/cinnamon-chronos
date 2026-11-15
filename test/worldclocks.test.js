@@ -1451,7 +1451,7 @@ test("invalid-timezone text uses the shared translator", () => {
     worldclocks.buildClocks([{ label: "Bad", timezone: "Invalid/Zone" }]);
     worldclocks.updateClocks();
 
-    assert.deepEqual(translations, ["%B %-e, %Y", "%A, %B %-e, %Y",
+    assert.deepEqual(translations, ["%A, %B %-e, %Y",
         "Invalid timezone", "Local time"]);
     assert.equal(worldclocks.clocks[BUILTIN_ROWS].display.text, "Zeitzone ungültig");
 });
@@ -1469,7 +1469,7 @@ test("untranslated strings inherit the shared translator fallback", () => {
     worldclocks.buildClocks([{ label: "Bad", timezone: "Invalid/Zone" }]);
     worldclocks.updateClocks();
 
-    assert.deepEqual(lookups, ["%B %-e, %Y", "%A, %B %-e, %Y",
+    assert.deepEqual(lookups, ["%A, %B %-e, %Y",
         "Invalid timezone", "Local time"]);
     assert.equal(worldclocks.clocks[BUILTIN_ROWS].display.text, "cinnamon:Invalid timezone");
 });

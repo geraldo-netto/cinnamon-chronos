@@ -1639,7 +1639,6 @@ test("exports localized date format constants", () => {
     const utils = loadLocaleModules();
 
     assert.equal(utils.DAY_FORMAT, "localized:%A");
-    assert.equal(utils.DATE_FORMAT_SHORT, "localized:%B %-e, %Y");
     assert.equal(utils.DATE_FORMAT_FULL, "localized:%A, %B %-e, %Y");
 });
 
@@ -1971,8 +1970,8 @@ test("date formats prefer the applet's own gettext domain", () => {
             domains.push({ domain, localeDir });
         },
         dgettext(domain, str) {
-            if (domain === "chronos@geraldo-netto" && str === "%B %-e, %Y") {
-                return "%-e. %B %Y"; // translated in the UUID domain
+            if (domain === "chronos@geraldo-netto" && str === "%A, %B %-e, %Y") {
+                return "%A, %-e. %B %Y"; // translated in the UUID domain
             }
             return domain === "cinnamon" ? `cinnamon:${str}` : str;
         }
@@ -1990,13 +1989,12 @@ test("date formats prefer the applet's own gettext domain", () => {
         localeDir: "/home/test/.local/share/locale"
     }]);
     // translated in the UUID domain
-    assert.equal(dateFormats.DATE_FORMAT_SHORT, "localized:%-e. %B %Y");
+    assert.equal(dateFormats.DATE_FORMAT_FULL, "localized:%A, %-e. %B %Y");
     // Untranslated in our domain stays English — it never asks Cinnamon's.
     // That lookup matches on the English word rather than the meaning: "Fair"
     // is untranslated in all 15 of our catalogs, and Cinnamon's translates it
     // as a quality rating (de "Ausreichend", fr "Moyen", es "Normal"), so a
     // German user with weather on was told the sky was adequate.
-    assert.equal(dateFormats.DATE_FORMAT_FULL, "localized:%A, %B %-e, %Y");
     assert.equal(localeText.translate("Fair"), "Fair");
     assert.equal(localeText.translatePlural("%d event", "%d events", 2), "%d events");
 });
@@ -2582,7 +2580,6 @@ function gjsImportsMock() {
     const stub = {
         MSECS_IN_DAY: 86400000,
         DAY_FORMAT: "%A",
-        DATE_FORMAT_SHORT: "%B %-e, %Y",
         DATE_FORMAT_FULL: "%A, %B %-e, %Y",
         translate: (str) => str,
         translatePlural: (s, p, n) => (n === 1 ? s : p),

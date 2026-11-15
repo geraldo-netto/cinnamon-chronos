@@ -137,7 +137,6 @@ function gjsImportsMock() {
                         dateFormats: {
                             MSECS_IN_DAY: 86400000,
                             DAY_FORMAT: "%A",
-                            DATE_FORMAT_SHORT: "%B %-e, %Y",
                             DATE_FORMAT_FULL: "%A, %B %-e, %Y",
                             MAX_DATE_FORMAT_LENGTH: 256,
                             MAX_CLOCK_STAMP_LENGTH: 256,
@@ -365,7 +364,7 @@ const EXPORTS = {
         "onLocaleInfoChanged", "lazyLocaleValue", "MESSAGE_LANGUAGE_FALLBACK",
         "messageLanguage", "getInfo"],
     dateFormats: ["MSECS_IN_DAY", "MAX_DATE_FORMAT_LENGTH", "MAX_CLOCK_STAMP_LENGTH",
-        "DAY_FORMAT", "DATE_FORMAT_SHORT", "DATE_FORMAT_FULL",
+        "DAY_FORMAT", "DATE_FORMAT_FULL",
         "monthWindowStartOffset", "dateFormatWithinLimit", "dateFormatOrDefault",
         "clampClockStamp", "formatDateWithFallback"],
     providerUtils: ["backoffDelay", "ExpiringLruCache", "moduleConsumerCount",

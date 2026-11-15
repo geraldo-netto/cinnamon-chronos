@@ -757,11 +757,11 @@ test("catalogs localize calendar dates while panel formats keep their fixed orde
     const catalogs = fs.readdirSync(poDir).filter((name) => name.endsWith(".po"));
     assert.ok(catalogs.length >= 15);
 
-    // The calendar's two long forms remain locale-controlled.
+    // The calendar's long form remains locale-controlled.
     const dateFormats = fs.readFileSync(path.join(appletDir, "dateFormats.js"), "utf8");
     const panel = fs.readFileSync(path.join(appletDir, "6.0", "appletPanelStatus.js"), "utf8");
     const msgids = Array.from(dateFormats.matchAll(/_\("([^"]*%B[^"]*)"\)/g)).map(([, id]) => id);
-    assert.deepEqual(msgids, ["%B %-e, %Y", "%A, %B %-e, %Y"]);
+    assert.deepEqual(msgids, ["%A, %B %-e, %Y"]);
 
     // The panel and tooltip defaults are deliberately invariant: DD MMM and
     // 24-hour time, regardless of the desktop locale or clock preference —

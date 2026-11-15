@@ -504,21 +504,21 @@ test("getFormattedToday is cache-only across a local-day key change", () => {
     const presenter = panelStatus(stub);
 
     const first = presenter.getFormattedToday();
-    assert.equal(formats, 3, "three formats computed once");
+    assert.equal(formats, 1, "the full format computed once");
     assert.equal(first.full, ("v:" + DateFormats.DATE_FORMAT_FULL).capitalize());
 
     const second = presenter.getFormattedToday();
     assert.equal(second, first, "same day: cache hit");
-    assert.equal(formats, 3);
+    assert.equal(formats, 1);
 
     // midnight rollover: stale key forces recompute
     presenter._todayFormatCache = { ...first, key: "1999:1" };
     const third = presenter.getFormattedToday();
     assert.notEqual(third.key, "1999:1");
-    assert.equal(formats, 6, "recomputed after day change");
+    assert.equal(formats, 2, "recomputed after day change");
 });
 
-// T609: DATE_FORMAT_SHORT/FULL are translator-supplied strftime msgstrs in 15
+// T609: DATE_FORMAT_FULL is a translator-supplied strftime msgstr in 15
 // catalogs, and nothing gates their directives — a broken one made
 // get_clock_for_format answer null and `.capitalize()` threw on every menu
 // open for that locale, blanking the day/date header for good. The header now
@@ -542,8 +542,6 @@ test("a broken translated date format falls back to the untranslated one", () =>
 
     const today = presenter.getFormattedToday();
     assert.equal(today.full, ("stamp:" + DateFormats.DATE_FORMAT_FULL_FALLBACK).capitalize());
-    assert.equal(today.short, ("stamp:" + DateFormats.DATE_FORMAT_SHORT_FALLBACK).capitalize());
-    assert.equal(today.day, ("stamp:" + DateFormats.DAY_FORMAT).capitalize());
 });
 
 test("date headers stay empty when translated and fallback formats fail", () => {
@@ -560,17 +558,11 @@ test("date headers stay empty when translated and fallback formats fail", () => 
 
     assert.deepEqual(presenter.getFormattedToday(), {
         key: presenter._todayFormatCache.key,
-        full: "",
-        short: "",
-        day: ""
+        full: ""
     });
     assert.deepEqual(formats, [
         DateFormats.DATE_FORMAT_FULL,
-        DateFormats.DATE_FORMAT_FULL_FALLBACK,
-        DateFormats.DATE_FORMAT_SHORT,
-        DateFormats.DATE_FORMAT_SHORT_FALLBACK,
-        DateFormats.DAY_FORMAT,
-        DateFormats.DAY_FORMAT
+        DateFormats.DATE_FORMAT_FULL_FALLBACK
     ]);
 });
 
@@ -743,7 +735,7 @@ test("T1173: the popup header carries the live local time after the date", () =>
     stub.desktop_settings = { use24h: true, showSeconds: false };
 
     Proto._updateClockAndDate.call(stub);
-    assert.match(calls.dayText.at(-1), /^V:.+, V:.+ · 14:05$/, "date, then the time, in one string");
+    assert.match(calls.dayText.at(-1), /^V:%A, %B %-e, %Y · 14:05$/, "date, then the time, in one string");
     assert.ok(formats.includes("%H:%M"), "a 24-hour desktop clock gets a 24-hour header");
 
     Proto._updateClockAndDate.call(stub);
@@ -756,6 +748,18 @@ test("T1173: the popup header carries the live local time after the date", () =>
     stub.desktop_settings = { use24h: false, showSeconds: false };
     Proto._updateClockAndDate.call(stub);
     assert.ok(formats.includes("%-l:%M %p"), "a 12-hour desktop clock gets a 12-hour header");
+});
+
+test("T1302: the popup header keeps the translator's date order", () => {
+    const { stub, calls } = updateStub({ menuOpen: true });
+    stub.clock = clockStub({ get_clock_for_format: (format) => ({
+        [DateFormats.DATE_FORMAT_FULL]: "2026. November 15., Sunday", "%H:%M": "14:05"
+    })[format] || "v:" + format });
+    stub.desktop_settings = { use24h: true, showSeconds: false };
+
+    Proto._updateClockAndDate.call(stub);
+    assert.equal(calls.dayText.at(-1), "2026. November 15., Sunday · 14:05",
+        "a format with the weekday last is not rebuilt weekday first");
 });
 
 test("T1173: the popup header ends with the resolved weather place", () => {

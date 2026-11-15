@@ -629,10 +629,7 @@ class AppletPanelStatusPresenter {
         this._todayFormatCache = {
             key,
             full: _localizedStamp(port, DateFormats.DATE_FORMAT_FULL,
-                DateFormats.DATE_FORMAT_FULL_FALLBACK),
-            short: _localizedStamp(port, DateFormats.DATE_FORMAT_SHORT,
-                DateFormats.DATE_FORMAT_SHORT_FALLBACK),
-            day: _localizedStamp(port, DateFormats.DAY_FORMAT, DateFormats.DAY_FORMAT)
+                DateFormats.DATE_FORMAT_FULL_FALLBACK)
         };
 
         return this._todayFormatCache;
@@ -714,10 +711,11 @@ class AppletPanelStatusPresenter {
         this._announce(labelString);
     }
 
-    // date, local time and the resolved weather place as one string, the time
-    // following the desktop's 24-hour preference (T1173)
+    // date, local time and the resolved weather place as one string: the date
+    // in the translator's full format, as the agenda heading uses it (T1302),
+    // the time following the desktop's 24-hour preference (T1173)
     _headerText(formattedToday) {
-        const date = `${formattedToday.day}, ${formattedToday.short}`;
+        const date = formattedToday.full;
         const time = (this.port.formatClock(safeClockFormat(this.port)) || "").trim();
         return [date, time, this.port.weatherPlaceName()].filter(Boolean).join(" · ");
     }
