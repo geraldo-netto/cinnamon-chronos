@@ -538,7 +538,8 @@ function normalizedClockEntry(clock) {
 
     const label = clockInputLabel(clock.label);
     const timezone = TextUtils.validNativeText(clock.timezone) ? clock.timezone.trim() : "";
-    return label && timezone && timezone.length <= MAX_CLOCK_TIMEZONE_LENGTH ?
+    // counted in code points, as settings counts it (T1317)
+    return label && timezone && TextUtils.textWithinLimit(timezone, MAX_CLOCK_TIMEZONE_LENGTH) ?
         { label, timezone } : null;
 }
 
