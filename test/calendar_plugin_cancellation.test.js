@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { CalendarPluginLoader, readInstalledPlugin } =
+const { CalendarPluginLoader, readInstalledPlugin, PLUGIN_OPEN_DEADLINE_SECONDS } =
     require("../files/chronos@geraldo-netto/calendarPluginLoader");
 const { createCancellable } = require("./helpers/pluginCancellable");
 
@@ -147,15 +147,22 @@ function replaceGlobal(context, name, value) {
 
 function readFixture(context, cancelError) {
     const state = { cancelError, pending: [], started: [], finished: [], acquired: 0,
-        extracted: 0, decodes: 0, errors: [], bytes: Buffer.from(JSON.stringify(MANIFEST)) };
+        extracted: 0, decodes: 0, errors: [], bytes: Buffer.from(JSON.stringify(MANIFEST)),
+        deadlines: new Map(), nextDeadline: 1 };
     const Decoder = globalThis.TextDecoder;
     replaceGlobal(context, "TextDecoder", class extends Decoder {
         decode(bytes) { state.decodes++; return super.decode(bytes); }
     });
     replaceGlobal(context, "logError", error => state.errors.push(error));
     replaceGlobal(context, "imports", { gi: {
-        GLib: { PRIORITY_DEFAULT: 0, get_user_data_dir: () => "/virtual",
-            path_is_absolute: () => true, build_filenamev: parts => parts.join("/") },
+        GLib: { PRIORITY_DEFAULT: 0, SOURCE_REMOVE: false, get_user_data_dir: () => "/virtual",
+            path_is_absolute: () => true, build_filenamev: parts => parts.join("/"),
+            timeout_add_seconds(priority, seconds, callback) {
+                const id = state.nextDeadline++;
+                state.deadlines.set(id, { seconds, callback });
+                return id;
+            },
+            source_remove: id => state.deadlines.delete(id) },
         Gio: { FileType: { REGULAR: 1, DIRECTORY: 2 }, FileQueryInfoFlags: { NOFOLLOW_SYMLINKS: 1 },
             file_new_for_path: filePath => file(state, filePath) }
     } });
@@ -219,4 +226,33 @@ test("a pre-cancelled direct read performs no I/O", context => {
     readInstalledPlugin(ID, token, raw => answers.push(raw));
     assert.deepEqual(answers, [null]);
     assert.deepEqual(state.started, []);
+});
+
+// T1348: a FIFO swapped in after the type check parks the open forever and
+// cancelling does not wake it; no selected calendar ever loaded
+test("T1348: an open that never returns settles at its deadline and closes a late stream", context => {
+    const state = readFixture(context, false);
+    const token = createCancellable();
+    const answers = [];
+    readInstalledPlugin(ID, token, raw => answers.push(raw));
+    reach(state, "open");
+    const [[, deadline]] = [...state.deadlines];
+    assert.equal(deadline.seconds, PLUGIN_OPEN_DEADLINE_SECONDS);
+    assert.equal(deadline.callback(), false);
+    assert.deepEqual(answers, [null], "the read settles without the file");
+    assert.match(String(state.errors[0]), /did not open in time/);
+    drain(state);
+    assert.deepEqual(answers, [null], "the late open does not deliver");
+    assert.equal(state.extracted, 0, "nothing is read from the late stream");
+    assert.equal(state.started.filter(operation => operation.phase === "close").length, state.acquired,
+        "the late stream is closed");
+});
+
+test("T1348: an open that returns in time clears its deadline", context => {
+    const state = readFixture(context, false);
+    const answers = [];
+    readInstalledPlugin(ID, createCancellable(), raw => answers.push(raw));
+    drain(state);
+    assert.equal(answers[0].id, ID);
+    assert.equal(state.deadlines.size, 0);
 });

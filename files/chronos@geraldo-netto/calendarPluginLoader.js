@@ -144,12 +144,47 @@ function pluginReadState(runtime, cancellable, callback) {
     return state;
 }
 
+// The type check and the open are two steps: a FIFO swapped in between parks
+// Gio's worker in an open that never returns, and cancelling does not wake it,
+// so no selected calendar would ever load (T1348, as T1340 for the cache). The
+// open gets a deadline; a stream that arrives after it is closed unread.
+var PLUGIN_OPEN_DEADLINE_SECONDS = 10; // NOSONAR [S3504] -- GJS importer export
+
+function pluginOpenDeadline(state) {
+    const { GLib } = state.runtime.gi;
+    let id = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, PLUGIN_OPEN_DEADLINE_SECONDS, () => {
+        id = 0;
+        state.fail(new Error("Calendar plugin: the file did not open in time"));
+        return GLib.SOURCE_REMOVE;
+    });
+    return { clear() {
+        if (id === 0) return false;
+        GLib.source_remove(id);
+        id = 0;
+        return true;
+    } };
+}
+
+function closeLateStream(state, stream) {
+    startIo((done) => stream.close_async(state.priority, null, done),
+        (source, result) => finishIo(() => source.close_finish(result), () => {}, reportPluginError),
+        reportPluginError);
+}
+
 function openPluginFile(file, state) {
+    const deadline = pluginOpenDeadline(state);
+    const failed = (error) => {
+        if (deadline.clear()) state.fail(error);
+    };
     startIo((done) => file.read_async(state.priority, state.cancellable, done),
         (source, result) => finishIo(() => source.read_finish(result), (stream) => {
+            if (!deadline.clear()) {
+                closeLateStream(state, stream);
+                return;
+            }
             state.stream = stream;
             continuePluginRead(state, () => readPluginChunk(state));
-        }, state.fail), state.fail);
+        }, failed), failed);
 }
 
 function pluginDirectory(GLib) {
@@ -295,5 +330,5 @@ var CalendarPluginLoader = class CalendarPluginLoader {
 
 if (typeof module !== "undefined") {
     module.exports = { CalendarPluginLoader, selectedPluginIds, readInstalledPlugin, watchPluginDirectory,
-        PLUGIN_RELOAD_DELAY_MS };
+        PLUGIN_RELOAD_DELAY_MS, PLUGIN_OPEN_DEADLINE_SECONDS };
 }
