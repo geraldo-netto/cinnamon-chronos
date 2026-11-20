@@ -175,6 +175,7 @@ class NativeImportHarnessTests(unittest.TestCase):
             "outlined header buttons",
             "no scrollbar strips around the body",
             "T1174 shared time and day columns",
+            "T1358 closed-popup clock text relayout",
             "T1234 seconds tooltip with minute panel",
             "T1234 seconds tooltip with literal panel",
             "T1234 literal-panel weather age and event refresh",

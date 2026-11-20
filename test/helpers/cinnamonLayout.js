@@ -376,6 +376,35 @@
         checks.push("T1174 shared time and day columns");
     }
 
+    // T1358: Muffin's ClutterText queues a relayout on a text change only while
+    // it holds an allocation. Midnight's rollover rewrites and measures a closed
+    // popup's rows, so the rewrite on the next open kept midnight's widths:
+    // "Tomorrow" drew as "To…" in the width of "Today"
+    async function checkClockTextRelayout() {
+        const clocks = applet._worldclocks;
+        const rows = clocks.getClockEntries();
+        const read = clocks.getClockEntries;
+        const whole = label => !label.get_clutter_text().get_layout().is_ellipsized();
+        clocks.getClockEntries = () => rows;
+        try {
+            applet.menu.close(false);
+            await settle();
+            Object.assign(rows[2], { time: "Friday 09:00", dayLabel: "Today" });
+            applet._onDayChanged();
+            Object.assign(rows[2], { time: "Saturday 09:00", dayLabel: "Tomorrow" });
+            applet.menu.open(false);
+            await settle();
+            const { day, display } = rows[2].clock;
+            assert(day.text === "Tomorrow" && whole(day),
+                "T1358: a day rewritten after a closed-popup rollover is drawn whole");
+            assert(display.text === "Saturday 09:00" && whole(display),
+                "T1358: a time rewritten after a closed-popup rollover is drawn whole");
+        } finally {
+            clocks.getClockEntries = read;
+        }
+        checks.push("T1358 closed-popup clock text relayout");
+    }
+
     async function run() {
         // These checks own deliberate static snapshots. Dynamic refresh is
         // exercised separately with the real lifecycle in cinnamonVisibleRefresh.
@@ -401,6 +430,7 @@
             checkHeaderButtons();
             await checkNoScrollbarStrip();
             await checkClockAlignment();
+            await checkClockTextRelayout();
             applet.menu.close(false);
             return { checks, allocations, failures: [] };
         } finally {

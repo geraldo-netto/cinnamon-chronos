@@ -75,7 +75,9 @@ class MockLabel {
         // wrote nothing: St compares by pointer and this runs once a second
         this.texts = [];
         // every St.Label has one; the clock name ellipsizes through it
-        this.clutter_text = { ellipsize: 0, line_wrap: false };
+        this.clutter_text = { ellipsize: 0, line_wrap: false, allocated: false, relayouts: 0,
+            has_allocation() { return this.allocated; },
+            queue_relayout() { this.relayouts += 1; } };
         this.handlers = new Map();
     }
 
@@ -414,6 +416,29 @@ test("T1174: clock day labels follow civil date boundaries across New Year", () 
         NOW_MS = saved;
         view.destroy();
     }
+});
+
+// T1358: Muffin's ClutterText queues a relayout on a text change only while it
+// holds an allocation. A closed popup's cells are measured by every tick and
+// allocated by none, so a rewrite kept the width of the text before it and
+// "Tomorrow" opened as "To…"
+test("T1358: a rewritten clock cell without an allocation queues its own relayout", () => {
+    const { Worldclocks } = loadWorldclocks();
+    const view = new Worldclocks({ add_actor() {} });
+    view.buildClocks([{ label: "Tokyo", timezone: "Asia/Tokyo" }]);
+    const clock = view.clocks[BUILTIN_ROWS];
+    const cells = [clock.display, clock.day, clock.weather].map(cell => cell.clutter_text);
+    const relayouts = () => cells.map(cell => cell.relayouts);
+    const morning = { time: "09:00", dayLabel: "Today", temperature: "6°C" };
+
+    view.renderRow(clock, morning);
+    assert.deepEqual(relayouts(), [1, 1, 1], "each cell written before any allocation");
+    view.renderRow(clock, morning);
+    assert.deepEqual(relayouts(), [1, 1, 1], "an unchanged row queues nothing");
+    cells.forEach((cell) => { cell.allocated = true; });
+    view.renderRow(clock, { time: "09:01", dayLabel: "Tomorrow", temperature: "7°C" });
+    assert.deepEqual(relayouts(), [1, 1, 1], "an allocated cell is left to Muffin's own relayout");
+    view.destroy();
 });
 
 test("T1174: all clocks share city, time, day and weather columns", () => {

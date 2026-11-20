@@ -40,6 +40,19 @@ const DAY_LABELS = Object.freeze([
 ]);
 const clockDisplayLabel = WorldclockData.clockDisplayLabel;
 
+// Muffin's ClutterText queues a relayout on a text change only while it holds an
+// allocation; without one it only redraws. A closed popup's cells are measured
+// by the reflow after every tick and allocated by nothing, so the next rewrite
+// left that measurement cached from the label up through the grid, and the
+// popup opened with a column as wide as its previous text.
+function writeCell(label, text) {
+    label.set_text(text);
+    const clutterText = label.get_clutter_text();
+    if (!clutterText.has_allocation()) {
+        clutterText.queue_relayout();
+    }
+}
+
 function civilDay(time) {
     return DateMath.civilDayNumber({ year: time.get_year(),
         month: time.get_month(), day: time.get_day_of_month() });
@@ -308,7 +321,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
         const text = time;
         if (clock.rendered_day !== dayLabel) {
             clock.rendered_day = dayLabel;
-            clock.day.set_text(dayLabel);
+            writeCell(clock.day, dayLabel);
         }
 
         // a tick is a change in the *panel* clock's rendered string, and a
@@ -316,7 +329,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
         // hour — so a tick is not news for every clock in the table
         if (clock.rendered_time !== text) {
             clock.rendered_time = text;
-            clock.display.set_text(text);
+            writeCell(clock.display, text);
         }
 
         // The city label beside this one is read from its own text, so a
@@ -343,7 +356,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
         const reading = temperature;
         if (clock.rendered_weather !== reading && clock.weather) {
             clock.rendered_weather = reading;
-            clock.weather.set_text(reading);
+            writeCell(clock.weather, reading);
         }
     }
 
