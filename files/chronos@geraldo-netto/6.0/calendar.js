@@ -17,6 +17,7 @@ const Pango = imports.gi.Pango;
 const Gettext_gtk30 = imports.gettext.domain('gtk30');
 const Cinnamon = imports.gi.Cinnamon;
 const Mainloop = imports.mainloop;
+const { setPopupLabelText } = require("./popupLabel");
 const LocaleQuery = require("./localeQuery");
 const LocaleText = require("./localeText");
 const CalendarNavigation = require("./calendarNavigation");
@@ -610,7 +611,7 @@ class Calendar {
         const year = String(this._selectedDate.year);
         if (this._rendered_year !== year) {
             this._rendered_year = year;
-            this._yearLabel.text = formatCivilDate(this._selectedDate, '%Y');
+            setPopupLabelText(this._yearLabel, formatCivilDate(this._selectedDate, '%Y'));
         }
 
         const holiday_generation = ++this._holiday_update_generation;

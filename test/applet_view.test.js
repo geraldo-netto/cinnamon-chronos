@@ -1269,16 +1269,7 @@ test("a keyboard-opened popup shows weather status without world clocks", () => 
 test("the shared footer deduplicates issues and disappears after recovery", () => {
     const { AppletIssueReporter } = require(
         path.join(APPLET_DIR, "6.0", "appletIssueReporter.js"));
-    const label = {
-        text: "stale",
-        visible: true,
-        writes: 0,
-        set_text(text) {
-            this.text = text;
-            this.writes++;
-        },
-        set_accessible_name(name) { this.accessible_name = name; }
-    };
+    const label = footerLabel("stale");
     const reporter = new AppletIssueReporter(label);
 
     assert.equal(label.text, "");
@@ -1310,15 +1301,15 @@ test("the shared footer deduplicates issues and disappears after recovery", () =
     assert.equal(label.visible, false);
 });
 
-function footerLabel() {
-    return {
-        text: "", visible: false, writes: 0,
+function footerLabel(text = "") {
+    return Object.assign(new global.imports.gi.St.Label({ text }), {
+        writes: 0,
         set_text(text) {
             this.text = text;
             this.writes++;
         },
         set_accessible_name(name) { this.accessible_name = name; }
-    };
+    });
 }
 
 test("T1175: simultaneous failures are each said once, beside their content", () => {
@@ -1364,16 +1355,7 @@ test("T1261: issues shown beside their content are not retained by the footer ow
 test("a detached footer reporter swallows issues instead of writing the label", () => {
     const { AppletIssueReporter } = require(
         path.join(APPLET_DIR, "6.0", "appletIssueReporter.js"));
-    const label = {
-        text: "stale",
-        visible: true,
-        writes: 0,
-        set_text(text) {
-            this.text = text;
-            this.writes++;
-        },
-        set_accessible_name(name) { this.accessible_name = name; }
-    };
+    const label = footerLabel("stale");
     const reporter = new AppletIssueReporter(label);
     reporter.set("weather", "Weather service unavailable");
     const writesBeforeDetach = label.writes;
@@ -1390,15 +1372,7 @@ test("destroying the menu builder detaches its issue reporter", () => {
     const builder = new AppletModule.AppletMenuBuilder({
         eventsManager: { connect: () => 1, disconnect() {} }
     });
-    const label = {
-        text: "",
-        visible: false,
-        writes: 0,
-        set_text(text) {
-            this.text = text;
-            this.writes++;
-        }
-    };
+    const label = footerLabel();
     const { AppletIssueReporter } = require(
         path.join(APPLET_DIR, "6.0", "appletIssueReporter.js"));
     builder._issueReporter = new AppletIssueReporter(label);
@@ -2058,7 +2032,9 @@ test("the calendar civil date reaches EventList with its separate local projecti
     const agenda = new AgendaColumn.AgendaColumnCoordinator(
         { connect: () => 1, disconnect() {}, is_active: () => false }, {
             selected_date: global.imports.gi.GLib.DateTime.new_now_local(),
-            selected_date_label: { set_text: (text) => headings.push(text) },
+            selected_date_label: Object.assign(new global.imports.gi.St.Label(), {
+                set_text: text => headings.push(text)
+            }),
             _syncCalendarLaunchers() {},
             parkRowFocus() {},
             set_events() {},

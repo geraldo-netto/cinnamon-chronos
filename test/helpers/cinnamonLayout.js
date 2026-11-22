@@ -1,5 +1,5 @@
 // Runs only in the disposable native Cinnamon profile.
-(() => {
+{
     const GLib = imports.gi.GLib;
     const applet = imports.ui.appletManager.get_object_for_uuid(
         "chronos@geraldo-netto", "chronos@geraldo-netto");
@@ -405,6 +405,122 @@
         checks.push("T1358 closed-popup clock text relayout");
     }
 
+    const shortText = {
+        place: "A", temperatureC: 5, condition: "☀", error: "X",
+        date: { year: 123, month: 5, day: 2 }, reason: "Offline", week: "2",
+        empty: "No Events", time: "8:00", countdown: "Soon"
+    };
+    const longText = {
+        place: "Metropolitan Genoa", temperatureC: -15, condition: "⛅", error: "Service offline",
+        date: { year: 2026, month: 9, day: 2 }, reason: "Holiday unavailable", week: "32",
+        empty: "Calendar unavailable", time: "10:00 – 15:00", countdown: "In progress"
+    };
+
+    function popupWeather(sample) {
+        const card = applet._weatherCard;
+        const state = weatherFixture();
+        state.place = { name: sample.place };
+        state.reading = { temperatureC: sample.temperatureC, condition: sample.condition };
+        state.error = sample.error;
+        card.update(state);
+        return { title: card.title, temperature: card.temperature, details: card.details, status: card.status };
+    }
+
+    function popupCalendar(sample) {
+        const cal = applet._calendar;
+        const date = sample.date;
+        cal._selectedDate = date;
+        cal._update();
+        const month = cal._holidayAnnotator.monthLabel;
+        month.setStatus("", sample.reason);
+        cal._gridView.updateWeekNumbers({ weekLabelForRow: () => sample.week });
+        const list = applet.event_list;
+        list.set_date(date, GLib.DateTime.new_utc(date.year, date.month, date.day, 12, 0, 0));
+        return { year: cal._yearLabel, month: month.label, reason: month.reasonLabel,
+            week: cal._gridView.weekLabels[0], selected: list.selected_date_label };
+    }
+
+    function popupHeader(sample) {
+        const presenter = applet._panelStatus();
+        presenter.port.weatherPlaceName = () => sample.place;
+        presenter.updateClockAndDate(true);
+        applet._issueReporter.set("test", sample.error);
+        return { header: applet._headerDate, issue: applet._issueReporter.label };
+    }
+
+    function popupLabels(sample) {
+        const list = applet.event_list;
+        list.set_no_events_text(sample.empty);
+        return { ...popupCalendar(sample), ...popupHeader(sample), ...popupWeather(sample),
+            empty: list.no_events_label };
+    }
+
+    function rowLabels(sample) {
+        const row = applet.event_list.rows[0];
+        row._presenter._setTimeText(sample.time);
+        row._presenter._setCountdown(sample.countdown);
+        return { time: row.event_time, countdown: row.countdown_label };
+    }
+
+    function measureLabel(name, label) {
+        const text = label.get_clutter_text();
+        const request = label.get_preferred_width(-1)[1];
+        return { name, label, request, allocated: label.width, ellipsized: text.get_layout().is_ellipsized() };
+    }
+
+    async function reopenedLabelFailures(write) {
+        write(longText);
+        await settle();
+        applet.menu.close(false);
+        await settle();
+        write(shortText);
+        layout.reflow({ workAreaWidth: 1920, workAreaHeight: 1080 });
+        const labels = write(longText);
+        applet.menu.open(false);
+        await settle();
+        const measured = Object.entries(labels).map(([name, label]) => measureLabel(name, label));
+        const failures = [];
+        for (const { name, label, request, allocated, ellipsized } of measured) {
+            label.get_clutter_text().queue_relayout();
+            const fresh = label.get_preferred_width(-1)[1];
+            if (!label.mapped || ellipsized || request !== fresh || allocated < fresh) {
+                failures.push(`${name} "${label.text}": mapped=${label.mapped}, ` +
+                    `ellipsized=${ellipsized}, request=${request}, allocated=${allocated}, fresh=${fresh}`);
+            }
+        }
+        return failures;
+    }
+
+    async function checkPopupTextRelayout() {
+        const cal = applet._calendar;
+        const reset = applet._resetCalendar;
+        const selected = cal.getSelectedDate();
+        const oldWeeks = cal.show_week_numbers;
+        const port = applet._panelStatus().port;
+        const placeName = port.weatherPlaceName;
+        try {
+            cal.show_week_numbers = true;
+            cal._applySettingsChange();
+            // Keep these same snapshots through open-state-changed.
+            applet._resetCalendar = () => true;
+            applet.event_list.actor.show();
+            applet.event_list.set_events(null, false);
+            const failures = await reopenedLabelFailures(popupLabels);
+            await agendaWidth(["Lunch"]);
+            failures.push(...await reopenedLabelFailures(rowLabels));
+            assert(failures.length === 0, "T1359 closed-popup labels: " + failures.join(" | "));
+            checks.push("T1359 closed-popup label requests and allocations");
+        } finally {
+            applet._resetCalendar = reset;
+            port.weatherPlaceName = placeName;
+            cal.show_week_numbers = oldWeeks;
+            cal._selectedDate = selected;
+            cal._applySettingsChange();
+            applet._issueReporter.set("test", "");
+            applet.event_list.set_events(null, false);
+        }
+    }
+
     async function run() {
         // These checks own deliberate static snapshots. Dynamic refresh is
         // exercised separately with the real lifecycle in cinnamonVisibleRefresh.
@@ -431,6 +547,7 @@
             await checkNoScrollbarStrip();
             await checkClockAlignment();
             await checkClockTextRelayout();
+            await checkPopupTextRelayout();
             applet.menu.close(false);
             return { checks, allocations, failures: [] };
         } finally {
@@ -441,7 +558,6 @@
     }
 
     global.chronosLayoutRegression = null;
-    run().then(result => { global.chronosLayoutRegression = result; })
+    void run().then(result => { global.chronosLayoutRegression = result; })
         .catch(error => { global.chronosLayoutRegression = { checks, allocations, failures: [String(error)] }; });
-    return true;
-})()
+}

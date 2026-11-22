@@ -234,7 +234,7 @@ class MockActor {
     // back — a fresh object per call silently swallowed every assignment
     get_clutter_text() {
         if (!this._clutter_text) {
-            this._clutter_text = { line_wrap: false, ellipsize: null };
+            this._clutter_text = { line_wrap: false, ellipsize: null, has_allocation: () => true };
         }
         return this._clutter_text;
     }

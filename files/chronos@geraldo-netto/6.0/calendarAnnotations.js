@@ -9,6 +9,7 @@
 /* eslint camelcase: "off" */
 
 const Tooltips = imports.ui.tooltips;
+const { setPopupLabelText } = require("./popupLabel");
 const LocaleText = require("./localeText");
 const TextUtils = require("./textUtils");
 const CalendarDate = require("./calendarDate");
@@ -139,7 +140,7 @@ class CalendarMonthLabel {
         // queues a relayout; the month name changes once a month and _update()
         // runs on every menu open, settings change and event delivery
         if (this.label.text !== text) {
-            this.label.text = text;
+            setPopupLabelText(this.label, text);
         }
     }
 
@@ -170,7 +171,7 @@ class CalendarMonthLabel {
         // looks exactly as it did
         this.reasonLabel.visible = Boolean(reason);
         if (reason && this.reasonLabel.text !== reason) {
-            this.reasonLabel.text = reason;
+            setPopupLabelText(this.reasonLabel, reason);
         }
     }
 

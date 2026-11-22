@@ -393,7 +393,7 @@ class MockActor {
         this.placements = [];
         this.handlers = {};
         this.visible = options.visible !== false;
-        this.clutter_text = { line_wrap: false, ellipsize: 0 };
+        this.clutter_text = { line_wrap: false, ellipsize: 0, has_allocation: () => true };
         this.style_class = options.style_class || "";
         this.text = options.text || "";
         this.label = options.label;
@@ -3779,7 +3779,7 @@ test("T1154: calendar destruction disconnects its stage focus observer", t => {
 
 test("T1175: a holiday failure is said by the month header, not repeated in the footer", (t) => {
     const { AppletIssueReporter } = require(path.join(APPLET_DIR, "6.0", "appletIssueReporter.js"));
-    const footer = { text: "", visible: false, set_text(text) { this.text = text; } };
+    const footer = new MockActor({ visible: false });
     const reporter = new AppletIssueReporter(footer);
     const holiday = makeHolidayStub({}, "Holiday service unavailable");
     const calendar = new CalendarModule.Calendar(makeSettings(), makeEventsManager(null), holiday,

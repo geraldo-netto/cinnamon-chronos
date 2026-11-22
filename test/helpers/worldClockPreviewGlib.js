@@ -17,6 +17,7 @@ function readModule(name, file) {
 for (const name of ["textUtils", "dateMath", "dateFormats"]) {
     readModule(name, `${name}.js`);
 }
+readModule("popupLabel", "6.0/popupLabel.js");
 readModule("worldclocks", "6.0/worldclocks.js");
 
 const fixture = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(ARGV[1])[1]));

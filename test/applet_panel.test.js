@@ -909,7 +909,7 @@ test("the panel presenter reads and writes through a view it is given", () => {
             set_style_class_name: (name) => written.push(["home", name])
         },
         focusSelectedDay: () => written.push(["focus-day"]),
-        headerDate: { set_text: (text) => written.push(["header", text]) }
+        headerDate: Object.assign(new global.imports.gi.St.Label(), { set_text: text => written.push(["header", text]) })
     };
 
     const presenter = new PanelStatusModule.AppletPanelStatusPresenter(panelPort(view));

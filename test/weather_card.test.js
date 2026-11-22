@@ -432,3 +432,19 @@ test("T1349: the place and zone heading wraps instead of cutting the zone", () =
     assert.equal(text.ellipsize, global.imports.gi.Pango.EllipsizeMode.NONE);
     view.destroy();
 });
+
+test("T1359: a changed weather label invalidates its unallocated text request", () => {
+    const view = new WeatherCardView({ add_actor() {} });
+    const text = view.temperature.get_clutter_text();
+    let relayouts = 0;
+    text.has_allocation = () => false;
+    text.queue_relayout = () => { relayouts++; };
+    view.update(cardState());
+    assert.equal(relayouts, 1, "a hidden reading must discard the cached width");
+    view.update(cardState());
+    assert.equal(relayouts, 1, "an unchanged reading keeps its measurement");
+    text.has_allocation = () => true;
+    view.update(cardState({ reading: { temperatureC: -15, condition: "⛅" } }));
+    assert.equal(relayouts, 1, "Muffin handles the allocated text change");
+    view.destroy();
+});

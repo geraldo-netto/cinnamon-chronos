@@ -187,7 +187,7 @@ global.imports = {
                     Object.assign(this, options);
                     this.text = options.text || "";
                     this.visible = options.visible !== false;
-                    this.clutterText = {};
+                    this.clutterText = { has_allocation: () => true };
                 }
                 add_actor() {} // NOSONAR [S1186] -- deliberate test seam
                 get_clutter_text() { return this.clutterText; }
@@ -485,7 +485,7 @@ function updateStub({ menuOpen = false } = {}) {
         },
         _calendar: { todaySelected: () => true, getSelectedDate: () => rootModules.dateMath.localDateParts(new Date()) },
         go_home_button: { reactive: true, set_style_class_name: () => {} },
-        _headerDate: { set_text: (text) => calls.dayText.push(text) },
+        _headerDate: Object.assign(new global.imports.gi.St.Label(), { set_text: text => calls.dayText.push(text) }),
         _issueReporter: {
             issues: new Map(),
             set(source, text) {

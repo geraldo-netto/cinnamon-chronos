@@ -11,6 +11,7 @@
 /* eslint camelcase: "off" */
 
 const Atk = imports.gi.Atk;
+const { setPopupLabelText } = require("./popupLabel");
 const DateFormats = require("./dateFormats");
 const LocaleText = require("./localeText");
 const TextUtils = require("./textUtils");
@@ -737,7 +738,7 @@ class AppletPanelStatusPresenter {
         // current information refreshes every second, independently of the
         // panel format, whose literal text cannot stand in for the time (T1173).
         this._writeIfChanged("headerDate", this._headerText(formattedToday),
-            (text) => port.headerDate().set_text(text));
+            (text) => setPopupLabelText(port.headerDate(), text));
         this._setTooltipModel(clockModel);
         // Unlike a tooltip, this actor is reachable from a keyboard-opened menu
         // and remains present when the world-clock block is switched off.

@@ -17,6 +17,7 @@ const GLib = GjsImports.gi.GLib;
 const St = GjsImports.gi.St;
 // same-dir shim like every other 6.0 module: it hands back the single
 // importer-loaded root module instead of a second CJS copy of it
+const { setPopupLabelText } = require("./popupLabel");
 const WorldclockData = require("./worldclockData");
 const DateFormats = require("./dateFormats");
 const DateMath = require("./dateMath");
@@ -39,19 +40,6 @@ const DAY_LABELS = Object.freeze([
     _("2 days ago"), _("Yesterday"), _("Today"), _("Tomorrow"), _("In 2 days")
 ]);
 const clockDisplayLabel = WorldclockData.clockDisplayLabel;
-
-// Muffin's ClutterText queues a relayout on a text change only while it holds an
-// allocation; without one it only redraws. A closed popup's cells are measured
-// by the reflow after every tick and allocated by nothing, so the next rewrite
-// left that measurement cached from the label up through the grid, and the
-// popup opened with a column as wide as its previous text.
-function writeCell(label, text) {
-    label.set_text(text);
-    const clutterText = label.get_clutter_text();
-    if (!clutterText.has_allocation()) {
-        clutterText.queue_relayout();
-    }
-}
 
 function civilDay(time) {
     return DateMath.civilDayNumber({ year: time.get_year(),
@@ -321,7 +309,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
         const text = time;
         if (clock.rendered_day !== dayLabel) {
             clock.rendered_day = dayLabel;
-            writeCell(clock.day, dayLabel);
+            setPopupLabelText(clock.day, dayLabel);
         }
 
         // a tick is a change in the *panel* clock's rendered string, and a
@@ -329,7 +317,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
         // hour — so a tick is not news for every clock in the table
         if (clock.rendered_time !== text) {
             clock.rendered_time = text;
-            writeCell(clock.display, text);
+            setPopupLabelText(clock.display, text);
         }
 
         // The city label beside this one is read from its own text, so a
@@ -356,7 +344,7 @@ var Worldclocks = class Worldclocks { // NOSONAR [S3504] -- GJS importer export
         const reading = temperature;
         if (clock.rendered_weather !== reading && clock.weather) {
             clock.rendered_weather = reading;
-            writeCell(clock.weather, reading);
+            setPopupLabelText(clock.weather, reading);
         }
     }
 

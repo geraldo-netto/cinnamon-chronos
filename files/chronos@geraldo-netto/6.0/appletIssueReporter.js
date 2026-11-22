@@ -7,10 +7,11 @@
 // This program comes with ABSOLUTELY NO WARRANTY. See the LICENSE file beside
 // this one, or <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>.
 
-// A message-aggregation model with one St call in it: `label.set_text`. It was
+// Aggregates issue messages and presents them in one popup label. It was
 // a class inside appletMenuBuilder.js, which builds the whole popup — and the
 // builder owning it was one of that class's four unrelated reasons to change.
 
+const { setPopupLabelText } = require("./popupLabel");
 const TextUtils = require("./textUtils");
 
 const ISSUE_MARKER = TextUtils.WARNING_MARKER;
@@ -85,7 +86,7 @@ class AppletIssueReporter {
             return;
         }
         this._rendered = text;
-        this.label.set_text(text);
+        setPopupLabelText(this.label, text);
         this.label.visible = Boolean(text);
         if (this.label.set_accessible_name) {
             this.label.set_accessible_name(text);

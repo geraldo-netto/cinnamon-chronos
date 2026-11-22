@@ -19,6 +19,7 @@ const Gtk = imports.gi.Gtk;
 const Separator = imports.ui.separator;
 const Tooltips = imports.ui.tooltips;
 const Mainloop = imports.mainloop;
+const { setPopupLabelText } = require("./popupLabel");
 const DateFormats = require("./dateFormats");
 const DateMath = require("./dateMath");
 const CalendarDate = require("./calendarDate");
@@ -594,7 +595,7 @@ class EventList {
     // loading and while it was empty. The text and the name are one state, so
     // they are written in one place.
     set_no_events_text(text) {
-        this.no_events_label.set_text(text);
+        setPopupLabelText(this.no_events_label, text);
 
         if (!this.no_events_button.set_accessible_name) {
             return;
@@ -619,7 +620,7 @@ class EventList {
 
         const dateText = locale_cap(CalendarDate.formatCivilDate(
             date, DATE_FORMAT_FULL, DATE_FORMAT_FULL_FALLBACK));
-        this.selected_date_label.set_text(dateText);
+        setPopupLabelText(this.selected_date_label, dateText);
         this.selected_date = gdate;
         this.selected_civil_date = { ...date };
         // the date first, because that is what this heading is for; what

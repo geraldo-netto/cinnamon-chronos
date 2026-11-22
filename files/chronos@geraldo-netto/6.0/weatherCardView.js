@@ -11,6 +11,7 @@
 const St = imports.gi.St;
 const Clutter = imports.gi.Clutter;
 const Pango = imports.gi.Pango;
+const { setPopupLabelText } = require("./popupLabel");
 const { weatherCardModel } = require("./weatherCardModel");
 const WorldclockData = require("./worldclockData");
 const LocaleText = require("./localeText");
@@ -117,7 +118,7 @@ class WeatherCardView {
 
     _write(label, text) {
         if (this._destroyed) return;
-        if (label.text !== text) label.set_text(text);
+        if (label.text !== text) setPopupLabelText(label, text);
         if (!this._destroyed) label.visible = Boolean(text);
     }
 
