@@ -35,6 +35,40 @@ class SettingsWidgetsTest(unittest.TestCase):
         GtkMessageDialog.instances.clear()
         BaseWidget.instances.clear()
 
+    def test_t1362_persisted_repair_notifies_cinnamon_and_completes_local_delivery(self):
+        common = self.module.common
+        settings = mock.Mock(uuid="chronos", instance_id="1")
+        def notify(key, value):
+            proxy = None
+            proxy.updateSetting(key, value)
+
+        settings.notify_callback = notify
+        settings.set_value.side_effect = notify
+        gio = mock.Mock()
+        glib = mock.Mock(Error=RuntimeError)
+        with mock.patch.dict(sys.modules, {"gi.repository": types.SimpleNamespace(Gio=gio, GLib=glib)}):
+            common.write_normalized_setting(settings, "worldclocks", [])
+            glib.Variant.assert_called_once_with("(ssss)", ("chronos", "1", "worldclocks", "[]"))
+            gio.bus_get_sync.return_value.call_sync.assert_called_once_with(
+                "org.Cinnamon", "/org/Cinnamon", "org.Cinnamon", "updateSetting", glib.Variant.return_value,
+                None, gio.DBusCallFlags.NO_AUTO_START, 1500, None)
+            gio.bus_get_sync.side_effect = RuntimeError("desktop gone")
+            with self.assertLogs("chronos@geraldo-netto.settings", level="WARNING"):
+                common.write_normalized_setting(settings, "worldclocks", [])
+        self.assertEqual(settings.do_key_update.call_args_list, [mock.call("worldclocks")] * 2)
+
+    def test_t1362_unrelated_repair_errors_propagate_and_release_the_write_guard(self):
+        widget = types.SimpleNamespace(settings=mock.Mock(), key="country", _saving=False)
+        for error in (AttributeError(name="save_settings", obj=None),
+                      AttributeError(name="updateSetting", obj=object()),
+                      AttributeError(name="updateSetting", obj=None), OSError("write failed")):
+            widget.settings.set_value.side_effect = error
+            with self.assertRaises(type(error)) as raised:
+                self.module.common.repair_widget_value(widget, "ita")
+            self.assertIs(raised.exception, error)
+            self.assertFalse(widget._saving)
+        widget.settings.do_key_update.assert_not_called()
+
     def test_list_edit_factory_entry_widget(self):
         widget = self.module.list_edit_factory({"title": "Label", "max_length": 42})
 

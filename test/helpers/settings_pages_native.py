@@ -28,6 +28,17 @@ def load_builder():
     return module
 
 
+def startup_rows():
+    return {
+        "country": (None, ""),
+        "region_deu": (" BY ", "by"),
+        "worldclocks": ([{"label": " Tokyo ", "timezone": " Asia/Tokyo "}],
+                        [{"label": "Tokyo", "timezone": "Asia/Tokyo"}]),
+        "extra-country-calendars": ([{"country": "ita", "region": "", "enabled": True}],
+                                    [{"country": "ita", "region": "global", "enabled": True}]),
+    }
+
+
 def settings_backend(module):
     schema = json.loads((APPLET / "6.0/settings-schema.json").read_text())
     for entry in schema.values():
@@ -35,6 +46,9 @@ def settings_backend(module):
             entry["value"] = entry["default"]
     path = Path(os.environ["XDG_CONFIG_HOME"]) / "cinnamon/spices/chronos@geraldo-netto/1.json"
     path.parent.mkdir(parents=True)
+    if os.environ.get("CHRONOS_STARTUP_ROWS"):
+        for key, (value, _expected) in startup_rows().items():
+            schema[key]["value"] = value
     path.write_text(json.dumps(schema))
     module.Gio.Settings.new("org.cinnamon").set_strv("enabled-applets", [
         "panel1:right:0:chronos@geraldo-netto:1"])
@@ -146,9 +160,18 @@ def main():
         Gtk.Settings.get_default().set_property("gtk-font-name", os.environ["CHRONOS_FONT"])
     module = load_builder()
     backend, schema = settings_backend(module)
+    if os.environ.get("CHRONOS_STARTUP_ROWS"):
+        backend.notify_callback = module.MainWindow.notify_dbus.__get__(object())
     window = None
     try:
         window, owner, stack = construct(module, backend, schema)
+        if os.environ.get("CHRONOS_STARTUP_ROWS"):
+            saved = json.loads(Path(backend.filepath).read_text())
+            for key, (_initial, expected) in startup_rows().items():
+                assert saved[key]["value"] == expected, (key, saved[key]["value"], expected)
+                assert backend.get_value(key) == expected
+            print(json.dumps({"built": len(stack.get_children())}))
+            return 0
         result = inspect_window(window, stack)
         assert result["pages"] == schema["layout"]["pages"]
         print(json.dumps(result))

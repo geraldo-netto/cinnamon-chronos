@@ -143,7 +143,7 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
         self.value = self.get_value()
         if not isinstance(self.value, str):
             self.value = self.default
-            self.set_value(self.default)
+            common.repair_widget_value(self, self.default)
         if self.value not in self.option_map:
             self._recover_unknown_country()
         if not self._edit_closed:
@@ -152,7 +152,7 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
     def _recover_unknown_country(self):
         if self.default and self.default in self.option_map:
             self.value = self.default
-            self.set_value(self.default)
+            common.repair_widget_value(self, self.default)
         else:
             # A refused stored country must not silently enable Automatic.
             self.mark_refused(self.value)

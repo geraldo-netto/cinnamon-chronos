@@ -4,7 +4,6 @@
 
 | id | status | severity | effort | description |
 | --- | --- | --- | --- | --- |
-| T1362 | open | medium | s | xlet-settings 6.6.9 initializes its D-Bus proxy after constructing the pages. AdditionalCountryList writes normalized rows during construction; a saved empty region raised AttributeError in notify_dbus and aborted the entire settings window. ClocksList uses the same synchronous write for noncanonical rows. Preserve both normalization policies, let both lists open, and verify persistence with the real shell startup order. |
 
 ## Blocked / Deferred
 

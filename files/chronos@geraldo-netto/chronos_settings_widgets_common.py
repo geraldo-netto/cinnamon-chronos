@@ -11,6 +11,9 @@
 
 from __future__ import annotations
 
+import json
+import logging
+import traceback
 from typing import Any, Optional
 from zoneinfo import available_timezones
 try:
@@ -46,6 +49,49 @@ _COMPLETION_KEYS: dict[str, str] = {}
 MAX_COMPLETION_KEYS = 8
 
 _DIAGNOSTICS_REPORTED = False
+
+
+def notify_saved_setting(settings, key, value):
+    from gi.repository import Gio, GLib
+    # xlet-settings initializes its proxy after building every page. Its
+    # updateSetting method tells Cinnamon to reload the file it just saved.
+    args = GLib.Variant("(ssss)", (settings.uuid, settings.instance_id, key, json.dumps(value)))
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        bus.call_sync(
+            "org.Cinnamon", "/org/Cinnamon", "org.Cinnamon", "updateSetting", args,
+            None, Gio.DBusCallFlags.NO_AUTO_START, 1500, None)
+    except GLib.Error as error:
+        logging.getLogger("chronos@geraldo-netto.settings").warning(
+            "Saved %s; could not notify Cinnamon: %s", key, error)
+
+
+def missing_proxy_notification(error, callback):
+    if error.obj is not None or error.name != "updateSetting":
+        return False
+    code = getattr(callback, "__code__", None)
+    return any(frame.f_code is code for frame, _line in traceback.walk_tb(error.__traceback__))
+
+
+def write_normalized_setting(settings, key, value):
+    try:
+        settings.set_value(key, value)
+    except AttributeError as error:
+        # JSONSettingsHandler saves before invoking the shell callback and
+        # publishes to local bindings only after that callback returns.
+        if not missing_proxy_notification(error, getattr(settings, "notify_callback", None)):
+            raise
+        notify_saved_setting(settings, key, value)
+        settings.do_key_update(key)
+
+
+def repair_widget_value(widget, value):
+    previous = getattr(widget, "_saving", False)
+    widget._saving = True
+    try:
+        write_normalized_setting(widget.settings, widget.key, value)
+    finally:
+        widget._saving = previous
 
 
 def report_startup_diagnostics() -> None:
@@ -184,19 +230,24 @@ class OptionLabelComboBox(ComboBox, JSONSettingsBackend):
         if not self._closed:
             ComboBox.connect_widget_handlers(self, *args)
 
+    def _stored_option(self, value):
+        if not isinstance(value, str):
+            return self.default
+        if self.key.startswith("region_"):
+            canonical = trim_text(value).lower()
+            if canonical in self.option_map:
+                return canonical
+        if value not in self.option_map and self.default in self.option_map:
+            return self.default
+        return value
+
     def on_setting_changed(self, *args):
         if self._closed:
             return
-        value = self.get_value()
-        # the runtime reads a region trimmed and lowercased (holidayConstants
-        # listedRegion), so that is the value kept, not one healed away (T1305)
-        if self.key.startswith("region_") and isinstance(value, str) and \
-                trim_text(value).lower() in self.option_map and trim_text(value).lower() != value:
-            value = trim_text(value).lower()
-            self.set_value(value)
-        if (not isinstance(value, str) or
-                (value not in self.option_map and self.default in self.option_map)):
-            self.set_value(self.default)
+        stored = self.get_value()
+        value = self._stored_option(stored)
+        if value != stored:
+            repair_widget_value(self, value)
         if not self._closed:
             ComboBox.on_setting_changed(self, *args)
         if not self._closed:

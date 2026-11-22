@@ -287,7 +287,7 @@ def normalize_stored_clocks(key, settings, fallback=None) -> list[dict[str, str]
     normalized = normalize_saved_clocks(value)
     setter = getattr(settings, "set_value", None)
     if normalized != value and callable(setter):
-        setter(key, normalized)
+        common.write_normalized_setting(settings, key, normalized)
     return normalized
 
 

@@ -9,7 +9,7 @@ import unittest
 
 
 class NativeSettingsPagesTests(unittest.TestCase):
-    def native_pages(self, font):
+    def native_pages(self, font, **profile):
         script = Path(__file__).resolve().parent / "helpers/settings_pages_native.py"
         with tempfile.TemporaryDirectory(prefix="chronos-pages-test-") as temporary:
             environment = os.environ.copy()
@@ -17,12 +17,16 @@ class NativeSettingsPagesTests(unittest.TestCase):
                                XDG_CACHE_HOME=temporary, GSETTINGS_BACKEND="memory",
                                NO_AT_BRIDGE="1", G_DEBUG="fatal-criticals", LC_ALL="C.UTF-8",
                                MESA_SHADER_CACHE_DISABLE="true",  # T1284: Xvfb outlives the directory
-                               CHRONOS_FONT=font)
+                               CHRONOS_FONT=font, **profile)
             result = subprocess.run(["dbus-run-session", "--", "xvfb-run", "-a",
                                      "/usr/bin/python3", str(script)],
                                     env=environment, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return json.loads(result.stdout.splitlines()[-1])
+
+    def test_t1362_startup_repairs_survive_the_uninitialized_xlet_proxy(self):
+        report = self.native_pages("", CHRONOS_STARTUP_ROWS="1")
+        self.assertEqual(report["built"], 5)
 
     def test_t1176_pages_fit_the_work_area_at_large_text(self):
         regular, large = self.native_pages("Sans 10")["sizes"], self.native_pages("Sans 16")["sizes"]

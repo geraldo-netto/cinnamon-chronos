@@ -21,7 +21,7 @@ from xapp.SettingsWidgets import ComboBox, SettingsWidget, Switch
 import chronos_calendar_plugin_data as plugin_data
 from chronos_text import filename_display_text, trim_text
 from chronos_settings_i18n import _
-from chronos_settings_widgets_common import sync_option_accessible_name, wrap_option_labels
+from chronos_settings_widgets_common import repair_widget_value, sync_option_accessible_name, wrap_option_labels
 
 
 LOGGER = logging.getLogger("chronos@geraldo-netto.settings")
@@ -305,7 +305,7 @@ class AdditionalCountryList(JSONSettingsList):
         raw = self.settings.get_value(self.key)
         normalized = self._normalized_rows(raw)
         if normalized != raw:
-            self.set_value(normalized)
+            repair_widget_value(self, normalized)
 
     def on_setting_changed(self, *args):
         if self._closed:

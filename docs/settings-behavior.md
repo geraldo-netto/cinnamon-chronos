@@ -21,6 +21,12 @@ retaining their handler will need a supported teardown contract.
 Chronos-owned work has its own teardown: pending window-centering idles cancel
 when their widget is destroyed.
 
+Chronos repairs malformed saved country, region and clock rows when the settings
+pages open. Cinnamon 6.6.9 creates its settings-window D-Bus proxy after building
+these pages. If its startup callback cannot announce a saved repair, Chronos
+requests a settings reload from Cinnamon and delivers the saved value to the
+other settings controls. If the desktop is unavailable, it logs the missed reload.
+
 Country-calendar Add/Edit dialogs reuse module-level widget classes. Reopening
 them does not register additional native widget types; the native settings
 checker verifies type counts and field values over repeated dialog cycles.
