@@ -2150,6 +2150,7 @@ test("UI build wires calendar, event list, menu items, and world clocks", () => 
         refreshHolidays() {}
     };
     EventView52.EventList = class {
+        events_scroll_box = new global.imports.gi.St.ScrollView();
         constructor(settings) {
             calls.push(["event-list", settings]);
             this.actor = {};
@@ -2529,6 +2530,7 @@ test("constructor registers desktop and lifecycle callbacks", () => {
         destroy() {}
     });
     EventView52.EventList = class {
+        events_scroll_box = new global.imports.gi.St.ScrollView();
         constructor() { this.actor = {}; this.selectedDate = null; }
         connect() { return 1; }
         destroy() {}

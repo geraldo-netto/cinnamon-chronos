@@ -74,7 +74,11 @@ class MenuViewport {
         this._connect(this._stage, "notify::key-focus", () => this.revealFocus());
         // Reflow queues allocation before the applet focuses today's cell.
         // Reveal it again once the new viewport geometry is actually allocated.
-        this._connect(this.actor, "notify::allocation", () => this.revealFocus());
+        this.watchAllocation(this.actor);
+    }
+
+    watchAllocation(viewport) {
+        this._connect(viewport, "notify::allocation", () => this.revealFocus());
     }
 
     _connect(actor, signal, callback) {

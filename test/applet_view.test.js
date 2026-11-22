@@ -1749,6 +1749,7 @@ test("a build that throws partway still tears down what it had built", () => {
         destroy() { destroyed.push("calendar"); }
     };
     EventView.EventList = class {
+        events_scroll_box = new global.imports.gi.St.ScrollView();
         constructor() {
             this.actor = { add_actor() {} };
             this.selectedDate = null;
@@ -1816,6 +1817,7 @@ test("the menu builder owns and tears down the world clocks and the sky view", (
         destroy() {}
     };
     EventView.EventList = class {
+        events_scroll_box = new global.imports.gi.St.ScrollView();
         constructor() { this.actor = { add_actor() {} }; this.selectedDate = null; }
         connect() { return 1; }
         disconnect() {}

@@ -123,6 +123,36 @@
         await loseService("T1291 focused event", () => list.rows[0].actor, () => agenda(1));
     }
 
+    async function checkAgendaFocusAfterResize() {
+        await prepare();
+        list.set_events(agenda(200), false);
+        await settleRows();
+        const scroll = list.events_scroll_box;
+        const style = scroll.get_style();
+        try {
+            const row = list.rows[199].actor;
+            row.grab_key_focus();
+            await nextTurn();
+            const height = scroll.height;
+            scroll.set_style(`max-height: ${Math.floor(height / 2)}px;`);
+            await nextTurn();
+            const [x, y] = row.get_transformed_position();
+            const [left, top] = scroll.get_transformed_position();
+            assert(scroll.height < height, "T1361: the agenda viewport shrank around its focused event");
+            assert(global.stage.get_key_focus() === row, "T1361: resizing the agenda preserves focus");
+            assert(x >= left - 0.01, "T1361: focused row starts inside the agenda");
+            assert(x + row.width <= left + scroll.width + 0.01, "T1361: focused row fits the agenda width");
+            assert(y >= top - 0.01, "T1361: focused row starts below the viewport top");
+            assert(y + row.height <= top + scroll.height + 0.01,
+                `T1361: focused row [${y}, ${y + row.height}] must fit agenda [${top}, ${top + scroll.height}]`);
+        } finally {
+            scroll.set_style(style);
+            list.set_events(null, false);
+            applet._calendar.focusSelectedDay();
+        }
+        checks.push("T1361 focused final event follows agenda resize");
+    }
+
     async function checkHeader() {
         applet.menu.open(false);
         await nextTurn();
@@ -232,6 +262,7 @@
             checks.push("T1161 external focus");
             await checkHiding();
             await checkServiceLoss();
+            await checkAgendaFocusAfterResize();
             await checkHeader();
             await checkToday(imports.gi.Clutter.KEY_Return, "T1172 Today Enter");
             await checkToday(imports.gi.Clutter.KEY_space, "T1172 Today Space");

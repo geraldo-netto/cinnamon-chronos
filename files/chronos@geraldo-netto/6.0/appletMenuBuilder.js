@@ -91,6 +91,8 @@ class AppletMenuBuilder {
         primary.add_actor(calbox);
         box.add_actor(primary);
         const eventList = this._buildEventList(primary, reportIssue);
+        // The agenda can shrink while the outer body keeps its allocation.
+        this._viewport.watchAllocation(eventList.events_scroll_box);
         const calendar = this._buildCalendar(calbox, reportIssue);
         const contextBox = new St.BoxLayout({
             vertical: true,

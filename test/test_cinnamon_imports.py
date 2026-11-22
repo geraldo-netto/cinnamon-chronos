@@ -162,6 +162,7 @@ class NativeImportHarnessTests(unittest.TestCase):
             "T1161 external focus", "T1162 focused event", "T1162 focused heading",
             "T1162 focused empty button", "T1162 external focus",
             "T1291 focused heading", "T1291 focused empty button", "T1291 focused event",
+            "T1361 focused final event follows agenda resize",
             "T1172 header order", "T1172 Today Enter", "T1172 Today Space",
             "T1360 calendar day announcements", "T1172 Chronos settings routing",
             "T1226 compact local weather card",
