@@ -55,7 +55,28 @@ Permanent tests cover independent previews, malformed/boundary inputs, a bounded
 unrelated-setting publication, notification failure, synchronous edits and
 destruction during save. The isolated native GTK test constructs the actual
 Cinnamon settings pages and exercises real formatters and a private settings
-file. Full cross-surface accessibility and theme acceptance remains in T1180.
+file.
+
+On 2026-11-22, the installed Cinnamon settings window was exercised under
+Metacity on a 1366×768 X11 display. Three profiles covered German Mint-Y
+at Sans 10, Arabic Mint-Y-Dark with RTL at Sans 15, and German HighContrast
+at Sans 15. The settings window fit the work area in all three profiles
+(838×632, 1168×632 and 1046×647 px respectively). At revision `772e23f`,
+the HighContrast window measured 1858×647 px and extended past that display.
+
+In each profile the settings window loaded eight configured clocks, 64 saved
+country/region pairs and 32 selected local calendar manifests. The last
+calendar option accepted focus, and Add clock was disabled at the limit.
+Both the panel and Tokyo previews advanced in all three profiles. In a separate
+Cinnamon run, saving a seconds format and the Tokyo clock through settings
+produced a popup reading matching Japan time from Python's zoneinfo.
+
+Keyboard-only entry into a settings page remains blocked by the host
+(T1257). Starting on each of five page tabs, ten real Tab presses per tab
+failed to enter the page in all three profiles (0 of 15 page-entry trials).
+Tests that place focus on a field directly can exercise its preview and save
+behavior independently. The widget sizes, task results and keyboard evidence
+cover these specific desktop profiles.
 
 ## Searchable reference
 

@@ -1,19 +1,52 @@
 # Native popup verification
 
-This report records the popup at commit `772e23f`, before the current redesign.
-Its dimensions, actor order and focus observations are historical evidence for
-that revision, not acceptance of the current layout.
+## November 2026 desktop checks
 
-The current popup places the calendar before the agenda, adds a current-information
-column with world clocks and weather, and wraps that column below the first two
-when space is limited. Chronos Settings is in the header inside the body viewport;
-System Date and Time Settings remains outside it. The current automated native
-checks in `test/helpers/cinnamonLayout.js` exercise eight work-area widths,
-clock alignment and weather-card bounds. Full theme, orientation, translation and
-accessibility acceptance remains tracked in T1180; the historical matrix below
-does not close that work.
+Cinnamon 6.6.9 and CJS 115.1 ran on a private 1366×768 X11 display at
+display scale 1. Each profile below was exercised with the panel at the top,
+bottom, left and right. Cinnamon's accessibility High Contrast control changes
+the GTK, icon and window-manager themes. The shell in that profile used Mint-Y.
+The Arabic session used Arabic civil dates and explicitly selected St's RTL
+direction before the applet loaded. Chronos has a German catalog and falls
+back to English for untranslated strings.
 
-The historical popup was exercised in Cinnamon 6.6.9 / CJS 115.1 with the
+| Profile | Text scale | Popup with agenda and weather off | Popup with full agenda and weather | Layout with full agenda |
+| --- | --- | --- | --- | --- |
+| German, Mint-Y | 1 | 534×395 | 1054×444 | Three columns |
+| Arabic, Mint-Y-Dark, RTL | 1.5 | 805×586 | 1084×655 top/bottom, 1084×691 left/right | Context below calendar and agenda |
+| German, Mint-Y, HighContrast GTK | 1.5 | 805×585 | 1084×655 top/bottom, 1084×691 left/right | Context below calendar and agenda |
+
+**Task comparison.** Both revisions used the same private settings with eight
+saved world clocks. For each of the 12 combinations of profile and panel edge,
+the driver opened the popup, checked for keyboard focus in the date grid,
+sent PageDown and checked the resulting month, then sent Home and checked for
+today. All 36 of 36 task checks passed on the historical UI at `772e23f` and
+all 36 passed on the redesigned UI at `6d371b8`. With agenda and weather off,
+the historical popup was 583 px high at text scale 1 and 655–691 px high at
+1.5. The table reports the redesigned popup's measured width and height in
+physical pixels. These are automated task results. No participant success rate
+or task-completion time was measured.
+
+**Full agenda and weather.** At `44f80e1`, the driver supplied 200 event rows
+and a Genoa weather reading with sunrise, sunset, moonrise and moonset. Eight
+configured world clocks appeared alongside UTC and local time. All 12 of 12
+popups fit the monitor work area. Focusing event 200 kept its whole allocation
+inside both the agenda scroll view and the outer body viewport in all 12
+combinations. Before the T1361 fix, the row extended two pixels below the
+inner viewport in all eight large-text combinations. A permanent native
+regression shrinks that viewport while the last event has focus.
+
+In all 12 combinations, the Tokyo **Tomorrow** fixture aligned with Sydney's
+**Today** in the same time and day columns, with neither day label ellipsized.
+Replacing the weather reading with a service error exposed both recovery
+buttons, and disabling the calendar service displayed the unavailable message.
+The date header, compact weather reading and paired sun/moon rows were also
+inspected in screenshots. The About window's Orca and focus-return results
+are recorded separately. [Settings verification](settings-behavior.md#about-focus-and-screen-reader-verification)
+
+## Earlier desktop checks
+
+At commit `772e23f`, the popup was exercised in Cinnamon 6.6.9 / CJS 115.1 with the
 Mint-Y-Dark-Aqua theme on a 1366×768 virtual X11 display. These are measurements
 from real St actors after allocation, with screenshots inspected; the Node
 layout tests separately cover arithmetic and recovery paths.
