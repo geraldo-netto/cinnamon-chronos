@@ -1949,3 +1949,17 @@ test("T1264: the agenda's calendar-observance label is translated", () => {
         path.join(APPLET_DIR, "po", "chronos@geraldo-netto.pot"), "utf8");
     assert.match(pot, /^msgid "Calendar observance"$/m, "T1264: the msgid reaches translators");
 });
+
+test("T1359: the empty agenda resizes even when its button has no accessible-name setter", () => {
+    const list = new EventView.EventList(desktopSettings());
+    list.no_events_button.set_accessible_name = null;
+    const text = list.no_events_label.get_clutter_text();
+    text.has_allocation = () => false;
+    let queued = 0;
+    text.queue_relayout = () => { queued++; };
+
+    list.set_no_events_text("Calendar unavailable");
+    assert.equal(list.no_events_label.text, "Calendar unavailable");
+    assert.equal(queued, 1);
+    list.destroy();
+});
