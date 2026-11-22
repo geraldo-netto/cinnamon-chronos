@@ -407,6 +407,10 @@ class MockActor {
         return this.handlers[name].length;
     }
 
+    get_accessible() {
+        return { freeze_notify() {}, thaw_notify() {} };
+    }
+
     set_accessible_name(name) {
         this.accessible_name = name;
     }
@@ -3801,4 +3805,50 @@ test("T1265: every holiday error code has a producer and a display text, and no 
     assert.deepEqual(Object.keys(AnnotationsModule.HOLIDAY_ERROR_TEXT).sort(),
         Object.values(Constants.HOLIDAY_ERRORS).sort());
     assert.equal(Constants.isHolidayErrorCode("Religious dates unavailable for this year"), false);
+});
+
+function observeDayAnnouncements(t, cell, announcements) {
+    const button = cell.button;
+    let frozen = false;
+    const publish = () => {
+        if (button === global.stage.get_key_focus() && !cell.selected) {
+            announcements.push(button.accessible_name);
+        }
+    };
+    t.mock.method(button, "get_accessible", () => ({
+        freeze_notify() { frozen = true; },
+        thaw_notify() { frozen = false; publish(); }
+    }));
+    t.mock.method(button, "set_accessible_name", name => {
+        button.accessible_name = name;
+        if (!frozen) publish();
+    });
+}
+
+test("T1360: month navigation never announces an unrelated date on the focused cell", t => {
+    const { cal, stage } = makeRebuildFocusHarness(t);
+    const { KEY_Page_Down, KEY_Home } = global.imports.gi.Clutter;
+    cal.focusSelectedDay();
+    const announcements = [];
+    cal._gridView.dayCells.forEach(cell => observeDayAnnouncements(t, cell, announcements));
+    for (const key of [KEY_Page_Down, KEY_Home]) {
+        cal._onKeyPress(null, { get_key_symbol: () => key });
+        cal._navigation.flushQueuedDate();
+        assert.equal(stage.focus, rebuildFocusTarget(cal, "day"));
+    }
+    assert.deepEqual(announcements, []);
+});
+
+test("T1360: a failed selection releases its borrowed ATK object's notification hold", t => {
+    const { cal } = makeRebuildFocusHarness(t);
+    cal.focusSelectedDay();
+    const calls = [];
+    t.mock.method(global.stage.get_key_focus(), "get_accessible", () => ({
+        freeze_notify() { calls.push("freeze"); },
+        thaw_notify() { calls.push("thaw"); }
+    }));
+    cal._navigation.port.update = () => { throw new Error("render failed"); };
+    cal._onKeyPress(null, { get_key_symbol: () => global.imports.gi.Clutter.KEY_Page_Down });
+    assert.throws(() => cal._navigation.flushQueuedDate(), /render failed/);
+    assert.deepEqual(calls, ["freeze", "thaw"]);
 });

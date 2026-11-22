@@ -157,6 +157,34 @@
         checks.push(name);
     }
 
+    async function checkDayAnnouncement() {
+        const calendar = applet._calendar;
+        // November 22 and December 22 occupy different table slots in 2026.
+        calendar.setDate({ year: 2026, month: 11, day: 22 }, false);
+        calendar.focusSelectedDay();
+        const outgoing = calendar._gridView.dayCells.find(cell => cell.selected);
+        const accessible = outgoing.button.get_accessible();
+        const atFocus = [];
+        const handler = accessible.connect("notify::accessible-name", () => {
+            atFocus.push(global.stage.get_key_focus());
+        });
+        try {
+            calendar._onKeyPress(null, { get_key_symbol: () => imports.gi.Clutter.KEY_Page_Down });
+            await nextTurn();
+            const destination = calendar._gridView.dayCells.find(cell => cell.selected);
+            assert(destination !== outgoing, "T1360: selected actor changed");
+            assert(destination.date.month === 12, "T1360: moved to December");
+            assert(global.stage.get_key_focus() === destination.button, "T1360: selected day has focus");
+            assert(atFocus.length > 0, "T1360: outgoing name changed");
+            assert(atFocus.every(button => button === destination.button),
+                "T1360: outgoing date name is published only after focus reaches the destination");
+        } finally {
+            accessible.disconnect(handler);
+            calendar._onKeyPress(null, { get_key_symbol: () => imports.gi.Clutter.KEY_Home });
+        }
+        checks.push("T1360 calendar day announcements");
+    }
+
     async function checkChronosSettings() {
         const configure = applet.configureApplet;
         const button = applet._headerDate.get_parent().get_last_child();
@@ -207,6 +235,7 @@
             await checkHeader();
             await checkToday(imports.gi.Clutter.KEY_Return, "T1172 Today Enter");
             await checkToday(imports.gi.Clutter.KEY_space, "T1172 Today Space");
+            await checkDayAnnouncement();
             await checkChronosSettings();
             return checks;
         } finally {

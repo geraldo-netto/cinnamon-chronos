@@ -33,6 +33,7 @@ class Actor {
     grab_key_focus() { focused = this; }
     remove_actor(actor) { this.children = this.children.filter(child => child !== actor); }
     destroy() {}
+    get_accessible() { return { freeze_notify() {}, thaw_notify() {} }; }
     set_accessible_name(name) { this.accessible_name = name; }
     add_style_pseudo_class() {}
     remove_style_pseudo_class() {}

@@ -129,20 +129,39 @@ class CalendarNavigationController {
     flushQueuedDate() {
         const date = this.queuedDate;
         const focusAfterSetDate = this.focusAfterSetDate;
-        const focusGeneration = this._focusGeneration;
         this.queuedDate = null;
         this.setDateIdleId = 0;
         this.focusAfterSetDate = false;
         if (!date) {
             return GLib.SOURCE_REMOVE;
         }
-        this.port.setDate(date, false);
-        // A selection observer can move focus away and back during setDate.
-        if (focusAfterSetDate && focusGeneration === this._focusGeneration &&
-                this.port.actor().mapped && this.dayCellHasFocus()) {
-            this.focusSelectedDay();
+        if (focusAfterSetDate) {
+            this._setKeyboardDate(date);
+        } else {
+            this.port.setDate(date, false);
         }
         return GLib.SOURCE_REMOVE;
+    }
+
+    _setKeyboardDate(date) {
+        const generation = this._focusGeneration;
+        const actor = this.port.actor();
+        if (!actor.mapped || !this.dayCellHasFocus()) {
+            this.port.setDate(date, false);
+            return;
+        }
+        // AT-SPI delivers name changes on the reusable button independently
+        // of focus. Publish its final name after the keyboard focus handoff.
+        const accessible = global.stage.get_key_focus().get_accessible();
+        accessible.freeze_notify();
+        try {
+            this.port.setDate(date, false);
+            if (generation === this._focusGeneration && actor.mapped && this.dayCellHasFocus()) {
+                this.focusSelectedDay();
+            }
+        } finally {
+            accessible.thaw_notify();
+        }
     }
 
     queueDate(date) {
@@ -224,8 +243,7 @@ class CalendarNavigationController {
             return Clutter.EVENT_STOP;
         }
         if (symbol === Clutter.KEY_Home) {
-            this.setDate(DateMath.localDateParts(new Date()), false);
-            this.focusSelectedDay();
+            this._setKeyboardDate(DateMath.localDateParts(new Date()));
             return Clutter.EVENT_STOP;
         }
         return Clutter.EVENT_PROPAGATE;
