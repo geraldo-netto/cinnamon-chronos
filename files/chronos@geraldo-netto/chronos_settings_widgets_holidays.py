@@ -33,8 +33,7 @@ COUNTRY_NOT_LISTED = _("%s is not in the list, so the holiday country is unchang
 def country_options(options: dict) -> list[tuple[str, str]]:
     """The schema's {label: value} map as (value, label) rows, schema order kept.
 
-    Schema order puts "None (disable holidays)" first and the countries after it
-    alphabetically. Sorting here would bury the off switch in the C's.
+    Schema order puts Automatic and None before the alphabetized countries.
     """
     return [(value, label) for label, value in options.items()]
 
@@ -105,9 +104,7 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
 
         self.entry = self.content_widget.get_child()
         self.entry.set_placeholder_text(COUNTRY_HINT)
-        # the longest country offered is 24 characters; without a bound the
-        # entry took arbitrary text and the match func scanned it once per row
-        # of the model on every keystroke, on the GTK main thread
+        # Bound the text compared against every option on each GTK keystroke.
         self.entry.set_max_length(common.MAX_COMPLETION_INPUT_LENGTH)
         self.error_label = common.build_inline_field(self, self.label, self.content_widget)
         self.set_tooltip_text(info.get("tooltip", ""))
@@ -135,16 +132,11 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
         return True
 
     def on_setting_changed(self, *args):
-        """Show the stored country, and never sit there showing nothing.
+        """Show the saved choice and announce an unavailable country code.
 
-        `set_active_iter(None)` blanks the entry, and `on_combo_changed` then
-        early-returns because no row is active — so a stored code this build
-        does not offer (a hand-edited instance file, a country dropped from the
-        schema) left the field empty with no mark on it while the applet kept
-        querying that code, and focus-out wrote "" over it. The sibling
-        `OptionLabelComboBox.on_setting_changed` heals the same case to the
-        schema default; do that, and when even the default is not on offer say
-        which code was refused rather than blanking silently.
+        An explicit default can replace an unknown code. Automatic would start
+        location-based lookups, so the field reports the refusal until the user
+        selects an offered value.
         """
         if self._edit_closed or self._edit_closing:
             return
@@ -153,18 +145,17 @@ class CountryComboBox(common.CommitOnEditEnd, SettingsWidget, JSONSettingsBacken
             self.value = self.default
             self.set_value(self.default)
         if self.value not in self.option_map:
-            refused = str(self.value) if self.value else ""
-            if self.default in self.option_map:
-                # healed: a row goes active below, whose 'changed' clears any
-                # standing mark, and the field names the country now in use
-                self.value = self.default
-                self.set_value(self.default)
-            else:
-                # nothing to heal to. No row goes active, so on_combo_changed
-                # early-returns and this mark stays up.
-                self.mark_refused(refused)
+            self._recover_unknown_country()
         if not self._edit_closed:
             self.content_widget.set_active_iter(self.option_map.get(self.value))
+
+    def _recover_unknown_country(self):
+        if self.default and self.default in self.option_map:
+            self.value = self.default
+            self.set_value(self.default)
+        else:
+            # A refused stored country must not silently enable Automatic.
+            self.mark_refused(self.value)
 
     def mark_refused(self, typed):
         """Say that a typed name was refused, or take the mark back off.

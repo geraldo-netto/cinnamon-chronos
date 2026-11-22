@@ -12,7 +12,7 @@ const generator = () => import(pathToFileURL(path.join(ROOT, "scripts", "openhol
 // T1184: shapes recorded from OpenHolidays /Subdivisions and /PublicHolidays
 const ITALY_EN = [{ code: "IT-LI", name: [{ language: "EN", text: "Liguria" }],
     category: [{ language: "EN", text: "region" }],
-    children: [{ code: "IT-LI-GE", name: [{ language: "EN", text: "Genoa" }],
+    children: [{ code: "IT-LI-GE", isoCode: "IT-GE", name: [{ language: "EN", text: "Genoa" }],
         category: [{ language: "EN", text: "metropolitan city" }] }] }];
 const ITALY_IT = [{ code: "IT-LI", name: [{ language: "IT", text: "Liguria" }],
     children: [{ code: "IT-LI-GE", name: [{ language: "IT", text: "Genova" }] }] }];
@@ -27,7 +27,7 @@ test("T1184: only subdivisions a public holiday names are offered, by native nam
         holidays: ITALY_HOLIDAYS, isoCodes: new Set() });
 
     assert.deepEqual(entries, [{ key: "li-ge", code: "IT-LI-GE", name: "Genova",
-        level: "metropolitan city", parent: "Liguria" }]);
+        level: "metropolitan city", parent: "Liguria", isoCode: "IT-GE" }]);
     assert.equal(optionLabel(entries[0]), "Genova (metropolitan city, Liguria)");
     assert.equal(optionLabel({ name: "Azores", level: "autonomous region", parent: "" }),
         "Azores (autonomous region)");

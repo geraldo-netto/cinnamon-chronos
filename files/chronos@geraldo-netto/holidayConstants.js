@@ -1343,6 +1343,82 @@ var OPEN_HOLIDAYS_SUBDIVISION_NAMES = { // NOSONAR [S3504] -- GJS importer expor
         "vi-vo": "Vouzela"
     }
 };
+const OPEN_HOLIDAYS_ISO_ALIASES = {
+    "FR-67": "ge-br",
+    "FR-971": "gp",
+    "FR-973": "gy",
+    "FR-68": "ge-hr",
+    "FR-974": "ru",
+    "FR-972": "mq",
+    "FR-976": "yt",
+    "FR-57": "ge-mo",
+    "IT-BA": "pu-ba",
+    "IT-BO": "er-bo",
+    "IT-BZ": "tr-bz",
+    "IT-CA": "sa-ca",
+    "IT-FI": "to-fi",
+    "IT-GE": "li-ge",
+    "IT-MI": "lo-mi",
+    "IT-NA": "cm-na",
+    "IT-PA": "si-pa",
+    "IT-RM": "la-rm",
+    "IT-88": "sa",
+    "IT-TO": "pi-to",
+    "IT-TS": "fv-ts",
+    "IT-VE": "ve-ve",
+    "PT-30": "ma",
+    "PT-20": "ac"
+};
+const OPEN_HOLIDAYS_PARENT_NAMES = {
+    "CH-AG": "Aargau",
+    "CH-AG-BA": "Baden",
+    "CH-AG-RF": "Rheinfelden",
+    "CH-AI": "Appenzell Innerrhoden",
+    "CH-FR-LA": "See",
+    "CH-OW": "Obwalden",
+    "CH-SO": "Solothurn",
+    "CH-SO-TH": "Thal",
+    "CH-SZ": "Schwyz",
+    "CH-SZ-SZ": "Schwyz",
+    "CH-ZH-ZH": "Zürich",
+    "DE-BY": "Bayern",
+    "ES-CN-LP": "Las Palmas",
+    "ES-CN-SC": "Santa Cruz de Tenerife",
+    "FR-GE": "Grand Est",
+    "IT-CM": "Campania",
+    "IT-ER": "Emilia-Romagna",
+    "IT-FV": "Friuli Venezia Giulia",
+    "IT-LA": "Lazio",
+    "IT-LI": "Liguria",
+    "IT-LO": "Lombardia",
+    "IT-PI": "Piemonte",
+    "IT-PU": "Puglia",
+    "IT-SA": "Sardegna",
+    "IT-SI": "Sicilia",
+    "IT-TO": "Toscana",
+    "IT-TR": "Trentino-Alto Adige",
+    "IT-VE": "Veneto",
+    "PT-AC": "Região Autónoma dos Açores",
+    "PT-AV": "Aveiro",
+    "PT-BA": "Bragança",
+    "PT-BE": "Beja",
+    "PT-BR": "Braga",
+    "PT-CB": "Castelo Branco",
+    "PT-CO": "Coimbra",
+    "PT-EV": "Évora",
+    "PT-FA": "Faro",
+    "PT-GU": "Guarda",
+    "PT-LE": "Leiria",
+    "PT-LI": "Lisboa",
+    "PT-MA": "Região Autónoma da Madeira",
+    "PT-PA": "Portalegre",
+    "PT-PO": "Porto",
+    "PT-SA": "Santarém",
+    "PT-SE": "Setúbal",
+    "PT-VC": "Viana do Castelo",
+    "PT-VI": "Viseu",
+    "PT-VR": "Vila Real"
+};
 // END GENERATED SUBDIVISIONS
 
 function mergedRegions() {
@@ -1365,6 +1441,48 @@ function listedRegion(country, region) {
         Object.hasOwn(REGION_TO_SUBDIVISION[country], key) ? key : null;
 }
 
+// Nominatim orders ISO areas from the most local boundary outward.
+function regionFromIso(country, code) {
+    if (!code.startsWith(COUNTRY_TO_ISO2[country] + "-")) return null;
+    const key = OPEN_HOLIDAYS_ISO_ALIASES[code] || code.slice(3).toLowerCase();
+    return listedRegion(country, key);
+}
+
+function subdivisionParent(country, key) {
+    const code = OPEN_HOLIDAYS_SUBDIVISIONS[country][key];
+    return OPEN_HOLIDAYS_PARENT_NAMES[code.slice(0, code.lastIndexOf("-"))];
+}
+
+function areaMatch(country, names, name, parent) {
+    if (!name || parent === "") return null;
+    const matches = names.filter(([key, label]) =>
+        name === label && subdivisionParent(country, key) === parent);
+    return matches.length === 1 ? matches[0][0] : null;
+}
+
+// Match only explicit administrative levels. A city display name cannot
+// establish its containing jurisdiction. Duplicate names need a matching parent.
+function namedRegion(country, areas, options) {
+    const names = Object.entries(OPEN_HOLIDAYS_SUBDIVISION_NAMES[country] || {});
+    for (let level = areas.length - 1; level >= 0; level--) {
+        const match = areaMatch(country, names, areas[level], areas[level - 1]);
+        if (match) return match;
+    }
+    const key = Object.hasOwn(options, areas[0]) ? options[areas[0]] : "";
+    return Object.hasOwn(ISO_REGION_TO_SUBDIVISION[country] || {}, key) ? key : null;
+}
+
+function regionFromAddress(country, address, options) {
+    for (const code of address.isoCodes || []) {
+        const region = regionFromIso(country, code);
+        if (region) return region;
+    }
+    // This is the GeoNames admin2 identity of the metropolitan city, shared
+    // across languages including those translating its name to "Province of Genoa".
+    if (country === "ita" && address.secondLevelId === 3176217) return listedRegion(country, "li-ge");
+    return namedRegion(country, address.areaNames || [], options);
+}
+
 function openHolidaysOnlyRegion(country, region) {
     return Object.hasOwn(OPEN_HOLIDAYS_SUBDIVISIONS, country) && Object.hasOwn(OPEN_HOLIDAYS_SUBDIVISIONS[country], region);
 }
@@ -1383,5 +1501,5 @@ var REGION_COUNTRIES = Object.keys(REGION_TO_SUBDIVISION); // NOSONAR [S3504] --
 
 if (typeof module !== "undefined") {
     module.exports = { HOLIDAY_ERRORS, isHolidayErrorCode, HOLIDAY_PROVIDER_NAMES, GLOBAL_REGION, PUBLIC_HOLIDAY_FLAG, PART_DAY_HOLIDAY,
-        monthHolidayEntry, RELIGIOUS_HOLIDAY_FLAG, CALENDAR_OBSERVANCE_FLAG, SUPPORTED_COUNTRIES, OPEN_HOLIDAYS_COUNTRIES, COUNTRY_TO_ISO2, ISO2_TO_COUNTRY, countryFromIso2, ISO_REGION_TO_SUBDIVISION, OPEN_HOLIDAYS_SUBDIVISIONS, OPEN_HOLIDAYS_SUBDIVISION_NAMES, REGION_TO_SUBDIVISION, listedRegion, openHolidaysOnlyRegion, REGION_COUNTRIES, COUNTRY_TO_LANGUAGE };
+        monthHolidayEntry, RELIGIOUS_HOLIDAY_FLAG, CALENDAR_OBSERVANCE_FLAG, SUPPORTED_COUNTRIES, OPEN_HOLIDAYS_COUNTRIES, COUNTRY_TO_ISO2, ISO2_TO_COUNTRY, countryFromIso2, ISO_REGION_TO_SUBDIVISION, OPEN_HOLIDAYS_SUBDIVISIONS, OPEN_HOLIDAYS_SUBDIVISION_NAMES, REGION_TO_SUBDIVISION, regionFromAddress, listedRegion, openHolidaysOnlyRegion, REGION_COUNTRIES, COUNTRY_TO_LANGUAGE };
 }

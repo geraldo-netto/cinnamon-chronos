@@ -27,11 +27,18 @@ const AppletTeardown = require("./appletTeardown");
 const IoUtils = require("./ioUtils");
 const CivilTime = require("./civilTime");
 const LocaleQuery = require("./localeQuery");
+const _ = require("./localeText").translate;
 const { VisibleRefresh } = require("./visibleRefresh");
 
 const runTeardownSteps = AppletTeardown.runTeardownSteps;
 const NO_HOLIDAYS = SettingsFacade.NO_HOLIDAYS;
 const SUPPORTED_COUNTRIES = HolidayConstants.SUPPORTED_COUNTRIES;
+
+function holidayPlaceNotice(place) {
+    if (place.unavailableCountry) return _("No holiday country could be matched to the weather location.");
+    if (place.unavailableRegion) return _("No holiday subdivision could be matched to the weather location. Showing nationwide holidays.");
+    return "";
+}
 
 function localDayKey(date) {
     return `${date.getFullYear()}:${date.getMonth()}:${date.getDate()}`;
@@ -183,25 +190,18 @@ class AppletSettingsBinder {
 
     // tzdata is local but synchronous. Cinnamon constructs applets on its
     // compositor thread, so wait for the added-to-panel callback and then yield
-    // to the low-priority idle queue before reading it. A user choice made in
-    // the meantime still wins because the facade only fills the empty sentinel.
+    // to the low-priority idle queue before reading it. The facade rechecks
+    // Automatic mode when the idle runs.
     deferInitialHolidayCountry(onCountryInferred) {
         const holiday = this.holidaySettings;
         if (!holiday || this._country_inference_idle_id > 0 ||
-                (holiday.country !== "" && holiday.country != null)) {
+                holiday.country !== "" || holiday.timezoneCountry !== undefined) {
             return;
         }
 
         this._country_inference_idle_id = Mainloop.idle_add(() => {
             this._country_inference_idle_id = 0;
-            // The write below notifies nobody: Cinnamon's setValue mutates
-            // settingsData in place and saves, and changed::<key> is emitted
-            // only from _checkSettings, which only remoteUpdate reaches. So
-            // connectCountryChanged does not fire for our own write, and
-            // initHolidayProvider has already taken its clearPlace() branch on
-            // the empty country — a first install marked no holidays at all
-            // until Cinnamon restarted. Apply the inferred country here.
-            const inferred = holiday.fillInitialCountryFromTimezone(() =>
+            const inferred = holiday.resolveTimezoneCountry(() =>
                 HolidayConstants.countryFromIso2(WorldclockData.localCountryCode()));
             if (inferred && onCountryInferred) {
                 onCountryInferred(inferred);
@@ -363,8 +363,7 @@ class AppletProviderLifecycle {
         this._syncPluginWatch();
         holidaySettings.connectExtraCountriesChanged(this.onExtraCountriesChanged.bind(this));
 
-        // A missing legacy value still means disabled. New settings have
-        // already had their one-time timezone default resolved by the binder.
+        // Only the schema’s empty string selects Automatic mode.
         if (holidaySettings.country == null) {
             holidaySettings.country = NO_HOLIDAYS;
         }
@@ -425,29 +424,25 @@ class AppletProviderLifecycle {
         this.context.onHolidayDataChanged();
     }
 
-    onHolidayPlaceChanged() {
-        const configured = this.context.holidaySettings.country;
-        // The schema's empty value means "not resolved yet", and a "Reset to
-        // defaults" writes it back on a running applet. Nothing re-ran the
-        // one-time inference, so the key stayed empty for the rest of the
-        // session: holidays silently off, and the Country field blank with only
-        // its placeholder — indistinguishable from a widget that failed to
-        // load. Resolving the sentinel again is exactly what it asks for, and
-        // the inference is idempotent, so the startup call costs nothing.
-        if (configured === "" && this.context.onHolidayCountryUnresolved) {
-            this.context.onHolidayCountryUnresolved();
-        }
-        const country = configured || NO_HOLIDAYS;
+    onWeatherPlaceChanged() {
+        if (this._destroyed || this.context.holidaySettings.country !== "") return;
+        if (this.context.currentHolidayPlace() !== this._appliedWeatherPlace) this.onHolidayPlaceChanged();
+    }
 
-        if (country === NO_HOLIDAYS) {
+    onHolidayPlaceChanged() {
+        const settings = this.context.holidaySettings;
+        const configured = settings.country;
+        const place = configured === "" ? this.context.currentHolidayPlace?.() : null;
+        this._appliedWeatherPlace = place;
+        if (configured === "" && !place) this.context.onHolidayCountryUnresolved?.();
+        const effective = configured === "" ? settings.automaticPlace(place) :
+            { country: configured, region: this.holidayRegions[configured] };
+        this.context.onHolidayPlaceNotice?.(holidayPlaceNotice(effective));
+        if (effective.country === NO_HOLIDAYS) {
             this.holidayProvider.clearPlace();
         } else {
-            // the second callback repaints when the fetch for the new place
-            // lands, which is long after this call returns
-            this.holidayProvider.setPlace(country, this.holidayRegions[country],
-                () => this.context.onHolidayDataChanged());
+            this.holidayProvider.setPlace(effective.country, effective.region, () => this.context.onHolidayDataChanged());
         }
-
         this.context.onHolidayDataChanged();
     }
 
@@ -473,8 +468,17 @@ class AppletProviderLifecycle {
     refreshLocalZone() {
         if (this._destroyed) return;
         this.factories.refreshLocalZone();
-        this._localZoneIdentity = this.factories.localZoneIdentity();
+        const identity = this.factories.localZoneIdentity();
+        if (identity !== this._localZoneIdentity) this._resetHolidayTimezone();
+        this._localZoneIdentity = identity;
         this._dayRollover.reschedule();
+    }
+
+    _resetHolidayTimezone() {
+        const settings = this.context.holidaySettings;
+        if (settings?.timezoneCountry === undefined) return;
+        settings.timezoneCountry = undefined;
+        if (settings.country === "" && !this.context.currentHolidayPlace?.()) this.onHolidayPlaceChanged();
     }
 
     // The fallback for a zone change no timedate1 signal announces (tzdata
@@ -714,6 +718,7 @@ class AppletProviderLifecycle {
     // runTeardownSteps: every step runs even if an earlier one throws.
     destroy() {
         this._destroyed = true;
+        this._appliedWeatherPlace = null;
 
         const steps = [
             () => this.stopVisibleRefresh(),

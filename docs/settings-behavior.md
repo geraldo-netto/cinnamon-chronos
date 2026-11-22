@@ -144,9 +144,15 @@ request generation. These two steps deliberately protect the gap when a
 scheduler delays or cannot start the replacement; an old location's answer
 cannot become current during that gap.
 
-## Holiday country inferred from system timezone data
+## Automatic holiday calendar
 
-For an initially unset holiday country, Chronos looks for an exact timezone
+Automatic follows the resolved panel weather place. The country comes from the
+geocoder. Subdivisions match administrative identifiers or an unambiguous
+listed administrative name within its parent. The popup reports an unmatched
+subdivision and uses nationwide holidays. A manual country and region or None
+overrides Automatic. No additional geocoding request is made for holidays.
+
+Without a resolved place, Chronos looks for an exact timezone
 mapping in the operating system's `zone.tab`. A malformed row is skipped and
 logged; unrelated valid rows remain usable. For example, a valid
 `Europe/Rome` → `IT` mapping still works when another row contains invalid

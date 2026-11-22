@@ -1888,13 +1888,27 @@ msgstr ""
 msgid "Country"
 msgstr "Страна"
 
+#: 6.0/appletLifecycle.js
+msgid "No holiday country could be matched to the weather location."
+msgstr ""
+
+#: 6.0/appletLifecycle.js
+msgid ""
+"No holiday subdivision could be matched to the weather location. Showing "
+"nationwide holidays."
+msgstr ""
+
 #. 6.0->settings-schema.json->country->tooltip
 msgid ""
-"Country whose public holidays are marked in the calendar. For new settings, "
-"the applet fills this from the operating-system timezone when supported; "
-"otherwise holidays stay disabled. You can change or disable it at any time. "
-"The lookup may send the selected country and region to up to three third-"
-"party holiday services."
+"Country whose public holidays are marked in the calendar. Automatic uses "
+"your resolved weather location and its listed subdivision, or the operating-"
+"system timezone’s country when there is no resolved location. You can change "
+"or disable it at any time. The lookup may send the selected country and "
+"region to up to three third-party holiday services."
+msgstr ""
+
+#. 6.0->settings-schema.json->country->options
+msgid "Automatic (weather location or timezone country)"
 msgstr ""
 
 #. 6.0->settings-schema.json->country->options

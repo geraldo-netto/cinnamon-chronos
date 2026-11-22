@@ -197,14 +197,14 @@ test("builds Open-Meteo geocode and forecast URLs", () => {
     assert.equal(
         Weather.nominatimGeocodeUrl(" New York ", "en_US.UTF-8"),
         "https://nominatim.openstreetmap.org/search?q=New%20York&format=json&limit=" +
-        Weather.GEOCODE_CANDIDATE_COUNT + "&accept-language=en"
+        Weather.GEOCODE_CANDIDATE_COUNT + "&accept-language=en&addressdetails=1"
     );
     // the fallback geocoder is asked in the session language too, or the
     // Genova/Génova mismatch comes back whenever Open-Meteo is the one that fails
     assert.equal(
         Weather.nominatimGeocodeUrl("Genova", "it_IT.UTF-8"),
         "https://nominatim.openstreetmap.org/search?q=Genova&format=json&limit=" +
-        Weather.GEOCODE_CANDIDATE_COUNT + "&accept-language=it"
+        Weather.GEOCODE_CANDIDATE_COUNT + "&accept-language=it&addressdetails=1"
     );
     assert.equal(Weather.locationCacheKey(" New York "), "new york");
     const maximum = Weather.MAX_WEATHER_LOCATION_LENGTH;

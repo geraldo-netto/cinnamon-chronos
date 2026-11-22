@@ -215,7 +215,7 @@ test("the country combobox and the supported-country list agree", () => {
     const data = schema("6.0");
     const constants = require(path.join(appletDir, "holidayConstants.js"));
 
-    const offered = Object.values(data.country.options).filter((code) => code !== "none");
+    const offered = Object.values(data.country.options).filter((code) => code && code !== "none");
     assert.deepEqual(offered.slice().sort(), constants.SUPPORTED_COUNTRIES.slice().sort(),
         "a country the combobox offers but the applet rejects would silently disable holidays");
 });
@@ -856,7 +856,7 @@ test("the manual install does not copy Python bytecode", () => {
     assert.match(readme, /--exclude '__pycache__'/);
 });
 
-test("holiday timezone default is one-time and weather remains opt-in", () => {
+test("the automatic holiday default is selectable and weather remains opt-in", () => {
     const data = schema("6.0");
     const readme = fs.readFileSync(readmePath, "utf8");
 
@@ -865,7 +865,8 @@ test("holiday timezone default is one-time and weather remains opt-in", () => {
     assert.equal(data["show-astronomy"].dependency, "show-weather",
         "astronomy cannot be enabled without the weather geocoder");
     assert.equal(data.country.default, "",
-        "an empty new-install sentinel lets upgrades preserve an old explicit none");
+        "the default is Automatic");
+    assert.equal(data.country.options["Automatic (weather location or timezone country)"], data.country.default);
     assert.equal(data.country.options["None (disable holidays)"], "none");
     assert.equal(data["holiday-country-timezone-default-attempted"], undefined);
     assert.match(data.country.tooltip, /operating-system timezone/);

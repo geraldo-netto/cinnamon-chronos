@@ -19,8 +19,8 @@ calendar fork.
   changes are validated on the deployed desktop and development runtimes.
 - An internet connection, only for public-holiday and weather data. Religious
   observances use bundled local data and need no connection. Weather is off by
-  default. Public-holiday lookup starts automatically only when the
-  operating-system timezone maps to a supported country. Choose **None (disable holidays)** to opt out.
+  default. Public-holiday lookup starts automatically only when a resolved weather location or the
+  operating-system timezone identifies a supported country. Choose **None (disable holidays)** to opt out.
 - Optional: the Python 3 `pytz` module (`python3-pytz` on Mint/Debian/Ubuntu),
   used by the settings dialog to auto-complete and validate the timezone you
   type. Without it, Python's built-in `zoneinfo` database serves the same
@@ -348,18 +348,20 @@ country settings. **Imported calendars** contains personal calendar plugins. Eac
 
 | Setting | Default | What it does |
 |---|---|---|
-| Country / Region | country from the operating-system timezone, or None | Marks that country's public holidays in the grid: the nationwide ones, plus those of the selected region or subdivision (see below). Type into the field to filter the country list instead of scrolling it; any country you select overrides the inferred default. |
+| Country / Region | Automatic (weather location or timezone country) | Marks that country's public holidays in the grid: the nationwide ones, plus those of the selected region or subdivision (see below). Type into the field to filter the country list instead of scrolling it; any country you select overrides the inferred default. |
 | Additional country calendars | empty | Enables more countries and regions simultaneously, with separate caches. |
 | Imported calendars | empty | Imports and selects personal JSON calendar plugins. Each row shows whether it is enabled, its category, source and coverage. An import says whether the calendar is enabled, available or outside this year's coverage, and offers Enable calendar when it is available; calendars outside their coverage are listed under Unavailable calendars. |
 
-For a new settings profile, the holiday country is filled from the operating-system timezone:
-`Europe/Rome` becomes **Italy**. This uses the local timezone database, not IP
-geolocation. UTC, an unsupported timezone country, or unavailable timezone data
-leaves holidays disabled. The timezone cannot identify a state or province, so
-the inferred region stays **Nationwide only**. Any country or region you choose
-afterwards is preserved; choose **None (disable holidays)** to turn holiday
-marking off. Upgrades also preserve an existing country or **None** instead of
-reinterpreting it as a new default. An enabled holiday lookup sends the selected
+**Automatic** follows the place resolved for the panel weather. Its country and
+administrative areas select the most specific listed subdivision Chronos can
+match. For example, Genoa in Liguria selects **Genova (metropolitan city,
+Liguria)**. When a subdivision cannot be matched, the popup says so and shows
+nationwide holidays. A place with an unavailable country also shows a message.
+With no resolved weather place, Chronos uses the country of the operating-system
+timezone when available. Thus `Europe/Rome` supplies Italy nationwide.
+Choosing a country gives you control over its region, including **Nationwide
+only**. Choose **None (disable holidays)** to turn holiday marking off.
+An enabled holiday lookup sends the selected
 country and region to third-party holiday services.
 
 **Religious Observances section**
@@ -519,10 +521,9 @@ within the column rather than requiring hover. The event view works like the
 stock Cinnamon calendar.
 
 Choose the country and region under **Calendars & holidays → Get Public Holidays for**
-in Configure. For a new settings profile, the country defaults from the machine's
-IANA timezone when that timezone maps to a supported country; otherwise it stays
-**None (disable holidays)**. This is a one-time default, so later user choices are
-never overwritten. Besides first-level regions, the region list offers the
+in Configure. **Automatic** follows the resolved weather place and uses the
+system timezone's country when no place is available. A country or **None**
+stays selected until you choose another option. Besides first-level regions, the region list offers the
 smaller subdivisions that OpenHolidays lists public holidays for — districts,
 departments, provinces, metropolitan cities, islands, municipalities and others —
 labelled with their level, for example
@@ -619,9 +620,8 @@ country Enrico divides into regions — Australia, Belgium, Canada, Germany, New
 Zealand, Slovakia, Spain, Switzerland, the United Kingdom and the United States —
 Nager.Date is asked first and Enrico last, because Enrico's nationwide answer
 there leaves out holidays that do not hold in every region. After a provider
-answers, it is tried first for the rest of the session, within that order. When the operating-system timezone
-supplies the initial holiday country, lookup starts automatically; otherwise
-nothing is sent until you pick one. The selected country, and the region where
+answers, it is tried first for the rest of the session, within that order. Automatic starts holiday lookup when it has a supported country.
+Choosing a country starts lookup for that calendar. The selected country, and the region where
 a provider supports it, are sent to the providers at most once every 50 days
 per year of data (sooner after a failure), and the response is cached under
 `~/.cache/chronos@geraldo-netto/`.

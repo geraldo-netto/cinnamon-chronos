@@ -188,6 +188,8 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
             onVisibleRefresh: () => this._clockNotify(),
             onHasCalendarsChanged: () => this._has_calendars_changed(),
             onHolidayDataChanged: () => this._repaintHolidays(),
+            currentHolidayPlace: () => this._weatherCoordinator?.currentPlace(),
+            onHolidayPlaceNotice: (text) => this._issueReporter?.set("holiday-place", text),
             onHolidayCountryUnresolved: () => this._inferHolidayCountry(),
             onSettingsChanged: () => this._onSettingsChanged(),
             onResume: () => this._onResume(),
@@ -225,7 +227,10 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
             onChanged: () => this._guarded(
                 "weather-view", () => this._updateClockAndDate()),
             guard: (source, fn) => this._guarded(source, fn),
-            publishStatus: (state) => this._weatherLocationStatus.publish(state)
+            publishStatus: (state) => {
+                this._providerLifecycle?.onWeatherPlaceChanged();
+                this._weatherLocationStatus.publish(state);
+            }
         });
         this._eventListCoordinator = new AppletEventListCoordinator({
             manager: this.events_manager,
@@ -342,10 +347,8 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
         this._guarded("worldclocks-settings", () => this._reconcileWorldclocks());
     }
 
-    // Runs at add-to-panel and again whenever the country key returns to the
-    // schema's empty sentinel. deferInitialHolidayCountry only ever fills that
-    // sentinel and guards its own idle, so calling it twice costs nothing and a
-    // user choice made in between still wins.
+    // Automatic mode can use the country of the system timezone while there is
+    // no resolved weather place. Reading tzdata yields the compositor first.
     _inferHolidayCountry() {
         this._settingsBinder.deferInitialHolidayCountry(() =>
             this._guarded("holiday-country-inference",
@@ -545,6 +548,7 @@ class CinnamonCalendarApplet extends Applet.TextApplet {
 
     _onWeatherSettingsChanged() {
         this._guarded("weather-settings", () => {
+            this._providerLifecycle?.onWeatherPlaceChanged();
             this._updateClockAndDate();
             this._queueWeatherRefresh();
         });

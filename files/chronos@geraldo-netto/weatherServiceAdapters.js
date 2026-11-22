@@ -136,7 +136,7 @@ function nominatimGeocodeUrl(location, locale, hint = null) {
     return "https://nominatim.openstreetmap.org/search?q=" +
         encodeURIComponent(normalized) + "&format=json&limit=" + GEOCODE_CANDIDATE_COUNT +
         "&accept-language=" + geocodeLanguage(locale) +
-        (hint ? "&countrycodes=" + hint.countryCode.toLowerCase() + "&addressdetails=1" : "");
+        "&addressdetails=1" + (hint ? "&countrycodes=" + hint.countryCode.toLowerCase() : "");
 }
 
 function forecastUrl(place) {
@@ -499,6 +499,21 @@ function openMeteoCoordinate(place, field, maximum) {
     return Object.hasOwn(place, field) ? finiteNumber(place[field], -maximum, maximum) : 0;
 }
 
+// Only the winning candidate's bounded administrative fields cross into the applet.
+function geocodeAddress(country, fields) {
+    return typeof country === "string" && /^[a-z]{2}$/i.test(country) ?
+        { address: { countryCode: country.toUpperCase(), ...fields } } : {};
+}
+
+function osmSubdivisionCodes(address) {
+    const codes = [];
+    for (let level = 12; level >= 2; level--) {
+        const code = address?.["ISO3166-2-lvl" + level];
+        if (typeof code === "string" && /^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(code)) codes.push(code);
+    }
+    return codes;
+}
+
 function placeCandidate(place) {
     if (!place || typeof place !== "object" || Array.isArray(place) ||
         !openMeteoHasLocationData(place)) {
@@ -523,7 +538,11 @@ function placeCandidate(place) {
         rankWeight: population,
         latitude,
         longitude,
-        timezone: geocodeTimezone(place.timezone)
+        timezone: geocodeTimezone(place.timezone),
+        ...geocodeAddress(place.country_code, {
+            areaNames: [place.admin1, place.admin2, place.admin3, place.admin4].map(geocodePlaceName),
+            secondLevelId: Number.isSafeInteger(place.admin2_id) ? place.admin2_id : 0
+        })
     };
 }
 
@@ -623,7 +642,8 @@ function openMeteoGeocodePlace(data, query, hint = null, canonicalTimezone = (ti
         name: best.name,
         latitude: best.latitude,
         longitude: best.longitude,
-        timezone: best.timezone
+        timezone: best.timezone,
+        ...(best.address && { address: best.address })
     };
 }
 
@@ -652,7 +672,8 @@ function nominatimCandidate(place) {
         matchName: geocodePlaceName(displayName.split(",")[0].trim()),
         rankWeight,
         latitude,
-        longitude
+        longitude,
+        ...geocodeAddress(place.address?.country_code, { isoCodes: osmSubdivisionCodes(place.address) })
     };
 }
 
@@ -698,7 +719,8 @@ function nominatimGeocodePlace(data, query, hint = null) {
     return {
         name: best.name,
         latitude: best.latitude,
-        longitude: best.longitude
+        longitude: best.longitude,
+        ...(best.address && { address: best.address })
     };
 }
 

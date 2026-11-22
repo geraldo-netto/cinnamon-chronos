@@ -307,12 +307,11 @@ test("the astronomy popup updates only while it can be seen", () => {
         "opening renders immediately instead of waiting for the next clock tick");
 });
 
-// a country key that was cleared to an empty string (rather than to "none") is
-// still "no holidays": it must not reach the provider as a place to look up
-test("an empty holiday country is treated as none", () => {
+// Automatic without a resolved country must leave the provider cleared.
+test("an unresolved automatic country is treated as none", () => {
     const calls = [];
     const lifecycle = new AppletModule.AppletProviderLifecycle({
-        holidaySettings: { country: "" },
+        holidaySettings: new rootModules.settingsFacade.HolidaySettings({ getValue: () => "" }),
         onHolidayDataChanged: () => calls.push("refresh")
     });
     lifecycle.holidayProvider = {

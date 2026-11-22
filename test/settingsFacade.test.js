@@ -22,25 +22,26 @@ function assertHolidayChoiceRound(SettingsFacade, random, currentValues, inferre
         }
     });
 
-    const shouldResolve = initial === null || initial === undefined || initial === "";
+    const shouldResolve = initial === "";
     const inferredCountry = inferred || "none";
-    const expectedCountry = shouldResolve ? inferredCountry : initial;
-    const result = facade.fillInitialCountryFromTimezone(() => {
+    const result = facade.resolveTimezoneCountry(() => {
         resolutions += 1;
         return inferred;
     });
 
-    assert.equal(values.country, expectedCountry);
+    assert.equal(values.country, initial);
+    assert.equal(facade.timezoneCountry, shouldResolve ? inferredCountry : undefined);
     assert.equal(result, shouldResolve ? (inferred || "") : "");
     assert.equal(resolutions, shouldResolve ? 1 : 0);
-    assert.equal(writes.length, shouldResolve ? 1 : 0);
+    assert.equal(writes.length, 0);
 
     const writesAfterFirstCall = writes.length;
-    assert.equal(facade.fillInitialCountryFromTimezone(() => {
+    assert.equal(facade.resolveTimezoneCountry(() => {
         resolutions += 1;
         return "jpn";
     }), "");
-    assert.equal(values.country, expectedCountry);
+    assert.equal(values.country, initial);
+    assert.equal(facade.timezoneCountry, shouldResolve ? inferredCountry : undefined);
     assert.equal(resolutions, shouldResolve ? 1 : 0);
     assert.equal(writes.length, writesAfterFirstCall);
 }
@@ -303,7 +304,7 @@ test("plugin selections, plugin reloads, and extra countries have independent li
     ]);
 });
 
-test("the operating-system timezone fills only the initial holiday country", () => {
+test("the operating-system timezone supplies the automatic holiday country", () => {
     delete require.cache[require.resolve(modulePath)];
     const SettingsFacade = require(modulePath);
     const values = { country: "" };
@@ -318,16 +319,17 @@ test("the operating-system timezone fills only the initial holiday country", () 
     const facade = new SettingsFacade.HolidaySettings(settings);
     let resolutions = 0;
 
-    assert.equal(facade.fillInitialCountryFromTimezone(() => {
+    assert.equal(facade.resolveTimezoneCountry(() => {
         resolutions++;
         return "ita";
     }), "ita");
-    assert.equal(values.country, "ita");
+    assert.equal(values.country, "");
+    assert.equal(facade.automaticPlace(null).country, "ita");
     assert.equal(resolutions, 1);
-    assert.deepEqual(writes, [[SettingsFacade.COUNTRY_KEY, "ita"]]);
+    assert.deepEqual(writes, []);
 
     values.country = "none";
-    assert.equal(facade.fillInitialCountryFromTimezone(() => {
+    assert.equal(facade.resolveTimezoneCountry(() => {
         throw new Error("a completed default must never be resolved again");
     }), "");
     assert.equal(values.country, "none", "an explicit disable survives restart");
@@ -342,7 +344,7 @@ test("holiday country inference preserves existing choices and disables missing 
         getValue: (key) => existing[key],
         setValue: (key, value) => { existing[key] = value; }
     });
-    assert.equal(existingFacade.fillInitialCountryFromTimezone(() => {
+    assert.equal(existingFacade.resolveTimezoneCountry(() => {
         throw new Error("an existing user choice must not read tzdata");
     }), "");
     assert.equal(existing.country, "fra");
@@ -352,7 +354,7 @@ test("holiday country inference preserves existing choices and disables missing 
         getValue: (key) => optedOut[key],
         setValue: (key, value) => { optedOut[key] = value; }
     });
-    assert.equal(optedOutFacade.fillInitialCountryFromTimezone(() => {
+    assert.equal(optedOutFacade.resolveTimezoneCountry(() => {
         throw new Error("an existing opt-out must not be turned into network traffic");
     }), "");
     assert.equal(optedOut.country, "none",
@@ -363,8 +365,9 @@ test("holiday country inference preserves existing choices and disables missing 
         getValue: (key) => missing[key],
         setValue: (key, value) => { missing[key] = value; }
     });
-    assert.equal(missingFacade.fillInitialCountryFromTimezone(() => ""), "");
-    assert.equal(missing.country, "none");
+    assert.equal(missingFacade.resolveTimezoneCountry(() => ""), "");
+    assert.equal(missingFacade.automaticPlace(null).country, "none");
+    assert.equal(missing.country, null);
 });
 
 test("fuzz: timezone defaults never overwrite an existing holiday choice", () => {
@@ -598,4 +601,22 @@ test("a text scale change is a signal on the same settings object", () => {
 
     assert.deepEqual(desktop.connectTextScaleChanged(() => {}), [1]);
     assert.deepEqual(connected, ["changed::text-scaling-factor"]);
+});
+
+test("T1184: automatic regions use bounded administrative evidence and the listed catalogue", () => {
+    const { HolidaySettings } = require(modulePath);
+    const options = { California: "ca", Unlisted: "junk", "Nationwide only": "global" };
+    const facade = new HolidaySettings({ getOptions: () => options });
+    const select = (countryCode, fields) => facade.automaticPlace({ address: { countryCode, ...fields } });
+    assert.equal(select("PT", { areaNames: ["Lisboa", "Lisboa"] }).region, "li-li");
+    assert.equal(select("IT", { areaNames: ["Sardegna"] }).region, "sa");
+    assert.equal(select("US", { areaNames: ["California"] }).region, "ca");
+    assert.equal(select("IT", { isoCodes: ["FR-GE", "IT-XX", "IT-GE"] }).region, "li-ge");
+    assert.equal(select("US", { isoCodes: ["US-NY"] }).region, "ny");
+    for (const name of ["", "Rome", "Unlisted", "Nationwide only", "__proto__"]) {
+        assert.equal(select("US", { areaNames: [name] }).unavailableRegion, true);
+    }
+    assert.equal(select("PT", { areaNames: ["", "Lisboa"] }).unavailableRegion, true);
+    assert.equal(select("FR", { secondLevelId: 3176217 }).unavailableRegion, true);
+    assert.equal(select("ZZ", {}).unavailableCountry, true);
 });

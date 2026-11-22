@@ -251,25 +251,21 @@ var HolidaySettings = class HolidaySettings { // NOSONAR [S3504] -- GJS importer
         this._settings.setValue(COUNTRY_KEY, value);
     }
 
-    // The schema's empty value means a genuinely new setting. Older versions
-    // used "none" as their default, so an existing "none" may be an explicit
-    // opt-out and must survive an upgrade. Resolve only the empty sentinel,
-    // then replace it with either a country or "none": every later value is a
-    // user choice, and an existing choice does not cost a tzdata read.
-    //
-    // The returned country is not a convenience — it is the only notification
-    // there is. See connectCountryChanged below: this write emits nothing, so a
-    // caller that discards the return value leaves the provider on whatever
-    // place it already had. The caller must apply the inferred country itself.
-    fillInitialCountryFromTimezone(resolveCountry) {
-        const current = this.country;
-        if (current !== "" && current != null) {
-            return "";
-        }
+    // An empty setting is the selectable Automatic mode. Keep the timezone's
+    // country in memory so that later geocoding cannot overwrite a user choice.
+    resolveTimezoneCountry(resolveCountry) {
+        if (this.country !== "" || this.timezoneCountry !== undefined) return "";
+        this.timezoneCountry = resolveCountry() || NO_HOLIDAYS;
+        return this.timezoneCountry === NO_HOLIDAYS ? "" : this.timezoneCountry;
+    }
 
-        const inferred = resolveCountry();
-        this.country = inferred || NO_HOLIDAYS;
-        return inferred || "";
+    automaticPlace(place) {
+        if (!place) return { country: this.timezoneCountry || NO_HOLIDAYS, region: "global" };
+        const country = HolidayConstants.countryFromIso2(place.address?.countryCode);
+        if (!country) return { country: NO_HOLIDAYS, unavailableCountry: true };
+        const options = this.regionCountries.includes(country) ? this._settings.getOptions("region_" + country) : {};
+        const region = HolidayConstants.regionFromAddress(country, place.address, options);
+        return { country, region: region || "global", unavailableRegion: !region };
     }
 
     // Countries whose holidays are region-specific; each has its own key. This

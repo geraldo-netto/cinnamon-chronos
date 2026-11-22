@@ -64,3 +64,13 @@ nickname never enters a request or cache identity. Presenter lookups pass the
 clock's timezone so same-name places retain separate readings. Panel free-text
 requests stay unhinted and retain the existing name/population ranking and
 Nominatim fallback behavior.
+
+Both geocoders retain structured administrative information for automatic
+holiday selection. Nominatim requests address details and supplies ISO codes
+from the most local administrative level outward. The catalogue maps listed
+ISO codes to their holiday region keys, including the `isoCode` aliases supplied
+by OpenHolidays. Open-Meteo supplies administrative names from `admin1` through
+`admin4`. Matching uses an exact first-level name or an exact subdivision and
+parent name. GeoNames admin2 ID 3176217 identifies Genoa's metropolitan city
+across translations. For example, Open-Meteo's English answer names it
+“Province of Genoa”, while the holiday selector uses “Genova”.

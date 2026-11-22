@@ -1193,11 +1193,9 @@ test("holiday-country inference yields startup and preserves later choices", () 
             (country) => applied.push(country));
         assert.equal(idles.length, 1, "inference waits on the main-loop idle");
         assert.equal(idles[0](), false);
-        assert.equal(values.country, "ita");
-        // T720: the write emits no changed::country — Cinnamon runs its bind
-        // callbacks from _checkSettings, which only remoteUpdate reaches — so
-        // the inferred country has to be applied in band or the provider stays
-        // on the cleared place initHolidayProvider left it in.
+        assert.equal(values.country, "");
+        assert.equal(stub.holiday_settings.automaticPlace(null).country, "ita");
+        // T720: a newly resolved country must take effect in this session.
         assert.deepEqual(applied, ["ita"]);
 
         values.country = "none";
@@ -1223,10 +1221,8 @@ test("holiday-country inference yields startup and preserves later choices", () 
     assert.deepEqual(removed, [10], "teardown cancels an inference that never ran");
 });
 
-// T720: the inferred country is applied in band because Cinnamon's own write
-// notifies nobody. An unresolvable timezone must not fire that path — the
-// facade has already written "none" and the provider is already cleared — and a
-// caller that wants no callback must still get the write.
+// T720: an unresolvable timezone leaves the provider cleared. The session
+// still remembers the lookup when no change callback is installed.
 test("holiday-country inference applies nothing when the timezone maps nowhere", () => {
     const originalSettings = global.imports.ui.settings.AppletSettings;
     const originalCountryCode = rootModules.worldclockData.localCountryCode;
@@ -1257,16 +1253,18 @@ test("holiday-country inference applies nothing when the timezone maps nowhere",
         Proto._bindSettings.call(stub);
         stub._settingsBinder.deferInitialHolidayCountry((country) => applied.push(country));
         idles[0]();
-        assert.equal(values.country, "none", "the empty sentinel is still resolved");
+        assert.equal(stub.holiday_settings.automaticPlace(null).country, "none");
+        assert.equal(values.country, "", "Automatic remains selected");
         assert.deepEqual(applied, [], "nothing to re-place: the provider is already clear");
 
-        // the write itself must not depend on a caller wanting a callback
+        // resolving itself must not depend on a caller wanting a callback
         values.country = "";
         rootModules.worldclockData.localCountryCode = () => "IT";
         Proto._bindSettings.call(stub);
         stub._settingsBinder.deferInitialHolidayCountry();
         idles[1]();
-        assert.equal(values.country, "ita");
+        assert.equal(values.country, "");
+        assert.equal(stub.holiday_settings.automaticPlace(null).country, "ita");
     } finally {
         global.imports.ui.settings.AppletSettings = originalSettings;
         rootModules.worldclockData.localCountryCode = originalCountryCode;
@@ -1402,7 +1400,7 @@ test("regression: an unsupported OS timezone country leaves holidays disabled", 
         global.imports.mainloop.idle_add = originalIdleAdd;
     }
 
-    assert.equal(values.country, "none",
+    assert.equal(stub.holiday_settings.automaticPlace(null).country, "none",
         "San Marino must not silently inherit Italy from its canonical timezone file");
 });
 
@@ -2049,6 +2047,17 @@ test("provider initialization wires hover and event manager signals", (t) => {
     assert.equal(stub._weatherCoordinator.settings().location, "Rome");
     assert.deepEqual(stub._weatherCoordinator.worldclocks(), []);
     stub._weatherCoordinator.onChanged();
+    // T1184: the actual settings and settled-weather entry points reach the
+    // holiday lifecycle, and its notice is presented in the popup.
+    stub._weatherProvider.placeFor = query => ({ name: query });
+    assert.deepEqual(stub._providerLifecycle.context.currentHolidayPlace(), { name: "Rome" });
+    stub._issueReporter = { set: (key, message) => calls.push([key, message]) };
+    stub._providerLifecycle.context.onHolidayPlaceNotice("No subdivision");
+    assert.deepEqual(calls.at(-1), ["holiday-place", "No subdivision"]);
+    stub._weatherLocationStatus.publish = state => calls.push(["publish", state]);
+    stub._providerLifecycle.onWeatherPlaceChanged = () => calls.push(["holiday-sync"]);
+    stub._weatherCoordinator.publishStatus("settled");
+    assert.deepEqual(calls.slice(-2), [["holiday-sync"], ["publish", "settled"]]);
     stub._weatherCoordinator.guard(
         "weather-test", () => calls.push(["weather-guard"]));
     assert.equal(stub._eventListCoordinator.eventList(), undefined);
@@ -2394,9 +2403,7 @@ test("context menu, add-to-panel, reset, and main entrypoint are covered", () =>
         // and Cinnamon calls on_applet_added_to_panel() anyway
         _constructed: true,
         _settingsBinder: {
-            // running the callback is the point: the inference's write emits no
-            // changed::country, so this is the only path that re-places the
-            // holiday provider in the session that inferred the country
+            // The in-memory timezone result must reach the provider this session.
             deferInitialHolidayCountry: (apply) => {
                 calls.push(["country-inference"]);
                 apply("ita");
@@ -2690,4 +2697,71 @@ test("a teardown finishes even when its own error reporter cannot", () => {
     } finally {
         global.logError = original;
     }
+});
+
+test("T1184: resolved administrative fields drive automatic holidays and preserve overrides", () => {
+    const calls = [];
+    const notices = [];
+    const values = { country: "", region_ita: "global" };
+    const settings = {
+        getValue: key => values[key], setValue(key, value) { values[key] = value; },
+        connect() {}, bindWithObject() {},
+        getOptions: () => ({ "Nationwide only": "global", "Genova (metropolitan city, Liguria)": "li-ge" })
+    };
+    const weather = require(path.join(APPLET_DIR, "weatherServiceAdapters.js"));
+    let place = weather.openMeteoGeocodePlace({ results: [{ name: "Genoa",
+        country_code: "IT", admin1: "Liguria", admin2_id: 3176217, timezone: "Europe/Rome",
+        population: 580097, latitude: 44.40478, longitude: 8.94439 }] }, "Genoa");
+    const lifecycle = new AppletModule.AppletProviderLifecycle({
+        holidaySettings: new rootModules.settingsFacade.HolidaySettings(settings),
+        onHolidayCountryUnresolved: () => lifecycle.context.holidaySettings.resolveTimezoneCountry(() => "can"),
+        currentHolidayPlace: () => place, onHolidayPlaceNotice: message => notices.push(message),
+        onHolidayDataChanged() {}
+    }, { refreshLocalZone() {}, localZoneIdentity: () => "America/Toronto", holidayProvider: () => ({
+        setPlace: (country, region) => calls.push([country, region]), clearPlace: () => calls.push([]),
+        setPluginIds() {}, setCountries() {}
+    }) });
+    lifecycle.initHolidayProvider();
+    assert.deepEqual(calls.at(-1), ["ita", "li-ge"]);
+    assert.equal(values.country, "", "the automatic selection remains available for future places");
+    const initialCalls = calls.length;
+    lifecycle.onWeatherPlaceChanged();
+    assert.equal(calls.length, initialCalls, "a new reading for the same address keeps pending holiday requests");
+
+    place = weather.nominatimGeocodePlace([{ display_name: "A town", lat: 45, lon: 9,
+        address: { country_code: "it", "ISO3166-2-lvl6": "IT-GE" } }], "A town");
+    lifecycle.onWeatherPlaceChanged();
+    assert.deepEqual(calls.at(-1), ["ita", "li-ge"]);
+
+    // An Italian namesake with no verified administrative match cannot inherit Genoa.
+    place = weather.openMeteoGeocodePlace({ results: [{ name: "Genoa", country_code: "IT",
+        admin1: "Veneto", timezone: "Europe/Rome", population: 100000 }] }, "Genoa");
+    lifecycle.onWeatherPlaceChanged();
+    assert.deepEqual(calls.at(-1), ["ita", "global"]);
+    assert.match(notices.at(-1), /subdivision/i);
+
+    values.country = "ita";
+    lifecycle.holidayRegions.ita = "li-ge";
+    lifecycle.onHolidayPlaceChanged();
+    assert.deepEqual(calls.at(-1), ["ita", "li-ge"]);
+    const manualCalls = calls.length;
+    lifecycle.onWeatherPlaceChanged();
+    assert.equal(calls.length, manualCalls);
+    assert.equal(notices.at(-1), "");
+
+    values.country = "none";
+    lifecycle.onHolidayPlaceChanged();
+    assert.deepEqual(calls.at(-1), []);
+    values.country = "";
+    place = { timezone: "Europe/Rome" };
+    lifecycle.onHolidayPlaceChanged();
+    assert.deepEqual(calls.at(-1), [], "a resolved place with no country never borrows Rome");
+    assert.match(notices.at(-1), /country/i);
+
+    place = null;
+    lifecycle.context.holidaySettings.resolveTimezoneCountry(() => "usa");
+    lifecycle.onWeatherPlaceChanged();
+    assert.deepEqual(calls.at(-1), ["usa", "global"]);
+    lifecycle.refreshLocalZone();
+    assert.deepEqual(calls.at(-1), ["can", "global"]);
 });
