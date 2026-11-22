@@ -72,7 +72,7 @@ function optionLabel(entry) {
     return `${entry.name} (${scope})`;
 }
 
-function subdivisionEntry(iso2, code, english, native) {
+function subdivisionEntry(iso2, code, english, native, isoOwners) {
     const found = english.get(code);
     if (!found) throw new Error(`${code} is named by a holiday but not listed as a subdivision`);
     const name = (local) => englishOrFirst(local?.node.name) || englishOrFirst(found.node.name);
@@ -81,16 +81,28 @@ function subdivisionEntry(iso2, code, english, native) {
     if (found.parent && found.parent !== code.slice(0, code.lastIndexOf("-"))) {
         throw new Error(`${code} does not identify its listed parent ${found.parent}`);
     }
+    const isoCode = isoOwners.get(found.node.isoCode) === code ? found.node.isoCode : undefined;
     return { key: regionKey(iso2, code), code, name: name(native.get(code)),
-        level: englishOrFirst(found.node.category), parent, isoCode: found.node.isoCode };
+        level: englishOrFirst(found.node.category), parent, isoCode };
+}
+
+// A shared ISO code identifies neither individual subdivision, including when
+// just one of them has a listed public holiday.
+function uniqueIsoOwners(index) {
+    const owners = new Map();
+    for (const { node } of index.values()) {
+        if (node.isoCode) owners.set(node.isoCode, owners.has(node.isoCode) ? null : node.code);
+    }
+    return owners;
 }
 
 // The subdivisions of one country that only OpenHolidays answers, by label.
 function countrySubdivisions({ iso2, english, native, holidays, isoCodes }) {
     const englishIndex = indexSubdivisions(english);
     const nativeIndex = indexSubdivisions(native);
+    const isoOwners = uniqueIsoOwners(englishIndex);
     const entries = [...referencedCodes(holidays)].filter((code) => !isoCodes.has(code))
-        .map((code) => subdivisionEntry(iso2, code, englishIndex, nativeIndex))
+        .map((code) => subdivisionEntry(iso2, code, englishIndex, nativeIndex, isoOwners))
         .sort((a, b) => optionLabel(a).localeCompare(optionLabel(b), "en") || a.code.localeCompare(b.code));
     const labels = new Set();
     for (const entry of entries) {
@@ -118,16 +130,9 @@ function parentNames(table) {
     return Object.fromEntries(names.sort(([a], [b]) => a.localeCompare(b, "en")));
 }
 
-function isoAliases(table) {
-    const aliases = {};
-    for (const entries of Object.values(table)) {
-        for (const { isoCode, key, code } of entries) {
-            if (!isoCode || isoCode === code) continue;
-            // A shared ISO code cannot identify either subdivision.
-            aliases[isoCode] = Object.hasOwn(aliases, isoCode) ? null : key;
-        }
-    }
-    return Object.fromEntries(Object.entries(aliases).filter(([, key]) => key));
+function isoRegions(table) {
+    return Object.fromEntries(Object.values(table).flat().filter(entry => entry.isoCode)
+        .map(entry => [entry.isoCode, entry.key]));
 }
 
 // The codes route requests; the names label a subdivision's holidays (T1327).
@@ -140,7 +145,7 @@ ${renderTable(table, (entry) => entry.code)}
 var OPEN_HOLIDAYS_SUBDIVISION_NAMES = { // NOSONAR [S3504] -- GJS importer export
 ${renderTable(table, (entry) => entry.name)}
 };
-const OPEN_HOLIDAYS_ISO_ALIASES = ${JSON.stringify(isoAliases(table), null, 4)};
+const OPEN_HOLIDAYS_ISO_REGIONS = ${JSON.stringify(isoRegions(table), null, 4)};
 const OPEN_HOLIDAYS_PARENT_NAMES = ${JSON.stringify(parentNames(table), null, 4)};
 `;
 }

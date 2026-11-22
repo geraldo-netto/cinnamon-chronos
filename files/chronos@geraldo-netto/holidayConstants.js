@@ -1343,7 +1343,7 @@ var OPEN_HOLIDAYS_SUBDIVISION_NAMES = { // NOSONAR [S3504] -- GJS importer expor
         "vi-vo": "Vouzela"
     }
 };
-const OPEN_HOLIDAYS_ISO_ALIASES = {
+const OPEN_HOLIDAYS_ISO_REGIONS = {
     "FR-67": "ge-br",
     "FR-971": "gp",
     "FR-973": "gy",
@@ -1352,6 +1352,8 @@ const OPEN_HOLIDAYS_ISO_ALIASES = {
     "FR-972": "mq",
     "FR-976": "yt",
     "FR-57": "ge-mo",
+    "FR-BL": "bl",
+    "FR-MF": "mf",
     "IT-BA": "pu-ba",
     "IT-BO": "er-bo",
     "IT-BZ": "tr-bz",
@@ -1444,8 +1446,8 @@ function listedRegion(country, region) {
 // Nominatim orders ISO areas from the most local boundary outward.
 function regionFromIso(country, code) {
     if (!code.startsWith(COUNTRY_TO_ISO2[country] + "-")) return null;
-    const key = OPEN_HOLIDAYS_ISO_ALIASES[code] || code.slice(3).toLowerCase();
-    return listedRegion(country, key);
+    const known = Object.entries(ISO_REGION_TO_SUBDIVISION[country] || {}).find(([, iso]) => iso === code);
+    return known?.[0] || OPEN_HOLIDAYS_ISO_REGIONS[code] || null;
 }
 
 function subdivisionParent(country, key) {

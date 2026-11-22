@@ -620,3 +620,13 @@ test("T1184: automatic regions use bounded administrative evidence and the liste
     assert.equal(select("FR", { secondLevelId: 3176217 }).unavailableRegion, true);
     assert.equal(select("ZZ", {}).unavailableCountry, true);
 });
+
+
+test("T1363: an OpenHolidays code is not an ISO identity for a different jurisdiction", () => {
+    const { HolidaySettings } = require(modulePath);
+    const facade = new HolidaySettings({ getOptions: () => ({}) });
+    const select = isoCode => facade.automaticPlace({ address: { countryCode: "IT", isoCodes: [isoCode] } });
+    assert.equal(select("IT-SA").region, "global", "Salerno has no listed public-holiday subdivision");
+    assert.equal(select("IT-SA").unavailableRegion, true);
+    assert.equal(select("IT-88").region, "sa", "Sardegna uses its documented ISO code");
+});

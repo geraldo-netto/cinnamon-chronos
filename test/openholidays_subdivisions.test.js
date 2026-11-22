@@ -158,3 +158,15 @@ test("T1354: a generated region setting matches every region setting in the sche
         assert.deepEqual(regionSetting(country, schema[key].options), schema[key], key);
     }
 });
+
+test("T1363: the ISO catalogue includes exact identities and refuses a shared boundary", async () => {
+    const { countrySubdivisions, renderBlock } = await generator();
+    const sibling = { code: "IT-LI-XX", isoCode: "IT-GE", name: [{ language: "EN", text: "Other" }] };
+    const english = [{ ...ITALY_EN[0], children: [...ITALY_EN[0].children, sibling] }];
+    const [genoa] = countrySubdivisions({ iso2: "IT", english, native: ITALY_IT,
+        holidays: ITALY_HOLIDAYS, isoCodes: new Set() });
+    assert.equal(genoa.isoCode, undefined);
+    const block = renderBlock({ fra: [{ code: "FR-BL", isoCode: "FR-BL", key: "bl", name: "Saint-Barthélemy" }] },
+        { years: [2025, 2027], retrieved: "2026-11-22" });
+    assert.match(block, /OPEN_HOLIDAYS_ISO_REGIONS = \{\n\s*"FR-BL": "bl"/);
+});
