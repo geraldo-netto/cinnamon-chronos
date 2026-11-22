@@ -34,6 +34,22 @@ World-clock Add also rechecks the eight-clock limit when Save is accepted.
 In the applet popup, a world-clock label always shows its full saved name,
 wrapping within its column. Labels do not activate an action or enter keyboard navigation.
 
+## About focus and screen-reader verification
+
+On 2026-11-22, a private Cinnamon 6.6.9 X11 session exercised the Appearance
+page in the installed `xlet-settings` application with GTK 3.24.41 and Orca
+46.1. With **About and services** focused through AT-SPI, pressing Space
+opened the shipped About window as a separate process and moved focus to
+**Project website and source code**. Tab traversed the page. Orca’s generated
+speech named all 21 of its 21 link buttons, including the provider attributions
+and both original projects. GTK exposed these controls with the push-button role.
+
+Alt+F4 closed About. Cinnamon restored the same active settings window,
+AT-SPI reported focus on **About and services**, and Orca announced that
+button again. Speech was observed in Orca’s debug output in English. The
+separate native GTK suite checks each link target, reflow, translated text and
+the resize lock.
+
 ## Named settings handlers
 
 Applet settings and desktop signals keep individually named handlers. These
