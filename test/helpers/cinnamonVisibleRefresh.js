@@ -96,6 +96,19 @@
         }
     }
 
+    async function watchHiddenWindow() {
+        // T1258: the panel's WallClock can legitimately notify while the popup
+        // and tooltip are hidden. Isolate that signal without masking timer calls.
+        const id = lifecycle._clock_notify_id;
+        imports.gi.GObject.signal_handler_block(applet.clock, id);
+        try {
+            applet.clock.notify("clock");
+            await pause(1250);
+        } finally {
+            imports.gi.GObject.signal_handler_unblock(applet.clock, id);
+        }
+    }
+
     async function hiddenAndDestroyed() {
         const id = sourceId();
         applet.menu.close(false);
@@ -106,17 +119,15 @@
             "T1234: closing removes the actual native source");
         const update = applet._updateClockAndDate;
         let updates = 0;
-        // T1258: a load-sensitive failure here was never reproduced, so the
-        // failure names its callers instead of leaving them to be guessed
-        const callers = [];
         applet._updateClockAndDate = function(...args) {
             updates++;
-            callers.push(new Error().stack);
             return update.apply(this, args);
         };
         try {
-            await pause(1250);
-            assert(updates === 0, "T1234: hidden literal panel causes no repeated formatting; callers: " + callers.join(" | "));
+            await watchHiddenWindow();
+            assert(updates === 0, "T1234: hidden surfaces receive no repeated formatting from the visibility timer");
+            applet.clock.notify("clock");
+            assert(updates === 1, "T1258: the hidden panel still receives WallClock notifications");
             applet.menu.open(false);
             sourceId();
             assertRetirementBeforeActors();
