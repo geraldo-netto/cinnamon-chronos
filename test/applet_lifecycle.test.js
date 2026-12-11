@@ -346,6 +346,7 @@ test("one failing teardown step does not strand the rest", () => {
 
     const desktopSettings = {
         connectClockFormatChanged: () => [1, 2],
+        connectTextScaleChanged: () => [],
         disconnect: (ids) => [].concat(ids).forEach((id) => torn.push(["desktop", id]))
     };
     const lifecycle = new AppletModule.AppletProviderLifecycle({
@@ -381,7 +382,7 @@ test("one failing teardown step does not strand the rest", () => {
 function consumerLifecycle() {
     return new AppletModule.AppletProviderLifecycle({
         actor: { connect: () => 1, disconnect: () => {} },
-        desktopSettings: { connectClockFormatChanged: () => [], disconnect: () => {} },
+        desktopSettings: { connectClockFormatChanged: () => [], connectTextScaleChanged: () => [], disconnect: () => {} },
         holidaySettings: {
             country: "none", religiousIds: [], calendarPlugins: [], extraCountryCalendars: [],
             connectCountryChanged: () => {}, bindRegions: () => {},
@@ -641,7 +642,7 @@ test("T1315: the local zone is watched whatever the popup shows", () => {
     const cancelled = [];
     const lifecycle = new AppletModule.AppletProviderLifecycle({
         onTimezoneChanged: () => { changes.push(identity); lifecycle.refreshLocalZone(); },
-        desktopSettings: { connectClockFormatChanged: () => [] }
+        desktopSettings: { connectClockFormatChanged: () => [], connectTextScaleChanged: () => [] }
     }, {
         refreshLocalZone: () => {},
         localZoneIdentity: () => identity,
@@ -848,7 +849,7 @@ test("bindSystemSignals refetches on logind resume and unsubscribes on destroy",
         onResume: () => resumed.push(true),
         onNetworkRestored: () => restored.push(true),
         onTimezoneChanged: () => timezoneChanges.push(true),
-        desktopSettings: { connectClockFormatChanged: () => [1, 2] }
+        desktopSettings: { connectClockFormatChanged: () => [1, 2], connectTextScaleChanged: () => [] }
     };
     global.imports.gi.Gio.DBus = {
         system: {
@@ -945,7 +946,7 @@ test("bindSystemSignals reflows the open popup on monitors-changed", () => {
         disconnect: (id) => disconnected.push(id)
     };
     const context = {
-        desktopSettings: { connectClockFormatChanged: () => [] },
+        desktopSettings: { connectClockFormatChanged: () => [], connectTextScaleChanged: () => [] },
         layoutManager,
         onGeometryChanged: () => reflows.push(true)
     };
@@ -970,7 +971,7 @@ test("bindSystemSignals reflows the open popup on monitors-changed", () => {
 test("bindSystemSignals tolerates a layout manager it cannot connect to", () => {
     for (const layoutManager of [null, undefined, {}, { connect: 7 }]) {
         const lifecycle = new AppletModule.AppletProviderLifecycle({
-            desktopSettings: { connectClockFormatChanged: () => [] },
+            desktopSettings: { connectClockFormatChanged: () => [], connectTextScaleChanged: () => [] },
             layoutManager,
             onGeometryChanged: () => assert.fail("nothing is connected")
         });
@@ -994,7 +995,7 @@ test("work-area changes coalesce after panel geometry settles and release all re
     let height = 728;
     const reflows = [];
     const lifecycle = new AppletModule.AppletProviderLifecycle({
-        desktopSettings: { connectClockFormatChanged: () => [] },
+        desktopSettings: { connectClockFormatChanged: () => [], connectTextScaleChanged: () => [] },
         display: {
             connect(name, callback) {
                 assert.equal(name, "workareas-changed");
@@ -2657,13 +2658,6 @@ test("a text scale change is bound beside the clock keys and released with them"
 
     lifecycle._releaseDesktopSettings();
     assert.deepEqual(released, [1, 2, 3], "the new handler is released with the old ones");
-
-    // a Cinnamon whose facade predates the accessor binds the clock keys alone
-    const older = { connectClockFormatChanged: () => [7] };
-    const legacy = new AppletModule.AppletProviderLifecycle(
-        { desktopSettings: older, onSettingsChanged: () => {} });
-    legacy.bindSystemSignals();
-    assert.deepEqual(legacy._desktop_settings_signal_ids, [7]);
 });
 
 // T1047: the module exists so that "every step runs even if an earlier one

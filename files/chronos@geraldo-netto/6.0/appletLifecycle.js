@@ -584,10 +584,8 @@ class AppletProviderLifecycle {
             context.desktopSettings.connectClockFormatChanged(context.onSettingsChanged);
         // Same schema, same teardown list, different effect: large text changes
         // how much room the popup's two columns need, not how a clock reads.
-        if (typeof context.desktopSettings.connectTextScaleChanged === "function") {
-            this._desktop_settings_signal_ids = this._desktop_settings_signal_ids.concat(
-                context.desktopSettings.connectTextScaleChanged(context.onTextScaleChanged));
-        }
+        this._desktop_settings_signal_ids = this._desktop_settings_signal_ids.concat(
+            context.desktopSettings.connectTextScaleChanged(context.onTextScaleChanged));
 
         this._bindNetworkSignals(context);
         this._bindMonitorSignals(context);
