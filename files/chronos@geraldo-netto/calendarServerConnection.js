@@ -38,8 +38,10 @@ function validateEventVariantLimits(varray, recordLimit, byteLimit) {
 }
 
 function eventVariantBytes(varray, byteLimit) {
-    if (typeof varray.get_size !== "function") {
-        return { retainedBytes: 0, overflowed: false };
+    if (typeof varray.get_size !== "function" ||
+        typeof varray.n_children !== "function" ||
+        typeof varray.get_child_value !== "function") {
+        throw new TypeError("calendar event array is not a GLib.Variant array");
     }
 
     const retainedBytes = varray.get_size();
@@ -67,24 +69,6 @@ function boundedVariantChildren(varray, recordLimit, retainedBytes) {
     return { events, overflowed: count > accepted, retainedBytes };
 }
 
-function boundedUnpackedEvents(varray, recordLimit, retainedBytes) {
-    // Test doubles and older proxy wrappers expose only unpack(). The retained
-    // prefix is still bounded even though those non-production adapters have
-    // already materialized their array.
-    if (typeof varray.unpack !== "function") {
-        throw new TypeError("calendar event array cannot be unpacked");
-    }
-    const unpacked = varray.unpack();
-    if (!Array.isArray(unpacked)) {
-        throw new TypeError("calendar event payload is not an array");
-    }
-    return {
-        events: unpacked.slice(0, recordLimit),
-        overflowed: unpacked.length > recordLimit,
-        retainedBytes
-    };
-}
-
 function boundedEventVariants(varray, recordLimit, byteLimit = MAX_EVENT_SIGNAL_BYTES) {
     validateEventVariantLimits(varray, recordLimit, byteLimit);
     const bytes = eventVariantBytes(varray, byteLimit);
@@ -92,14 +76,9 @@ function boundedEventVariants(varray, recordLimit, byteLimit = MAX_EVENT_SIGNAL_
         return { events: [], overflowed: true, retainedBytes: 0 };
     }
 
-    // Production receives a GLib.Variant. Inspect and copy only the prefix that
-    // fits instead of unpacking an attacker-sized array in one compositor turn.
-    if (typeof varray.n_children === "function" &&
-        typeof varray.get_child_value === "function") {
-        return boundedVariantChildren(
-            varray, recordLimit, bytes.retainedBytes);
-    }
-    return boundedUnpackedEvents(varray, recordLimit, bytes.retainedBytes);
+    // Inspect and copy only the prefix that fits instead of unpacking an
+    // attacker-sized array in one compositor turn.
+    return boundedVariantChildren(varray, recordLimit, bytes.retainedBytes);
 }
 
 // cinnamon-calendar-server batches IDs with "::", but an iCalendar component UID

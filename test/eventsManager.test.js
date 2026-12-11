@@ -947,13 +947,13 @@ test("re-delivering the same events does not repaint the grid", () => {
         id: "standup", startUnix: 11 * DAY_S + 3600, endUnix: 11 * DAY_S + 5400
     })];
 
-    proxy.instance.signal("events-added-or-updated", { unpack: () => events });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant(events));
     settleEmits(manager);
     assert.equal(emitted(manager, "events-updated").length, 1, "the first delivery paints");
 
     // the same event, again — the server re-sends its whole window whenever
     // anything in it changes, and nothing in this one did
-    proxy.instance.signal("events-added-or-updated", { unpack: () => events });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant(events));
     settleEmits(manager);
     assert.equal(emitted(manager, "events-updated").length, 1,
         "an unchanged redelivery must not rebuild the grid");
@@ -961,12 +961,10 @@ test("re-delivering the same events does not repaint the grid", () => {
     // and a real change still gets through. The server stamps an edited event with
     // a new modification time, and that stamp — not the fields — is what says the
     // event is not the one already held.
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({
             id: "standup", startUnix: 11 * DAY_S + 7200, endUnix: 11 * DAY_S + 9000,
             modTime: 2
-        })]
-    });
+        })]));
     settleEmits(manager);
     assert.equal(emitted(manager, "events-updated").length, 2, "a moved event repaints");
 });
@@ -980,22 +978,18 @@ test("an event rescheduled off the selected day refreshes that day's list", () =
     const manager = readyManager();
     manager._window_coordinator.current_selected_date = new FakeDateTime(11 * DAY_US);
 
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({
             id: "standup", startUnix: 11 * DAY_S + 3600, endUnix: 11 * DAY_S + 5400
-        })]
-    });
+        })]));
     settleEmits(manager);
     assert.equal(emitted(manager, "selected-date-events-changed").length, 1,
         "the event lands on the selected day");
 
     // an external edit moves it to the next day, still inside the window
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({
             id: "standup", startUnix: 12 * DAY_S + 3600, endUnix: 12 * DAY_S + 5400,
             modTime: 2
-        })]
-    });
+        })]));
 
     settleEmits(manager);
     assert.equal(manager._event_index.getByUnixKey(11 * DAY_S), null,
@@ -1007,11 +1001,9 @@ test("an event rescheduled off the selected day refreshes that day's list", () =
 test("added events spread across days and emit updates", () => {
     const manager = readyManager();
     manager._window_coordinator.current_selected_date = new FakeDateTime(11 * DAY_US);
-    const varray = {
-        unpack: () => [
+    const varray = eventArrayVariant([
             eventVariant({ id: "multi", startUnix: 10 * DAY_S + 3600, endUnix: 12 * DAY_S + 3600 })
-        ]
-    };
+        ]);
     proxy.instance.signal("events-added-or-updated", varray);
     settleEmits(manager);
 
@@ -1035,7 +1027,7 @@ test("a huge event delivery is spread across turns", () => {
         endUnix: 10 * DAY_S + index * 60 + 30
     }));
 
-    proxy.instance.signal("events-added-or-updated", { unpack: () => events });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant(events));
 
     const built = () => manager._event_index.get(new FakeDateTime(10 * DAY_US)).length;
     assert.ok(built() > 0, "the first chunk lands immediately");
@@ -1448,17 +1440,13 @@ test("a mutation flood collapses to one bounded authoritative resync", () => {
 
 test("bounded event decoding rejects malformed adapters", () => {
     assert.throws(() => boundedEventVariants(null, 1), /invalid/);
-    assert.throws(() => boundedEventVariants({}, 1), /cannot be unpacked/);
-    assert.throws(() => boundedEventVariants({ unpack: () => null }, 1),
-        /not an array/);
-    assert.throws(() => boundedEventVariants({
-        get_size: () => NaN,
-        unpack: () => []
-    }, 1), /byte size/);
-    assert.throws(() => boundedEventVariants({
-        n_children: () => -1,
-        get_child_value: () => null
-    }, 1), /child count/);
+    assert.throws(() => boundedEventVariants({}, 1), /not a GLib.Variant array/);
+    assert.throws(() => boundedEventVariants({ unpack: () => [] }, 1),
+        /not a GLib.Variant array/);
+    assert.throws(() => boundedEventVariants(
+        Object.assign(eventArrayVariant([]), { get_size: () => NaN }), 1), /byte size/);
+    assert.throws(() => boundedEventVariants(
+        Object.assign(eventArrayVariant([]), { n_children: () => -1 }), 1), /child count/);
 });
 
 test("a malformed event-array adapter is reported and becomes overflow", () => {
@@ -1470,7 +1458,7 @@ test("a malformed event-array adapter is reported and becomes overflow", () => {
     proxy.instance.signal("events-added-or-updated", {});
 
     global.logError = originalLogError;
-    assert.ok(errors.some((line) => /cannot be unpacked/.test(line)));
+    assert.ok(errors.some((line) => /not a GLib.Variant array/.test(line)));
     assert.equal(manager._event_index.overflowed, true);
     assert.equal(manager._mutation_stream._eventMutations.length, 0);
 });
@@ -1489,7 +1477,7 @@ test("a chunked delivery repaints once, not once per chunk", () => {
         endUnix: 10 * DAY_S + index * 60 + 30
     }));
 
-    proxy.instance.signal("events-added-or-updated", { unpack: () => events });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant(events));
 
     assert.equal(emitted(manager, "events-updated").length, 0,
         "nothing is repainted while the batch is still arriving");
@@ -1522,10 +1510,8 @@ test("a newer update waits for the older chunked delivery", () => {
         startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60
     });
 
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => fillers.concat(older)
-    });
-    proxy.instance.signal("events-added-or-updated", { unpack: () => [newer] });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant(fillers.concat(older)));
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([newer]));
     drainEventMutations(manager);
 
     assert.equal(eventSummaries(manager).get("same"), "new");
@@ -1542,9 +1528,7 @@ test("a removal waits for an event in a deferred batch tail", () => {
         id: "doomed", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60
     });
 
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => fillers.concat(doomed)
-    });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant(fillers.concat(doomed)));
     proxy.instance.signal("events-removed", "doomed");
     drainEventMutations(manager);
 
@@ -1580,7 +1564,7 @@ function randomMutation(random, sequence) {
 
 function applyMutationSignal(instance, reference, mutation) {
     if (mutation.type === "add") {
-        instance.signal("events-added-or-updated", { unpack: () => mutation.events });
+        instance.signal("events-added-or-updated", eventArrayVariant(mutation.events));
         mutation.summaries.forEach(([id, summary]) => reference.set(id, summary));
         return;
     }
@@ -1622,7 +1606,7 @@ test("a delivery cut short by teardown repaints nothing", () => {
         endUnix: 10 * DAY_S + index * 60 + 30
     }));
 
-    proxy.instance.signal("events-added-or-updated", { unpack: () => events });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant(events));
     const queued = manager._mutation_stream._eventBatchIds.slice();
     manager._mutation_stream._destroyed = true;
     queued.forEach((id) => timers.pending.has(id) && fireTimer(id));
@@ -1639,7 +1623,7 @@ test("a chunked delivery still in flight is cancelled on teardown", () => {
         endUnix: 10 * DAY_S + index * 60 + 30
     }));
 
-    proxy.instance.signal("events-added-or-updated", { unpack: () => events });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant(events));
     assert.ok(manager._mutation_stream._eventBatchIds.length > 0, "chunks are still queued");
     const queued = manager._mutation_stream._eventBatchIds.slice();
 
@@ -1675,11 +1659,9 @@ test("a synchronous mutation failure recovers through one resync", () => {
         throw new Error("index failed");
     };
 
-    assert.throws(() => proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({
+    assert.throws(() => proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({
             id: "failed", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60
-        })]
-    }), /index failed/);
+        })])), /index failed/);
     assert.deepEqual(manager._mutation_stream._eventMutations.map((mutation) => mutation.type),
         ["resync"]);
     assert.equal(manager._mutation_stream._queuedEventRecords, 0);
@@ -1707,7 +1689,7 @@ test("an idle mutation failure drops its uncertain tail and keeps draining", (t)
         startUnix: 10 * DAY_S + index,
         endUnix: 10 * DAY_S + index + 1
     }));
-    proxy.instance.signal("events-added-or-updated", { unpack: () => events });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant(events));
     proxy.instance.signal("events-removed", "queued-1");
     const addOrUpdate = manager._event_index.addOrUpdate.bind(manager._event_index);
     manager._event_index.addOrUpdate = () => {
@@ -1750,7 +1732,7 @@ test("a failed mutation idle registration resyncs without a phantom source", () 
                 startUnix: 10 * DAY_S + index,
                 endUnix: 10 * DAY_S + index + 1
             }));
-            proxy.instance.signal("events-added-or-updated", { unpack: () => events });
+            proxy.instance.signal("events-added-or-updated", eventArrayVariant(events));
         } finally {
             global.imports.mainloop.idle_add = originalIdleAdd;
             global.logError = originalLogError;
@@ -1789,7 +1771,7 @@ test("the synchronous reload fallback contains a throwing consumer", () => {
             endUnix: 10 * DAY_S + index + 1
         }));
         assert.doesNotThrow(() => proxy.instance.signal(
-            "events-added-or-updated", { unpack: () => events }));
+            "events-added-or-updated", eventArrayVariant(events)));
     } finally {
         global.imports.mainloop.idle_add = originalIdleAdd;
         global.logError = originalLogError;
@@ -1853,13 +1835,11 @@ test("an event with no usable times is skipped, not fatal", () => {
     const originalLogError = global.logError;
     global.logError = (e) => logged.push(String(e));
 
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([
             eventVariant({ id: "good", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60 }),
             // GLib.DateTime spans years 1 to 9999; this is outside it
             eventVariant({ id: "broken", startUnix: 1e18, endUnix: 1e18 })
-        ]
-    });
+        ]));
     global.logError = originalLogError;
 
     const day = manager._event_index.get(new FakeDateTime(10 * DAY_US));
@@ -1879,16 +1859,14 @@ test("an event with an unusable id is refused and never echoed to the log", () =
     const originalLogError = global.logError;
     global.logError = (e) => logged.push(String(e));
 
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([
             eventVariant({
                 id: "x".repeat(5000), startUnix: 11 * DAY_S, endUnix: 11 * DAY_S + 60
             }),
             eventVariant({
                 id: "cr\r\nlf-uid", startUnix: 1e18, endUnix: 1e18
             })
-        ]
-    });
+        ]));
     global.logError = originalLogError;
 
     assert.deepEqual(manager._event_index.eventsByDate, {}, "nothing is indexed");
@@ -1902,11 +1880,9 @@ test("an event with an unusable id is refused and never echoed to the log", () =
 test("an oversized removal payload resyncs without retaining the bytes", () => {
     const manager = readyManager();
     manager._window_coordinator.current_month_year = new FakeDateTime(10 * DAY_US);
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({
             id: "keep", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60
-        })]
-    });
+        })]));
 
     proxy.instance.signal("events-removed", "y".repeat(5000));
 
@@ -1925,13 +1901,11 @@ test("ambiguous removed-event IDs clear and force-refetch the window", () => {
     manager._window_coordinator.current_selected_signature = "2000-1-20";
     const ambiguousUid = "calendar-source:meeting::2026";
     manager._window_coordinator.current_month_year = new FakeDateTime(10 * DAY_US);
-    const varray = {
-        unpack: () => [eventVariant({
+    const varray = eventArrayVariant([eventVariant({
             id: ambiguousUid,
             startUnix: 10 * DAY_S,
             endUnix: 10 * DAY_S + 60
-        })]
-    };
+        })]);
     proxy.instance.signal("events-added-or-updated", varray);
     proxy.instance.signal("events-removed", ambiguousUid);
 
@@ -2045,9 +2019,7 @@ test("select_date skips unchanged dates before GLib conversion", () => {
 
 test("gc timer culls stale events and reports", () => {
     const manager = readyManager();
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({ id: "old", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60 })]
-    });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({ id: "old", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60 })]));
     manager.last_update_timestamp = 10 ** 9;
     // the ingest above emits too; this round's emits are the ones being asserted
     const before = emitted(manager, "events-updated").length;
@@ -2070,9 +2042,7 @@ test("gc timer culls stale events and reports", () => {
 // dots every gc period for no reason
 test("a gc round that culls nothing tells nobody", () => {
     const manager = readyManager();
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({ id: "live", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60 })]
-    });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({ id: "live", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60 })]));
     manager.last_update_timestamp = 0;
     const before = emitted(manager, "events-updated").length;
     manager._fetch_coordinator.startGcTimer();
@@ -2414,12 +2384,10 @@ test("removing an event refreshes the open list right away", () => {
     const selected = new FakeDateTime(10 * DAY_US);
     manager._window_coordinator.current_selected_date = selected;
 
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([
             eventVariant({ id: "keep", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60 }),
             eventVariant({ id: "drop", startUnix: 10 * DAY_S + 120, endUnix: 10 * DAY_S + 180 })
-        ]
-    });
+        ]));
 
     settleEmits(manager);
 
@@ -2450,13 +2418,11 @@ test("a burst of one-instance deliveries repaints once", () => {
 
     // the six occurrences of one weekly event, each arriving on its own signal
     for (let week = 0; week < 6; week++) {
-        proxy.instance.signal("events-added-or-updated", {
-            unpack: () => [eventVariant({
+        proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({
                 id: "weekly", modTime: week,
                 startUnix: (10 + 7 * week) * DAY_S + 3600,
                 endUnix: (10 + 7 * week) * DAY_S + 5400
-            })]
-        });
+            })]));
         assert.deepEqual(manager._mutation_stream._eventMutations, [],
             "each signal drains inside its own handler, so nothing queues up");
         armed.add(manager._mutation_stream._emitIdleId);
@@ -2484,13 +2450,11 @@ test("a rejected announcement idle flushes the completed delivery", () => {
     try {
         global.imports.mainloop.idle_add = () => 0;
         global.logError = (error) => logged.push(String(error));
-        proxy.instance.signal("events-added-or-updated", {
-            unpack: () => [eventVariant({
+        proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({
                 id: "standup",
                 startUnix: 10 * DAY_S,
                 endUnix: 10 * DAY_S + 60
-            })]
-        });
+            })]));
     } finally {
         global.imports.mainloop.idle_add = originalIdleAdd;
         global.logError = originalLogError;
@@ -2514,7 +2478,7 @@ test("a chunked delivery arms no announcement until its last chunk", () => {
         endUnix: 10 * DAY_S + index * 60 + 30
     }));
 
-    proxy.instance.signal("events-added-or-updated", { unpack: () => events });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant(events));
     assert.equal(manager._mutation_stream._emitIdleId, 0, "the first chunk is not the whole delivery");
 
     // GLib would run this idle before the batch's own — it was added first — so
@@ -2534,11 +2498,9 @@ test("a removal settles the deliveries queued behind it first", () => {
     const manager = readyManager();
     manager._window_coordinator.current_selected_date = new FakeDateTime(10 * DAY_US);
 
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({
             id: "doomed", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60
-        })]
-    });
+        })]));
     // no settle: the delivery is still on the idle when the removal lands
     assert.ok(manager._mutation_stream._emitIdleId > 0, "the delivery is waiting to announce itself");
 
@@ -2561,11 +2523,9 @@ test("a reselect settles a delivery still waiting on its idle", () => {
     const manager = readyManager();
     manager.select_date(civilAt(10 * DAY_S * 1000), true);
 
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({
             id: "standup", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60
-        })]
-    });
+        })]));
     assert.ok(manager._mutation_stream._emitIdleId > 0);
 
     const order = [];
@@ -2583,11 +2543,9 @@ test("a destroyed manager never fires its pending announcement", () => {
     const manager = readyManager();
     manager._window_coordinator.current_selected_date = new FakeDateTime(10 * DAY_US);
 
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({
             id: "standup", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60
-        })]
-    });
+        })]));
     const idle = manager._mutation_stream._emitIdleId;
     assert.ok(idle > 0);
 
@@ -2611,12 +2569,10 @@ test("a removal the index never held repaints nothing", () => {
 
     // delivered, but unindexable: eventUnixTime refuses a start outside the
     // range GLib.DateTime can represent, so addOrUpdate logs and skips it
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([
             eventVariant({ id: "kept", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60 }),
             eventVariant({ id: "unindexable", startUnix: 1e18, endUnix: 1e18 })
-        ]
-    });
+        ]));
     drainEventMutations(manager);
     assert.equal(manager._event_index.hasEvent("unindexable"), false);
 
@@ -2655,9 +2611,7 @@ test("culling the selected day's last event reports no events, not an empty list
     const selected = new FakeDateTime(10 * DAY_US);
     manager._window_coordinator.current_selected_date = selected;
 
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({ id: "only", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60 })]
-    });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({ id: "only", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60 })]));
 
     const emitted = [];
     manager.connect("selected-date-events-changed", (em, list) => emitted.push(list));
@@ -2674,9 +2628,7 @@ test("culling the selected day's last event reports no events, not an empty list
 test("get_colors_for_unix_key returns null without data and colors with", () => {
     const manager = readyManager();
     assert.equal(manager.get_colors_for_unix_key(10 * DAY_S), null);
-    proxy.instance.signal("events-added-or-updated", {
-        unpack: () => [eventVariant({ id: "a", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60 })]
-    });
+    proxy.instance.signal("events-added-or-updated", eventArrayVariant([eventVariant({ id: "a", startUnix: 10 * DAY_S, endUnix: 10 * DAY_S + 60 })]));
     assert.deepEqual(manager.get_colors_for_unix_key(10 * DAY_S), ["#abc"]);
 });
 
