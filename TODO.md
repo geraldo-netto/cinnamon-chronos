@@ -4,6 +4,7 @@
 
 | id | status | severity | effort | description |
 | --- | --- | --- | --- | --- |
+| T1364 | open | medium | s | `test/eventWindow_glib.test.js:32` and `test/astronomy_glib.test.js:10-12` hard-code a future America/Havana fall-back on 2026-11-01. With tzdata 2026f (Ubuntu 2026f-0ubuntu0.24.04.1) Cuba stays on CDT until 2027-11-07, so the native Havana window ends at 1797134399 instead of the expected 1797137999 (`eventWindow_glib.test.js:49`) and both cases fail on a clean HEAD. Pin the cases to past transitions or derive the expected instants from the host zone database, and keep a fold case that every current tzdata still contains. |
 
 ## Blocked / Deferred
 
