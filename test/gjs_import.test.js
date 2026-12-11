@@ -442,7 +442,7 @@ const EXPORTS = {
         "MAX_QUEUED_EVENT_MUTATIONS"],
     eventFetchCoordinator: ["EventFetchCoordinator", "FETCH_RETRY_SECONDS",
         "FETCH_RETRY_MAX_SECONDS", "FETCH_RETRY_MAX_ATTEMPTS"],
-    eventsManager: ["EventsManager", "createEventsManager", "SERVER_RETRY_SECONDS", "EDS_BUS_NAME"],
+    eventsManager: ["EventsManager", "createEventsManager"],
     eventFormat: ["EVENT_PHASE_PAST", "EVENT_PHASE_UPCOMING", "EVENT_PHASE_CURRENT",
         "dtEquals", "classifyEventDisplayState", "localeCap", "formatRangePrefix",
         "formatRangeSuffix", "formatEventTimeRange", "ARROW_SEPARATOR"],

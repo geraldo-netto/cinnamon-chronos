@@ -254,21 +254,25 @@ global.imports = {
 };
 
 const modulePath = path.join(__dirname, "..", "files", "chronos@geraldo-netto", "eventsManager.js");
+const { EventsManager, createEventsManager } = require(modulePath);
+const applet = path.dirname(modulePath);
+const { EventIndex } = require(path.join(applet, "eventIndex.js"));
+const { EventWindowCoordinator } = require(path.join(applet, "eventWindow.js"));
 const {
-    EventsManager,
-    createEventsManager,
-    EventIndex,
-    EventWindowCoordinator,
     SERVER_RETRY_SECONDS,
     SERVER_RETRY_MAX_SECONDS,
-    FETCH_RETRY_MAX_SECONDS,
-    FETCH_RETRY_MAX_ATTEMPTS,
     MAX_EVENT_SIGNAL_BYTES,
+    boundedEventVariants
+} = require(path.join(applet, "calendarServerConnection.js"));
+const {
+    FETCH_RETRY_MAX_SECONDS,
+    FETCH_RETRY_MAX_ATTEMPTS
+} = require(path.join(applet, "eventFetchCoordinator.js"));
+const {
     MAX_QUEUED_EVENT_RECORDS,
     MAX_QUEUED_EVENT_BYTES,
-    MAX_QUEUED_EVENT_MUTATIONS,
-    boundedEventVariants
-} = require(modulePath);
+    MAX_QUEUED_EVENT_MUTATIONS
+} = require(path.join(applet, "eventMutationStream.js"));
 const { MAX_INDEXED_EVENTS } = require(path.join(path.dirname(modulePath), "eventIndex.js"));
 
 function emitted(manager, name) {
