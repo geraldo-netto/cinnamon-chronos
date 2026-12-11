@@ -201,12 +201,12 @@ var HolidayService = class HolidayService { // NOSONAR [S3504] -- GJS importer e
         this._inflight.clear();
         this._session.abort();
         this._status.clear();
-        if (this.cache && this.cache.release) { // NOSONAR [S6582] -- accepted compatible form
+        if (this.cache) {
             this.cache.release();
         }
         const repository = this.cacheRepository;
         this.cacheRepository = null;
-        if (repository && repository.release) { // NOSONAR [S6582] -- injected repositories may predate release
+        if (repository) {
             repository.release();
         }
     }

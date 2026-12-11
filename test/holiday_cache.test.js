@@ -918,7 +918,7 @@ test("HolidayService.destroy aborts its own session and silences late callbacks"
         years: {}, country: "ita", region: "global", data: [],
         recordAttempt() {}, recordYear() {}, addUnique() {}, persist() {},
         setPlace() {}, stale: () => true, matchMonth: () => new Map(),
-        setData() {}
+        setData() {}, release() {}
     };
     const enrico = new Holidays.HolidayService(service, cache, { record: service });
     enrico.cache.country = "ita";
@@ -2389,7 +2389,8 @@ test("destroy settles a pending read without reading through the cache", () => {
         matchMonth() {
             matches++;
             return new Map();
-        }
+        },
+        release() {}
     };
     const service = { fetchYear() { throw new Error("no fetch expected"); } };
     const enrico = new HolidayService(service, cache, { record: service });
