@@ -72,7 +72,7 @@ Cinnamon run, saving a seconds format and the Tokyo clock through settings
 produced a popup reading matching Japan time from Python's zoneinfo.
 
 Keyboard-only entry into a settings page remains blocked by the host
-(T1257). Starting on each of five page tabs, ten real Tab presses per tab
+(T1180). Starting on each of five page tabs, ten real Tab presses per tab
 failed to enter the page in all three profiles (0 of 15 page-entry trials).
 Tests that place focus on a field directly can exercise its preview and save
 behavior independently. The widget sizes, task results and keyboard evidence
