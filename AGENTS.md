@@ -16,6 +16,11 @@ the current behavior. Breaking compatibility alone is not a reason to block
 work or request approval. This project policy takes precedence over conflicting
 compatibility guidance in the imported instruction modules.
 
+- Do not add compatibility shims: no deprecated aliases, forwarding or re-export
+  modules, old-name fallbacks, legacy-format readers or migrations, or version
+  branches kept only so old callers, data, or configuration keep working. Change
+  every caller and break the old contract instead.
+
 ## Gates
 
 Every confirmed behavioral bug fix must include a permanent automated
